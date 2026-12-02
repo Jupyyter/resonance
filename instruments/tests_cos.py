@@ -384,12 +384,27 @@ class AdreseTest(TestCase):
 
     def test_pe_pagina_detaliilor(self):
         pagina = self.client.get("/profil/date")
-        self.assertContains(pagina, '<h2 id="titlu-adrese">Saved addresses</h2>', html=True)
+        # one group of addresses, inside the account's form where its own address was; no address fields of its own
+        self.assertContains(pagina, '<fieldset class="adrese-cont" id="adrese">')
+        self.assertContains(pagina, "<legend>Your addresses</legend>", html=True)
+        self.assertNotContains(pagina, "Saved addresses")
+        self.assertNotContains(pagina, 'name="street"')
         self.assertContains(pagina, "Bulevardul Carol I 11")
-        # each one's window waits closed in the page, filled in; Change opens it (site.js)
-        self.assertContains(pagina, f'data-deschide="adresa-{self.birou.pk}"')
-        self.assertContains(pagina, f'<dialog id="adresa-{self.birou.pk}" class="dialog dialog-adresa" aria-labelledby="adresa-{self.birou.pk}-titlu" data-modal>')
+        # each one's form waits in the addresses' window, filled in; Change is a button that opens the
+        # window at it, like the Tags button on /produse (no link: the address in the browser stays)
+        self.assertContains(pagina, f'<button type="button" class="buton-link" commandfor="panou-adrese" command="show-modal" data-vedere="adresa-{self.birou.pk}">')
+        grup = pagina.content.decode().split('id="adrese"')[1].split("</fieldset>")[0]
+        self.assertNotIn("<a ", grup)
+        self.assertContains(pagina, '<dialog id="panou-adrese" class="dialog dialog-panou" aria-labelledby="adrese-toate-titlu" closedby="any" data-panou>')
+        self.assertContains(pagina, f'<div class="panou-vedere" data-vedere="adresa-{self.birou.pk}" hidden>')
         self.assertContains(pagina, f'name="adresa-{self.birou.pk}-street" value="Bulevardul Carol I 11"')
+        # a form can't sit inside another: the group's buttons name their small forms, drawn after the account's
+        text = pagina.content.decode()
+        sfarsit_formular = text.index("</form>", text.index('id="adrese"'))
+        self.assertLess(text.index(f'form="adresa-{self.birou.pk}-sterge"'), sfarsit_formular)
+        self.assertGreater(text.index(f'<form id="adresa-{self.birou.pk}-sterge"'), sfarsit_formular)
+        self.assertGreater(text.index(f'<form id="adresa-{self.birou.pk}-implicita"'), sfarsit_formular)
+        self.assertNotIn(f'id="adresa-{self.acasa.pk}-implicita"', text)  # the default one has no "Make it the default"
         # the account's form posts to its own page, wherever it's drawn
         self.assertContains(pagina, 'action="/profil/date"')
         # their old pages are gone, and so are their buttons on the profile and in the menu
@@ -400,15 +415,38 @@ class AdreseTest(TestCase):
         self.assertNotContains(profil, "Your cards")
         self.assertContains(profil, "Your details, addresses and cards")
 
-    def test_fereastra_deschisa_fara_javascript(self):
-        # the Change link's own address: the page, with that window open
-        pagina = self.client.get(f"/profil/date?adresa={self.birou.pk}")
-        self.assertContains(pagina, f'aria-labelledby="adresa-{self.birou.pk}-titlu" data-modal open>')
-        self.assertContains(pagina, 'aria-labelledby="adresa-noua-titlu" data-modal>')  # the others stay closed
-        # the form's own address, opened as a page, goes there too
+    def test_cate_pe_pagina(self):
+        # two fit on the page: no "See all" yet
+        pagina = self.client.get("/profil/date")
+        self.assertEqual(len(pagina.context["adrese_pe_pagina"]), 2)
+        self.assertNotContains(pagina, "See all")
+        # a third: the first two on the page (the default first), all three in the window
+        Address.objects.create(user=self.ana, label="Studio", full_name="Ana Pop", phone="0721 000 000",
+                               street="Strada Sărăriei 3", city="Iași", county="Iași")
+        pagina = self.client.get("/profil/date")
+        self.assertEqual([d["adresa"].label for d in pagina.context["adrese_pe_pagina"]], ["Home", "Studio"])
+        self.assertContains(pagina, '<button type="button" class="buton-secundar-link" commandfor="panou-adrese" command="show-modal" data-vedere="adrese-toate">')
+        self.assertContains(pagina, "See all 3 addresses")
+        text = pagina.content.decode()
+        grup, panou = text[text.index('id="adrese"'):text.index("</fieldset>", text.index('id="adrese"'))], text[text.index('id="panou-adrese"'):]
+        self.assertNotIn("Bulevardul Carol I 11", grup)  # Work is only in the window
+        self.assertIn("Bulevardul Carol I 11", panou[:panou.index("</dialog>")])
+
+    def test_fereastra_ca_la_taguri(self):
+        # the same <dialog> as the tags' on /produse: closed until a button opens it, closedby="any" always
+        pagina = self.client.get("/profil/date")
+        self.assertContains(pagina, '<dialog id="panou-adrese" class="dialog dialog-panou" aria-labelledby="adrese-toate-titlu" closedby="any" data-panou>')
+        self.assertContains(pagina, '<div class="panou-vedere" data-vedere="adrese-toate" data-lista>')
+        self.assertNotContains(pagina, "?toate=")
+        # the window's own address, /profil/adrese/<id> or /noua, opened as a page: "Your details" with it open at that form
         self.assertRedirects(self.client.get(f"/profil/adrese/{self.birou.pk}"), f"/profil/date?adresa={self.birou.pk}",
                              fetch_redirect_response=False)
         self.assertRedirects(self.client.get("/profil/adrese/noua"), "/profil/date?adresa=noua", fetch_redirect_response=False)
+        pagina = self.client.get(f"/profil/date?adresa={self.birou.pk}")
+        self.assertContains(pagina, f'aria-labelledby="adresa-{self.birou.pk}-titlu" closedby="any" data-panou open>')
+        self.assertContains(pagina, f'<div class="panou-vedere" data-vedere="adresa-{self.birou.pk}">')
+        self.assertContains(pagina, '<div class="panou-vedere" data-vedere="adresa-noua" hidden>')
+        self.assertContains(pagina, 'data-vedere="adrese-toate" data-lista hidden>')
 
     def test_adresa_noua(self):
         raspuns = self.client.post("/profil/adrese/noua", self.noua())
@@ -420,14 +458,19 @@ class AdreseTest(TestCase):
         self.assertEqual(pagina.context["mesaje_sus"], [])
 
     def test_adresa_cu_greseli(self):
+        # back to /profil/date (the address in the browser doesn't change), with the window open at the
+        # form, what was typed, and the notes; nothing saved
         raspuns = self.client.post("/profil/adrese/noua", self.noua(street="", label=""))
-        self.assertEqual(raspuns.status_code, 200)
-        self.assertTemplateUsed(raspuns, "instruments/date_cont.html")
-        # its window again, open, with the notes; nothing saved
-        self.assertContains(raspuns, 'aria-labelledby="adresa-noua-titlu" data-modal open>')
-        self.assertContains(raspuns, 'aria-invalid="true"', count=2)
-        self.assertFalse(self.ana.addresses.filter(label="Studio").exists())
-        self.assertContains(raspuns, 'action="/profil/date"')  # drawn at /profil/adrese/noua, still posts to its page
+        self.assertRedirects(raspuns, "/profil/date", fetch_redirect_response=False)
+        self.assertFalse(self.ana.addresses.filter(full_name="Ana Pop", street="").exists())
+        pagina = self.client.get("/profil/date")
+        self.assertContains(pagina, 'aria-labelledby="adresa-noua-titlu" closedby="any" data-panou open>')
+        self.assertContains(pagina, '<div class="panou-vedere" data-vedere="adresa-noua">')
+        self.assertContains(pagina, 'aria-invalid="true"', count=2)
+        self.assertContains(pagina, 'name="adresa-noua-city" value="Iași"')
+        self.assertContains(pagina, 'action="/profil/date"')
+        # shown once: reloading draws the page with the window closed
+        self.assertNotContains(self.client.get("/profil/date"), "data-panou open>")
 
     def test_schimba(self):
         cheie = f"adresa-{self.birou.pk}"
@@ -448,12 +491,34 @@ class AdreseTest(TestCase):
         self.assertEqual(self.ana.addresses.get(is_default=True), self.acasa)  # the default passes on
         self.assertContains(self.client.get("/profil/date"), "Deleted: Work.")
 
+    def test_din_fereastra(self):
+        # sent from the window: back to /profil/date itself (no ?, no #), with the window open at the list
+        # and the message in it, once
+        raspuns = self.client.post("/profil/adrese/noua", {**self.noua(), "toate": "adrese"})
+        self.assertRedirects(raspuns, "/profil/date", fetch_redirect_response=False)
+        pagina = self.client.get("/profil/date")
+        self.assertContains(pagina, 'aria-labelledby="adrese-toate-titlu" closedby="any" data-panou open>')
+        self.assertEqual([str(m) for m in pagina.context["mesaje_panou_adrese"]], ["Saved: Studio."])
+        self.assertEqual(pagina.context["mesaje_adrese"], [])
+        self.assertNotContains(self.client.get("/profil/date"), "data-panou open>")
+        # Make it the default and Delete, from the window's copy of the address
+        self.assertContains(pagina, f'form="adresa-{self.birou.pk}-sterge" name="toate" value="adrese"')
+        for adresa in (f"/profil/adrese/{self.birou.pk}/implicita", f"/profil/adrese/{self.birou.pk}/sterge"):
+            self.assertRedirects(self.client.post(adresa, {"toate": "adrese"}), "/profil/date", fetch_redirect_response=False)
+            self.assertContains(self.client.get("/profil/date"), 'closedby="any" data-panou open>')
+        # with mistakes: the window at that form, with its arrow back to the list
+        self.client.post("/profil/adrese/noua", {**self.noua(label=""), "toate": "adrese"})
+        pagina = self.client.get("/profil/date")
+        self.assertContains(pagina, "data-panou data-din-lista open>")
+        self.assertContains(pagina, '<div class="panou-vedere" data-vedere="adresa-noua">')
+        self.assertContains(pagina, 'name="toate" value="adrese" data-camp-lista>')
+
     def test_pagina_de_intors_ramane(self):
         # sent here from checkout (?next=): each action comes back with it, so Save or Cancel still goes there
         raspuns = self.client.post("/profil/adrese/noua", {**self.noua(), "next": "/cos/comanda"})
         self.assertRedirects(raspuns, "/profil/date?next=%2Fcos%2Fcomanda#adrese", fetch_redirect_response=False)
         pagina = self.client.get("/profil/date?next=/cos/comanda")
-        self.assertContains(pagina, f'href="/profil/date?adresa={self.birou.pk}&amp;next=%2Fcos%2Fcomanda"')
+        self.assertContains(pagina, 'action="/profil/date"')
         # in the account's form and in every small form (each window, Make it the default, Delete)
         text = pagina.content.decode()
         self.assertEqual(text.count('<input type="hidden" name="next" value="/cos/comanda">'), text.count('method="post"') - 1)  # all but Log out
@@ -467,7 +532,7 @@ class AdreseTest(TestCase):
                                    street="Strada 1", city="Iași", county="Iași")
         self.assertEqual(self.client.post(f"/profil/adrese/{a.pk}/sterge").status_code, 404)
         self.assertEqual(self.client.get(f"/profil/date?adresa={a.pk}").status_code, 200)  # no window for it
-        self.assertNotContains(self.client.get(f"/profil/date?adresa={a.pk}"), "data-modal open")
+        self.assertEqual(self.client.get(f"/profil/date?adresa={a.pk}").context["panou_adrese"]["vedere"], "")
 
 
 OASPETE = {

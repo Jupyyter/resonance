@@ -50,6 +50,18 @@ def in_sandbox():
     return settings.STRIPE_SECRET_KEY.startswith(("sk_test_", "rk_test_"))
 
 
+# Stripe.js, for Stripe's card form inside a page. Its version (the part after js.stripe.com/) is the
+# one the stripe package in requirements.txt speaks (stripe._api_version): change them together.
+STRIPE_JS = "https://js.stripe.com/endive/stripe.js"
+
+
+def cheie_publica():
+    """The publishable key (pk_...) when the site may show Stripe's card form in its own pages:
+    payments on, and the key in .env. Empty otherwise: "Add a card" goes to Stripe's page."""
+    cheie = settings.STRIPE_PUBLISHABLE_KEY
+    return cheie if configurat() and cheie.startswith("pk_") else ""
+
+
 def _client():
     return stripe.StripeClient(settings.STRIPE_SECRET_KEY)
 
@@ -265,20 +277,28 @@ def sterge_card(utilizator, id_card):
     return True
 
 
-def sesiune_card_nou(utilizator, adresa_succes, adresa_anulare):
+def sesiune_card_nou(utilizator, adresa_succes, adresa_anulare=None):
     """Stripe's page for adding a card without paying anything (Checkout in "setup" mode). The card
-    it saves is offered at the next checkouts."""
+    it saves is offered at the next checkouts.
+
+    Without adresa_anulare, the page is made to sit inside one of ours (ui_mode "embedded_page", the
+    cards' window on "Your details"): the browser shows it with Stripe.js and the session's
+    client_secret, and Stripe sends the whole page to adresa_succes once the card is saved. There's
+    no "cancel" address: leaving it is closing the window."""
 
     def cerere(client):
-        return _client().v1.checkout.sessions.create(params={
+        parametri = {
             "mode": "setup",
             "currency": MONEDA,
             "customer": client,
             "allowed_payment_method_types": TIPURI,
-            "success_url": adresa_succes,
-            "cancel_url": adresa_anulare,
             "locale": "en",
-        })
+        }
+        if adresa_anulare is None:
+            parametri.update(ui_mode="embedded_page", return_url=adresa_succes)
+        else:
+            parametri.update(success_url=adresa_succes, cancel_url=adresa_anulare)
+        return _client().v1.checkout.sessions.create(params=parametri)
 
     return _cu_clientul(utilizator, cerere)
 

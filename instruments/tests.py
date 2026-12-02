@@ -937,11 +937,15 @@ class ConturiTest(TestCase):
             raspuns = self.client.post("/profil/date", {**campuri, "level": "beginner"})
             self.assertRedirects(raspuns, "/profil", fetch_redirect_response=False)
             self.assertEqual(Profile.objects.get().level, "beginner")  # added
-            self.client.post("/profil/date", {**campuri, "level": "professional", "city": "Cluj-Napoca"})
+            self.client.post("/profil/date", {**campuri, "level": "professional", "first_name": "Anca", "city": "Cluj-Napoca"})
             self.assertEqual(Profile.objects.get().level, "professional")  # updated
             pagina = self.client.get("/profil")
-            self.assertContains(pagina, "Cluj-Napoca")  # the session was updated too
+            self.assertContains(pagina, "Anca")  # the session was updated too
             self.assertContains(pagina, "Professional")
+            # the address isn't part of this form any more (the saved addresses are): it's left as it was
+            from .models import User
+
+            self.assertEqual(User.objects.get(username="ana").city, "Iași")
             self.client.post("/profil/date", campuri)
             self.assertFalse(Profile.objects.exists())  # emptied: no row
 

@@ -17,7 +17,7 @@ Until this is done, the checkout page offers only cash on delivery, and says why
    ```
 5. **Restart `runserver`.** What it prints when it starts now says `card payments: on, Stripe sandbox`, and the checkout page offers "By card".
 
-Only the secret key is needed. The publishable key (`pk_test_...`) is for building your own card form inside a page; this site uses Stripe's.
+Only the secret key is needed. The **publishable key** (`pk_test_...`, on the same page) is optional: with `STRIPE_PUBLISHABLE_KEY=pk_test_...` in `.env`, "Add a card" on "Your details" shows Stripe's card form inside the cards' window instead of going to Stripe's page (section 4). Paying at checkout still uses Stripe's page.
 
 The key goes only in `.env`, which git ignores. While `DJANGO_DEBUG=true`, `settings.py` refuses to start with a live key (`sk_live_...`), so a real card can't be charged by mistake while you develop.
 
@@ -77,7 +77,9 @@ Only one case shows a hold's own page: Stripe sends the customer back before it 
 
 Each account gets a **customer** on Stripe the first time it pays or adds a card (`User.stripe_customer`, a `cus_...` id). Stripe keeps the account's cards under it. The site only asks Stripe for their brand, last four digits and expiry, to show them.
 
+- The page shows the first three; **See all** opens a window with every one (it looks and closes like the tags' window on `/produse`). The addresses work the same way, two on the page.
 - **Add a card** opens Stripe's page in "setup" mode: it checks and saves the card, and charges nothing.
+- With `STRIPE_PUBLISHABLE_KEY` in `.env`, **Add a card** instead shows that same Stripe form inside the cards' window (a Checkout Session with `ui_mode: "embedded_page"`, drawn by Stripe.js from `js.stripe.com`). Opened from the window's list, the form has an arrow back to it. The card number is still typed into Stripe's own form, in a frame from Stripe, so it never reaches this site. `static/js/carduri.js` asks `/profil/carduri/nou` (with `in_pagina=1`) for the session's `client_secret`. If Stripe.js or the session doesn't come, the window offers Stripe's page instead. Stripe.js's version (`plati.STRIPE_JS`, now "endive") must match the API version of the `stripe` package in `requirements.txt`: update them together.
 - **Remove** takes a card off the account on Stripe. The site checks the card belongs to this account's customer first, so nobody can remove someone else's by sending its id.
 - A card saved through the box on Stripe's payment page shows up here too.
 - Stripe sends the customer back to `/profil/date?card=salvat` (or `?card=renuntat`), which shows the message at the cards and drops `?card=` from the address.

@@ -719,6 +719,9 @@ AJUTOR_PAROLA = "At least 8 characters, not only digits, not a common password, 
 # The user's own columns, in the order the forms show them
 CAMPURI_UTILIZATOR = ["username", "first_name", "last_name", "email", "phone", "country", "county", "city", "street",
                       "primeste_oferte"]
+# The address typed at sign-up: it becomes the account's first saved address (views_conturi._prima_adresa).
+# "Your details" doesn't show these: the saved addresses are the one place an address is kept and changed.
+CAMPURI_ADRESA_CONT = ["country", "county", "city", "street"]
 # Lab 7: nobody signs up as "admin" (the admins are told, emailuri.catre_admini)
 NUME_REZERVATE = {"admin"}
 CAMPURI_PROFIL = ["date_of_birth", "level", "favorite_category"]
@@ -847,7 +850,8 @@ def _pregateste(form):
     form.fields["phone"].help_text = "For the courier: 0721 000 000, or + and the country code."
     form.fields["phone"].widget.attrs.update({"type": "tel", "autocomplete": "tel"})
     form.fields["email"].widget.attrs["autocomplete"] = "email"
-    form.fields["street"].widget.attrs["autocomplete"] = "street-address"
+    if "street" in form.fields:  # sign-up only: "Your details" has the saved addresses instead
+        form.fields["street"].widget.attrs["autocomplete"] = "street-address"
     form.fields["primeste_oferte"].help_text = "Now and then, when there's a promotion on them. Every email has a link to stop them."
 
 
@@ -898,11 +902,12 @@ class InregistrareForm(ParteComunaCont, UserCreationForm):
 
 
 class DateContForm(ParteComunaCont, forms.ModelForm):
-    """"Your details": everything but the password, the profile included."""
+    """"Your details": everything but the password and the address, the profile included. The
+    addresses are the saved ones, each with its own small form (AdresaForm)."""
 
     class Meta:
         model = User
-        fields = CAMPURI_UTILIZATOR
+        fields = [camp for camp in CAMPURI_UTILIZATOR if camp not in CAMPURI_ADRESA_CONT]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -1237,7 +1242,7 @@ class ComandaForm(forms.Form):
 
 
 class AdresaForm(forms.ModelForm):
-    """A saved address, in its window on "Your details" (adresa.html)."""
+    """A saved address, in the addresses' window on "Your details" (adresa.html)."""
 
     class Meta:
         model = Address

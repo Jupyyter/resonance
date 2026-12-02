@@ -1,46 +1,106 @@
 {# type adrese: list[dict] #}
+{# type adrese_pe_pagina: list[dict] #}
 {# type adresa_noua: dict #}
-{# The saved addresses, on "Your details". Each one's Change opens its window (adresa.html), #}
-{# already in the page and filled in; without JavaScript the link asks for the page with it open. #}
-{# Every action comes back here, with its message under the title.                            #}
-<section class="parte-cont" id="adrese" aria-labelledby="titlu-adrese">
-  <h2 id="titlu-adrese">Saved addresses</h2>
-  <p class="ajutor-grup">At checkout, pick one instead of typing it. The default one is chosen first.</p>
-  {% include "instruments/mesaje_site.html" with messages=mesaje_adrese %}
+{# type panou_adrese: dict #}
+{# The saved addresses on "Your details", in three parts that date_cont.html puts in their places:  #}
+{#   "grup"      the first few, as a group of the account's form, where its own address used to be,  #}
+{#               with "Add an address" and, when there are more, "See all";                         #}
+{#   "formulare" the small forms behind each address's Make it the default and Delete;              #}
+{#   "panou"     the window with every address, where one is also added or changed.                 #}
+{# The group sits inside the account's form, and a form can't hold another one, so its buttons name #}
+{# their small forms (form="..."), which are drawn after it. Every action comes back to this page.  #}
 
+{# One address, on the page or in the window (in_panou). From the window, an action opens it again  #}
+{# afterwards (toate=adrese), and Change keeps the way back to the list. Change is a button that    #}
+{# opens the window, like the Tags button on /produse (commandfor, command="show-modal"); site.js   #}
+{# shows the address's form in it first. Nothing here changes the address in the browser.          #}
+{% partialdef fisa %}
+{% with a=d.adresa %}
+<li class="fisa adresa-salvata">
+  <h3>{{ a.label }}{% if a.is_default %} <span class="stare stare-delivered">Default</span>{% endif %}</h3>
+  <p class="adresa">{{ a.text|linebreaksbr }}</p>
+  <div class="adresa-actiuni">
+    <button type="button" class="buton-link" commandfor="panou-adrese" command="show-modal" data-vedere="{{ d.id }}">Change<span class="vizual-ascuns"> {{ a.label }}</span></button>
+    {% if not a.is_default %}
+      <button type="submit" class="buton-link" form="{{ d.id }}-implicita"{% if in_panou %} name="toate" value="adrese"{% endif %}>Make it the default</button>
+    {% endif %}
+    <button type="submit" class="buton-link" form="{{ d.id }}-sterge"{% if in_panou %} name="toate" value="adrese"{% endif %}>Delete<span class="vizual-ascuns"> {{ a.label }}</span></button>
+  </div>
+</li>
+{% endwith %}
+{% endpartialdef %}
+
+{% partialdef grup %}
+<fieldset class="adrese-cont" id="adrese">
+  <legend>Your addresses</legend>
+  <p class="ajutor-grup">At checkout, pick one instead of typing it; the default one is chosen first. Each is saved on its own, not with "Save my details".</p>
+  {% include "instruments/mesaje_site.html" with messages=mesaje_adrese %}
   {% if adrese %}
     <ul class="lista-adrese">
-      {% for d in adrese %}
-        {% with a=d.adresa %}
-        <li class="fisa adresa-salvata">
-          <h3>{{ a.label }}{% if a.is_default %} <span class="stare stare-delivered">Default</span>{% endif %}</h3>
-          <p class="adresa">{{ a.text|linebreaksbr }}</p>
-          <div class="adresa-actiuni">
-            <a href="{% url 'instruments:date_cont' %}?adresa={{ a.pk }}{% if cu_next %}&amp;{{ cu_next }}{% endif %}" data-deschide="{{ d.id }}">Change<span class="vizual-ascuns"> {{ a.label }}</span></a>
-            {% if not a.is_default %}
-              <form method="post" action="{% url 'instruments:adresa_implicita' a.pk %}">
-                {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-                <button type="submit" class="buton-link">Make it the default</button>
-              </form>
-            {% endif %}
-            <form method="post" action="{% url 'instruments:sterge_adresa' a.pk %}">
-              {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-              <button type="submit" class="buton-link">Delete<span class="vizual-ascuns"> {{ a.label }}</span></button>
-            </form>
-          </div>
-        </li>
-        {% endwith %}
-      {% endfor %}
+      {% for d in adrese_pe_pagina %}{% partial fisa %}{% endfor %}
     </ul>
   {% else %}
     <p>No saved addresses yet. The one you type at checkout can be kept here too.</p>
   {% endif %}
-  <p class="parte-cont-butoane">
-    <a class="buton" href="{% url 'instruments:date_cont' %}?adresa=noua{% if cu_next %}&amp;{{ cu_next }}{% endif %}" data-deschide="{{ adresa_noua.id }}">
+  <div class="parte-butoane">
+    <button type="button" class="buton" commandfor="panou-adrese" command="show-modal" data-vedere="{{ adresa_noua.id }}">
       <i class="fa-solid fa-plus" aria-hidden="true"></i> Add an address
-    </a>
-  </p>
+    </button>
+    {% if mai_multe_adrese %}
+      <button type="button" class="buton-secundar-link" commandfor="panou-adrese" command="show-modal" data-vedere="adrese-toate">
+        See all {{ adrese|length }} addresses
+      </button>
+    {% endif %}
+  </div>
+</fieldset>
+{% endpartialdef %}
 
+{% partialdef formulare %}
+<div hidden>
+  {% for d in adrese %}{% with a=d.adresa %}
+    {% if not a.is_default %}
+      <form id="{{ d.id }}-implicita" method="post" action="{% url 'instruments:adresa_implicita' a.pk %}">
+        {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      </form>
+    {% endif %}
+    <form id="{{ d.id }}-sterge" method="post" action="{% url 'instruments:sterge_adresa' a.pk %}">
+      {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    </form>
+  {% endwith %}{% endfor %}
+</div>
+{% endpartialdef %}
+
+{# The same window as the tags' on /produse: the same <dialog> (.dialog-panou, closedby="any": a     #}
+{# click beside it or Escape closes it), opened the same way. One view at a time: the list, or one #}
+{# address's form. The server sends it open at a view after an action sent from it, or when a form #}
+{# came back with mistakes (views_conturi.CHEIE_PANOU, CHEIE_ADRESA).                                #}
+{% partialdef panou %}
+<dialog id="panou-adrese" class="dialog dialog-panou" aria-labelledby="{{ panou_adrese.vedere|default:'adrese-toate' }}-titlu" closedby="any" data-panou{% if panou_adrese.din_lista %} data-din-lista{% endif %}{% if panou_adrese.vedere %} open{% endif %}>
+  <div class="panou-vedere" data-vedere="adrese-toate" data-lista{% if panou_adrese.vedere and panou_adrese.vedere != "adrese-toate" %} hidden{% endif %}>
+    <div class="dialog-antet">
+      <h2 id="adrese-toate-titlu">Your addresses</h2>
+      <button type="button" class="dialog-inchide" commandfor="panou-adrese" command="close" aria-label="Close">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+    <p class="dialog-ajutor">At checkout, pick one instead of typing it. The default one is chosen first.</p>
+    {% include "instruments/mesaje_site.html" with messages=mesaje_panou_adrese %}
+    <div class="panou-corp">
+      {% if adrese %}
+        <ul class="lista-adrese">
+          {% with in_panou=True %}{% for d in adrese %}{% partial fisa %}{% endfor %}{% endwith %}
+        </ul>
+      {% else %}
+        <p>No saved addresses yet.</p>
+      {% endif %}
+    </div>
+    <div class="dialog-butoane">
+      <button type="button" data-vedere="{{ adresa_noua.id }}">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add an address
+      </button>
+    </div>
+  </div>
   {% for d in adrese %}{% include "instruments/adresa.html" %}{% endfor %}
   {% include "instruments/adresa.html" with d=adresa_noua %}
-</section>
+</dialog>
+{% endpartialdef %}

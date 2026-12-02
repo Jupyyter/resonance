@@ -331,28 +331,76 @@ def spre_detalii(request, sectiune="", **parametri):
             + ("#" + sectiune if sectiune else ""))
 
 
-def _fereastra_adresei(form, adresa, deschisa):
-    """What the template needs for one address's window (adresa.html): None for a new address."""
-    return {"form": form, "adresa": adresa, "id": f"adresa-{adresa.pk}" if adresa else "adresa-noua", "deschisa": deschisa}
+# What "Your details" opens with, the next time it's drawn, kept in the session so the address in
+# the browser stays /profil/date (like the tags' window on /produse, which isn't in the address):
+#   CHEIE_PANOU: "adrese" or "carduri", that part's window, open at its list, after an action sent from it
+#   CHEIE_ADRESA: an address's form that came back with mistakes, {"id", "date", "din_lista"}
+CHEIE_PANOU = "detalii_panou"
+CHEIE_ADRESA = "detalii_adresa"
 
 
-def pagina_detalii(request, form=None, form_adresa=None):
+def din_panou(request, parte):
+    """True when the action came from that part's window ("See all": "adrese" or "carduri"). The
+    window's forms send toate=<parte>; Stripe brings it back in the address it returns to."""
+    return parte in (request.POST.get("toate"), request.GET.get("toate"))
+
+
+def inapoi_la(request, parte):
+    """Where an address's or card's action goes back to: "Your details" at that part (#adrese), or,
+    sent from its window, "Your details" with the window open again at its list (no #: jumping
+    there would take the keyboard out of the window)."""
+    if din_panou(request, parte):
+        request.session[CHEIE_PANOU] = parte
+        return spre_detalii(request)
+    return spre_detalii(request, parte)
+
+
+def _fereastra_adresei(form, adresa):
+    """What the template needs for one address's form, a view of the addresses' window
+    (adresa.html): None for a new address. Its id names the view."""
+    return {"form": form, "adresa": adresa, "id": f"adresa-{adresa.pk}" if adresa else "adresa-noua"}
+
+
+# How many saved addresses and cards "Your details" shows. The others are in each part's window,
+# behind "See all".
+ARATATE_ADRESE = 2
+ARATATE_CARDURI = 3
+
+
+def pagina_detalii(request, form=None):
     """Draws "Your details". form: the account's form, sent with errors (otherwise a fresh one).
-    form_adresa: an address's form sent with errors; its window opens again, showing them."""
+    An address's form that came back with mistakes (CHEIE_ADRESA) opens the window at it, showing them."""
     utilizator = request.user
     urmatoarea = _urmatoarea(request)
-    # ?adresa=noua or ?adresa=<id>: that window starts open (the Change links, without JavaScript)
+    # the window to open at its list, after an action sent from it (read once)
+    toate = request.session.pop(CHEIE_PANOU, "")
+    # ?adresa=noua or ?adresa=<id>: the addresses' window starts open at that form (the old address
+    # of each form, /profil/adrese/<id>, opened as a page, comes here)
     deschisa = request.GET.get("adresa", "")
-    if form_adresa is not None:
-        deschisa = str(form_adresa.instance.pk or "noua")
+    din_lista = False
+    form_adresa = None
+    de_corectat = request.session.pop(CHEIE_ADRESA, None)
+    if de_corectat:
+        existenta = utilizator.addresses.filter(pk=de_corectat["id"]).first() if de_corectat["id"] != "noua" else None
+        if existenta or de_corectat["id"] == "noua":
+            prefix = f"adresa-{existenta.pk}" if existenta else "adresa-noua"
+            form_adresa = AdresaForm(de_corectat["date"], instance=existenta, prefix=prefix)
+            form_adresa.is_valid()  # finds the mistakes again, to show them
+            deschisa, din_lista = str(de_corectat["id"]), de_corectat["din_lista"]
 
     ferestre = []
     for adresa in utilizator.addresses.all():
         f = form_adresa if form_adresa is not None and form_adresa.instance.pk == adresa.pk else None
-        # a prefix for each one, so the windows' fields don't share ids (id_adresa-3-street)
+        # a prefix for each one, so the forms' fields don't share ids (id_adresa-3-street)
         f = f or AdresaForm(instance=adresa, prefix=f"adresa-{adresa.pk}")
-        ferestre.append(_fereastra_adresei(f, adresa, deschisa == str(adresa.pk)))
+        ferestre.append(_fereastra_adresei(f, adresa))
     noua = form_adresa if form_adresa is not None and not form_adresa.instance.pk else AdresaForm(prefix="adresa-noua")
+
+    # the view the addresses' window opens at: a form that exists (not someone else's address), or the list
+    vedere = f"adresa-{deschisa}" if deschisa else ""
+    if vedere not in {d["id"] for d in ferestre} | {"adresa-noua"}:
+        vedere = "adrese-toate" if toate == "adrese" else ""
+    panou_adrese = {"vedere": vedere, "din_lista": din_lista and vedere != "adrese-toate"}
 
     carduri, eroare_carduri = [], False
     if plati.configurat():
@@ -360,26 +408,41 @@ def pagina_detalii(request, form=None, form_adresa=None):
             carduri = plati.carduri(utilizator)  # Stripe keeps them; it's asked each time
         except stripe.StripeError:
             eroare_carduri = True
+    panou_carduri = {"vedere": "carduri-toate" if toate == "carduri" and plati.configurat() and not eroare_carduri else ""}
 
-    # Each message shows where its action was: the address's or card's under that part's title,
-    # the others at the top. Reading them here marks them as shown, like looping over them does.
+    # Each message shows where its action was: the address's or card's under that part's title (in
+    # its window, when the window opens at its list), the others at the top. Reading them here marks
+    # them as shown, like looping over them does.
     mesaje = {"adrese": [], "carduri": [], "": []}
     for mesaj in messages.get_messages(request):
         mesaje[mesaj.extra_tags if mesaj.extra_tags in mesaje else ""].append(mesaj)
+    in_panou_adrese = panou_adrese["vedere"] == "adrese-toate"
+    in_panou_carduri = bool(panou_carduri["vedere"])
 
     return render(request, "instruments/date_cont.html", {
         "form": form or DateContForm(instance=utilizator),
         "next": urmatoarea,
         "cu_next": urlencode({"next": urmatoarea}) if urmatoarea else "",
         "adrese": ferestre,
-        "adresa_noua": _fereastra_adresei(noua, None, deschisa == "noua"),
+        "adrese_pe_pagina": ferestre[:ARATATE_ADRESE],
+        "mai_multe_adrese": len(ferestre) > ARATATE_ADRESE,
+        "adresa_noua": _fereastra_adresei(noua, None),
+        "panou_adrese": panou_adrese,
         "carduri": carduri,
+        "carduri_pe_pagina": carduri[:ARATATE_CARDURI],
+        "mai_multe_carduri": len(carduri) > ARATATE_CARDURI,
+        "panou_carduri": panou_carduri,
         "eroare_carduri": eroare_carduri,
         "plata_card": plati.configurat(),
         "sandbox": plati.in_sandbox(),
+        # Stripe's card form in the cards' window, instead of Stripe's page (settings.STRIPE_PUBLISHABLE_KEY)
+        "card_in_pagina": plati.cheie_publica(),
+        "stripe_js": plati.STRIPE_JS,
         "mesaje_sus": mesaje[""],
-        "mesaje_adrese": mesaje["adrese"],
-        "mesaje_carduri": mesaje["carduri"],
+        "mesaje_adrese": [] if in_panou_adrese else mesaje["adrese"],
+        "mesaje_panou_adrese": mesaje["adrese"] if in_panou_adrese else [],
+        "mesaje_carduri": [] if in_panou_carduri else mesaje["carduri"],
+        "mesaje_panou_carduri": mesaje["carduri"] if in_panou_carduri else [],
     })
 
 
@@ -399,7 +462,7 @@ def date_cont(request):
         # saved, then the same page without ?card=, at the cards, so reloading doesn't repeat it
         if request.GET["card"] == "salvat":
             messages.success(request, "Your card is saved. It's offered first at checkout.", extra_tags="carduri")
-        return redirect(spre_detalii(request, "carduri"))
+        return redirect(inapoi_la(request, "carduri"))
     return pagina_detalii(request)
 
 

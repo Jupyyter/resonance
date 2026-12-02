@@ -1201,24 +1201,34 @@ details.ajutor dd {
   }
 }
 
-/* ---------- The tags window ---------- */
-.dialog.dialog-taguri {
+/* ---------- Windows over the page: the tags', and "See all" on "Your details" ---------- */
+/* .dialog-panou: a header (title, ×), a line of help, a part that scrolls, and a bar of buttons
+   at the bottom; the page blurs behind it and doesn't scroll. The tags' window has it, and so do
+   the addresses' and cards' windows, whose views (.panou-vedere: the list, or a form) take turns. */
+.dialog.dialog-panou {
   width: min(44rem, calc(100vw - 2rem));
   max-width: none;
   max-height: min(42rem, calc(100dvh - 2rem));
   padding: 0;
   overflow: hidden;
 }
-.dialog-taguri[open] {
+.dialog-panou[open],
+.dialog-panou > .panou-vedere:not([hidden]),
+.panou-formular {
   display: flex;
   flex-direction: column;
 }
-.dialog-taguri::backdrop {
+.dialog-panou > .panou-vedere,
+.panou-formular {
+  flex: 1;
+  min-height: 0;
+}
+.dialog-panou::backdrop {
   background: rgb(43 27 33 / 0.6);
   backdrop-filter: blur(3px) saturate(0.8);
 }
 /* nothing scrolls behind the window while it's open */
-html:has(.dialog-taguri[open]) {
+html:has(.dialog-panou[open]) {
   overflow: hidden;
 }
 .dialog-antet {
@@ -1228,12 +1238,17 @@ html:has(.dialog-taguri[open]) {
   gap: 1rem;
   padding: 1.25rem 1.5rem 0;
 }
-.dialog-taguri h2 {
+.dialog-panou h2 {
   margin: 0;
 }
-.dialog-inchide {
+.dialog-panou .dialog-antet h2 {
+  flex: 1;
+}
+.dialog-inchide,
+.dialog-inapoi {
   display: grid;
   place-items: center;
+  flex: none;
   width: 2.4rem;
   height: 2.4rem;
   border: 0;
@@ -1241,36 +1256,59 @@ html:has(.dialog-taguri[open]) {
   background: transparent;
   color: var(--cerneala);
   font-size: 1.15rem;
+  text-decoration: none;
   cursor: pointer;
 }
-.dialog-inchide:hover {
+.dialog-inchide:hover,
+.dialog-inapoi:hover {
   background: var(--nichel);
+  color: var(--cerneala);
 }
-.dialog-taguri .dialog-ajutor {
+/* the arrow back to the list, at the top left: only when the view was reached from the list */
+.dialog-inapoi {
+  margin: 0 -0.5rem 0 -0.6rem;
+}
+.dialog-panou:not([data-din-lista]) .dialog-inapoi {
+  display: none;
+}
+.dialog-panou .dialog-ajutor {
   margin: 0.4rem 1.5rem 1rem;
   font-size: 0.92rem;
   color: var(--cerneala-slaba);
   max-width: 34rem;
 }
+.dialog-panou .mesaje-site {
+  margin: 0 1.5rem 0.75rem;
+}
+.dialog-panou :is(.panou-corp, .mesaje-site) p {
+  margin: 0;
+}
 .dialog-taguri > .errorlist {
   margin: 0 1.5rem 0.75rem;
 }
-.dialog-taguri .optiuni-taguri {
+/* the part that scrolls */
+.dialog-taguri .optiuni-taguri,
+.dialog-panou .panou-corp {
   flex: 1;
   overflow-y: auto;
+  padding: 0.25rem 1.5rem 1.25rem;
+}
+.dialog-taguri .optiuni-taguri {
   align-content: flex-start;
   gap: 0.5rem;
-  padding: 0.25rem 1.5rem 1.25rem;
 }
 .dialog-taguri .optiune-tag {
   padding: 0.4rem 0.9rem;
   font-size: 0.95rem;
 }
-.dialog-taguri .dialog-butoane {
+.dialog-panou .dialog-butoane {
   align-items: center;
   padding: 0.9rem 1.5rem;
   border-top: 1px solid var(--linie);
   background: color-mix(in srgb, var(--nichel) 35%, var(--sidef));
+}
+.dialog-butoane form {
+  display: contents;
 }
 .dialog-taguri .dialog-butoane [data-debifeaza] {
   margin-right: auto;
@@ -1284,24 +1322,25 @@ html:has(.dialog-taguri[open]) {
 }
 
 @media (max-width: 34rem) {
-  .dialog.dialog-taguri {
+  .dialog.dialog-panou {
     width: calc(100vw - 1rem);
     max-height: calc(100dvh - 1rem);
   }
   .dialog-antet {
     padding: 1rem 1rem 0;
   }
-  .dialog-taguri .dialog-ajutor {
+  .dialog-panou :is(.dialog-ajutor, .mesaje-site) {
     margin-inline: 1rem;
   }
-  .dialog-taguri .optiuni-taguri {
+  .dialog-taguri .optiuni-taguri,
+  .dialog-panou .panou-corp {
     padding-inline: 1rem;
   }
-  .dialog-taguri .dialog-butoane {
+  .dialog-panou .dialog-butoane {
     flex-wrap: nowrap;
     padding: 0.75rem 1rem;
   }
-  .dialog-taguri .dialog-butoane button {
+  .dialog-panou .dialog-butoane :is(button, a) {
     padding: 0.65rem 1rem;
     white-space: nowrap;
   }
@@ -3750,26 +3789,51 @@ div.cont-proprii {
   font-weight: 800;
   line-height: 0.95;
 }
-/* an address's window: its two groups side by side, like checkout's last look; one under the
-   other (and the window scrolls) where they don't fit */
-.dialog.dialog-adresa {
-  width: min(58rem, calc(100vw - 2rem));
-  max-width: none;
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
+/* an address's form, in the addresses' window: its two groups one under the other */
+.dialog-panou .panou-corp.formular {
+  gap: 1.75rem;
+  margin: 0;
+  padding-top: 0.75rem;
 }
-.dialog-adresa .dialog-antet {
-  padding: 0;
-}
-.dialog-adresa .dialog-antet h2 {
+/* the addresses on the page: a group of the account's form, in the column where its own address
+   was, two side by side; in the window, as many side by side as fit */
+.adrese-cont .lista-adrese,
+.dialog-panou .lista-adrese {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
   margin: 0;
 }
-.dialog-adresa .dialog-inchide {
-  margin-right: -0.6rem;
+.adrese-cont .adresa-salvata,
+.dialog-panou .adresa-salvata {
+  padding: 1rem 1.15rem 1.1rem;
 }
-.dialog-adresa .formular {
-  gap: 1.75rem var(--gol-coloane);
-  margin-top: 1.25rem;
+.dialog-panou .lista-carduri {
+  margin: 0;
+}
+/* "Add ..." and "See all ..." under a part's first few */
+.parte-butoane {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+.parte-butoane form {
+  margin: 0;
+}
+/* Stripe's card form, in the cards' window */
+.stripe-asteapta {
+  margin: 1rem 0;
+  color: var(--cerneala-slaba);
+}
+.stripe-formular {
+  min-height: 1px;
+}
+.stripe-eroare {
+  display: grid;
+  justify-items: start;
+  gap: 0.8rem;
+}
+.stripe-eroare p {
+  margin: 0;
 }
 .adresa-actiuni {
   display: flex;

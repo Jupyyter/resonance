@@ -1,5 +1,5 @@
 {% extends "instruments/baza.html" %}
-{% load static icoane %}
+{% load static icoane versiune %}
 {# type categorie: instruments.models.Category #}
 {# type form: instruments.forms.FiltruInstrumenteForm #}
 {# type pagina: django.core.paginator.Page[instruments.models.Instrument] #}
@@ -144,7 +144,7 @@
 
     {# The tags, in a window over the page. Its boxes belong to the form like any other field:  #}
     {# "Show ... instruments" sends it; closing the window any other way sends it too (filtre.js). #}
-    <dialog id="alege-taguri" class="dialog dialog-taguri" aria-labelledby="titlu-taguri" closedby="any">
+    <dialog id="alege-taguri" class="dialog dialog-panou dialog-taguri" aria-labelledby="titlu-taguri" closedby="any">
       <div class="dialog-antet">
         <h2 id="titlu-taguri">Tags</h2>
         <button type="button" class="dialog-inchide" commandfor="alege-taguri" command="close" aria-label="Close">
@@ -263,5 +263,5 @@
 {% endblock %}
 
 {% block scripturi %}
-  <script src="{% static 'js/filtre.js' %}" defer></script>
+  <script src="{% static_v 'js/filtre.js' %}" defer></script>
 {% endblock %}

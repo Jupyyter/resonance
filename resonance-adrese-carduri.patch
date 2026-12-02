@@ -1,0 +1,1695 @@
+diff --git a/.env.example b/.env.example
+index de7240b..450da75 100644
+--- a/.env.example
++++ b/.env.example
+@@ -41,6 +41,9 @@ ADMINS=
+ # Card payments with Stripe (docs/plati.md). Use the sandbox's test keys: sk_test_...
+ # Empty: card payment isn't offered at checkout.
+ STRIPE_SECRET_KEY=
++# Optional, the publishable key from the same page (pk_test_...): "Add a card" on "Your details" then
++# shows Stripe's card form inside the cards' window. Empty: it goes to Stripe's page.
++STRIPE_PUBLISHABLE_KEY=
+ # From "stripe listen --forward-to localhost:8000/plata/stripe" (whsec_...). Optional locally.
+ STRIPE_WEBHOOK_SECRET=
+ 
+diff --git a/docs/cos.md b/docs/cos.md
+index f00089c..3396141 100644
+--- a/docs/cos.md
++++ b/docs/cos.md
+@@ -27,20 +27,23 @@ A guest who signs up later, with the same email, can bring their orders along: t
+ | `/profil/comenzi`, `/profil/comenzi/<id>` | an account's orders, and one of them (only its owner's) | `views_comenzi` |
+ | `/comanda/<code>/anuleaza`, `/retur`, `/chitanta` | cancel, send it back, the receipt | `views_comenzi` |
+ | `/urmarire` | "Track an order": the order's number and email; the link goes to that email | `views_comenzi.urmarire` |
+-| `/profil/date` | "Your details": the account's form, then the saved addresses and the saved cards (below) | `views_conturi.date_cont` |
++| `/profil/date` | "Your details": the account's form, with the saved addresses as one of its groups, then the saved cards | `views_conturi.date_cont` |
+ | `/profil/adrese/noua`, `/profil/adrese/<id>` (and `/implicita`, `/sterge`), `/profil/carduri/nou`, `/profil/carduri/sterge` | the small forms of those two parts (POST); each goes back to `/profil/date`, at its part | `views_portofel` |
+ 
+ ### Saved addresses and cards, on "Your details"
+ 
+-They have no pages of their own: `/profil/date` shows them under the account's form, each part with a title and a rule, like the form's groups. The profile page links to it as "Your details, addresses and cards".
++They have no pages of their own: `/profil/date` shows them. The addresses are a group of the account's form, "Your addresses", where the account's own address used to be (one place for addresses, not two); the cards are a part under the form, with a title and a rule. The profile page links to it as "Your details, addresses and cards".
+ 
+-- **An address's Change, and Add an address**, open a window (`adresa.html`, a `<dialog>`) with the address's form, the same groups as before (who receives it, where). Every window is already in the page, filled in, so it opens at once, without loading anything (`site.js`, `data-deschide`). Each form has a prefix (`adresa-3-street`), so the windows' fields don't share ids. Closing a window without saving (Cancel, ×, Esc) puts its form back as it was. Sent with a mistake, the page comes back with that window open and the notes in it. Without JavaScript, Change is an ordinary link to `/profil/date?adresa=3`, which the server sends with that window open.
+-- **Make it the default, Delete, Add a card, Remove** are small forms, as before.
+-- **Every action comes back to its part** (`/profil/date#adrese`, `#carduri`), and its message shows under that part's title, not at the top of the page, where you wouldn't see it. The messages are tagged (`extra_tags="adrese"`), and `pagina_detalii` sorts them.
++- **A few on the page, the rest behind "See all".** The page shows the first two addresses (the default first) and the first three cards (`ARATATE_ADRESE`, `ARATATE_CARDURI` in `views_conturi.py`). With more, "See all 5 addresses" (or cards) opens a window with every one. It's the same window as the tags' on `/produse`: the same `<dialog>` with the same `.dialog-panou` styles (a title and ×, a line of help, a list that scrolls, a bar of buttons at the bottom; the page blurs behind it and doesn't scroll), opened the same way (a button with `commandfor` and `command="show-modal"`), closed the same way (×, Escape, or a click beside it: `closedby="any"`), and the address in the browser stays `/profil/date`.
++- **The window has views** (`site.js`, `data-panou` and `data-vedere`): its list, and the form of each address, all already in the page, filled in, so they show at once. **Add an address** or **Change**, pressed in the window, shows that form in the same window, with an arrow at its top left back to the list; Cancel goes back to the list too. The same buttons on the page open the window straight at the form, without the arrow. Each form has a prefix (`adresa-3-street`), so the fields don't share ids. × and Cancel put the forms back as they were; Escape or a click beside the window keeps what was typed, for when it's opened again. Sent with a mistake, the form redirects back to `/profil/date`, which opens the window at that form with what was typed and the notes (and the arrow, if it came from the list); the session carries them (`CHEIE_ADRESA`), so the address in the browser doesn't change and reloading doesn't send the form again.
++- **Add a card**, in the cards' window, shows Stripe's card form in the same window, with the arrow back, when `.env` has `STRIPE_PUBLISHABLE_KEY` (plati.md, section 4); without it, it goes to Stripe's page, as before.
++- **Make it the default, Delete, Add a card, Remove** are small forms. The addresses' group sits inside the account's form, and HTML doesn't allow a form inside another, so its buttons name their forms (`form="adresa-3-sterge"`), which are drawn after the account's form.
++- **Every action comes back to its part** (`/profil/date#adrese`, `#carduri`), and its message shows under that part's title, not at the top of the page, where you wouldn't see it. The messages are tagged (`extra_tags="adrese"`), and `pagina_detalii` sorts them. An action sent from a window (its forms send `toate=adrese` or `toate=carduri`) comes back to `/profil/date` itself, with the window open at its list and the message in it (`CHEIE_PANOU` in the session).
++- **The CSS and JavaScript files carry a version** (`{% static_v %}`, `templatetags/versiune.py`: `site.css?v=...`), so after a change the browser loads the new files instead of an old copy.
+ - **Back from Stripe** (adding a card): Stripe returns to `/profil/date?card=salvat` (or `renuntat`); the view adds the message and redirects to `/profil/date#carduri`, so reloading doesn't repeat it.
+ - **`?next=` is kept.** Sent to "Your details" by a pencil, or by "Manage your addresses" at checkout, every small form carries `next`, so after adding an address, Save my details or Cancel still goes back to checkout.
+ 
+-These forms sit outside the account's form (HTML doesn't allow a form inside another), so "Save my details" sends only the account's fields. The account's own address, in "Your address", stays in that form: lab 6 asks for every account field there (see lab6.md).
++"Save my details" sends only the account's fields. The address typed at sign-up becomes the account's first saved address ("Home"); "Your details" no longer has a separate copy of it to change.
+ 
+ Every change is a POST, from a form with a CSRF token. A GET only shows pages, so a link, a preview or a browser loading pages ahead of time never changes a cart or an order.
+ 
+@@ -65,7 +68,7 @@ Logging in keeps the cart: `login()` gives the session a new id but keeps what's
+ One form, in `forms.py`, that changes with who's buying:
+ 
+ - **A guest** types an email address (for the confirmation and the updates), a name, a phone and, for a courier, the address.
+-- **An account** sees its saved addresses as choices, the default one picked, plus "A new address", with "Save this address to my account" ticked. The address in its own details ("Your details", or typed at sign-up) is offered too, as "Your address", unless it's already one of the saved ones. Its saved cards appear among the payment choices.
++- **An account** sees its saved addresses as choices, the default one picked, plus "A new address", with "Save this address to my account" ticked. The account's own address (typed at sign-up, in the User's columns) is offered too, as "Your address", unless it's already one of the saved ones. Its saved cards appear among the payment choices.
+ - **What the account already has isn't typed again.** Who receives or collects it is the account's name and phone: filled in and locked, with a pencil at the end of the box that opens "Your details" at that field and comes back to checkout after saving (`forms.din_cont`, the same on the contact page and "Track an order"). The browser can't change a locked field: Django ignores what comes back for a disabled field and keeps the account's value.
+ - **Delivery**: by courier, or collected from the shop (then only a name and phone are needed). The page hides the address fields when they're not needed, with CSS alone (`:has()` on the chosen option); the server checks the same rules again.
+ - **Payment**: a saved card, a new card on Stripe's page (`docs/plati.md`), or cash to the courier. Cash only works with the courier: the form says so, and a database rule on `Order` enforces it too.
+diff --git a/docs/lab6.md b/docs/lab6.md
+index 8fe7a38..446c6d2 100644
+--- a/docs/lab6.md
++++ b/docs/lab6.md
+@@ -181,7 +181,7 @@ Added with guest checkout and the order's journey (migrations `0011` to `0013`):
+ | Login form, "keep me logged in" for a day | `/login`, `LoginForm` and `views_conturi.autentificare`: ticked, `request.session.set_expiry(86400)` (a cookie that lasts a day, even after the browser closes); unticked, `set_expiry(0)` (deleted when the browser closes) |
+ | Logout, shown only to a logged-in user | the menu's account entry (`{% if user.is_authenticated %}` in `meniu.html`). It's a button that sends a form with POST: a plain link could log people out when a browser loads it in advance |
+ | After login, a page with the user's data and profile, taken from the session | the login saves them in `request.session["cont"]`; `/profil` reads them from there |
+-| Links to change the password, and the other details including the profile | `/profil/parola` (`ParolaForm`); `/profil/date` (`DateContForm`), which creates the Profile row if there's none, or updates it. "The rest of the data" includes the account's own address (the User's columns), so it stays in this form, as "Your address". The same page shows the saved delivery addresses and cards below the form, with their own small forms (cos.md); checkout offers the account's address as "Your address" next to them |
++| Links to change the password, and the other details including the profile | `/profil/parola` (`ParolaForm`); `/profil/date` (`DateContForm`), which creates the Profile row if there's none, or updates it. The account's address is managed as its saved addresses: they're the "Your addresses" group of this form, each with its own small form (cos.md), and the address typed at sign-up is the first of them. The saved cards are below the form |
+ 
+ Two details:
+ - After the password changes, `update_session_auth_hash` keeps the user logged in in this browser. Other browsers they were logged in on are logged out.
+diff --git a/docs/plati.md b/docs/plati.md
+index 6e12fbe..127b4a1 100644
+--- a/docs/plati.md
++++ b/docs/plati.md
+@@ -17,7 +17,7 @@ Until this is done, the checkout page offers only cash on delivery, and says why
+    ```
+ 5. **Restart `runserver`.** What it prints when it starts now says `card payments: on, Stripe sandbox`, and the checkout page offers "By card".
+ 
+-Only the secret key is needed. The publishable key (`pk_test_...`) is for building your own card form inside a page; this site uses Stripe's.
++Only the secret key is needed. The **publishable key** (`pk_test_...`, on the same page) is optional: with `STRIPE_PUBLISHABLE_KEY=pk_test_...` in `.env`, "Add a card" on "Your details" shows Stripe's card form inside the cards' window instead of going to Stripe's page (section 4). Paying at checkout still uses Stripe's page.
+ 
+ The key goes only in `.env`, which git ignores. While `DJANGO_DEBUG=true`, `settings.py` refuses to start with a live key (`sk_live_...`), so a real card can't be charged by mistake while you develop.
+ 
+@@ -77,7 +77,9 @@ Only one case shows a hold's own page: Stripe sends the customer back before it
+ 
+ Each account gets a **customer** on Stripe the first time it pays or adds a card (`User.stripe_customer`, a `cus_...` id). Stripe keeps the account's cards under it. The site only asks Stripe for their brand, last four digits and expiry, to show them.
+ 
++- The page shows the first three; **See all** opens a window with every one (it looks and closes like the tags' window on `/produse`). The addresses work the same way, two on the page.
+ - **Add a card** opens Stripe's page in "setup" mode: it checks and saves the card, and charges nothing.
++- With `STRIPE_PUBLISHABLE_KEY` in `.env`, **Add a card** instead shows that same Stripe form inside the cards' window (a Checkout Session with `ui_mode: "embedded_page"`, drawn by Stripe.js from `js.stripe.com`). Opened from the window's list, the form has an arrow back to it. The card number is still typed into Stripe's own form, in a frame from Stripe, so it never reaches this site. `static/js/carduri.js` asks `/profil/carduri/nou` (with `in_pagina=1`) for the session's `client_secret`. If Stripe.js or the session doesn't come, the window offers Stripe's page instead. Stripe.js's version (`plati.STRIPE_JS`, now "endive") must match the API version of the `stripe` package in `requirements.txt`: update them together.
+ - **Remove** takes a card off the account on Stripe. The site checks the card belongs to this account's customer first, so nobody can remove someone else's by sending its id.
+ - A card saved through the box on Stripe's payment page shows up here too.
+ - Stripe sends the customer back to `/profil/date?card=salvat` (or `?card=renuntat`), which shows the message at the cards and drops `?card=` from the address.
+diff --git a/genereaza_env.py b/genereaza_env.py
+index 6ad0881..c5a0e11 100644
+--- a/genereaza_env.py
++++ b/genereaza_env.py
+@@ -69,6 +69,9 @@ OPTIONALE = [
+     ("Card payments with Stripe (docs/plati.md). Only the sandbox's test keys: sk_test_...\n"
+      "# Empty: card payment isn't offered at checkout.",
+      [("STRIPE_SECRET_KEY", "")]),
++    ("Optional, the publishable key from the same page (pk_test_...): \"Add a card\" on \"Your details\" then\n"
++     "# shows Stripe's card form inside the cards' window. Empty: it goes to Stripe's page.",
++     [("STRIPE_PUBLISHABLE_KEY", "")]),
+     ('From "stripe listen --forward-to localhost:8000/plata/stripe" (whsec_...). Optional locally.',
+      [("STRIPE_WEBHOOK_SECRET", "")]),
+     ("How many seconds one hour of a delivery lasts (docs/livrare.md). 6: an order arrives in about 4 minutes.",
+diff --git a/instruments/forms.py b/instruments/forms.py
+index 1eb4e6f..8a51494 100644
+--- a/instruments/forms.py
++++ b/instruments/forms.py
+@@ -719,6 +719,9 @@ AJUTOR_PAROLA = "At least 8 characters, not only digits, not a common password,
+ # The user's own columns, in the order the forms show them
+ CAMPURI_UTILIZATOR = ["username", "first_name", "last_name", "email", "phone", "country", "county", "city", "street",
+                       "primeste_oferte"]
++# The address typed at sign-up: it becomes the account's first saved address (views_conturi._prima_adresa).
++# "Your details" doesn't show these: the saved addresses are the one place an address is kept and changed.
++CAMPURI_ADRESA_CONT = ["country", "county", "city", "street"]
+ # Lab 7: nobody signs up as "admin" (the admins are told, emailuri.catre_admini)
+ NUME_REZERVATE = {"admin"}
+ CAMPURI_PROFIL = ["date_of_birth", "level", "favorite_category"]
+@@ -847,7 +850,8 @@ def _pregateste(form):
+     form.fields["phone"].help_text = "For the courier: 0721 000 000, or + and the country code."
+     form.fields["phone"].widget.attrs.update({"type": "tel", "autocomplete": "tel"})
+     form.fields["email"].widget.attrs["autocomplete"] = "email"
+-    form.fields["street"].widget.attrs["autocomplete"] = "street-address"
++    if "street" in form.fields:  # sign-up only: "Your details" has the saved addresses instead
++        form.fields["street"].widget.attrs["autocomplete"] = "street-address"
+     form.fields["primeste_oferte"].help_text = "Now and then, when there's a promotion on them. Every email has a link to stop them."
+ 
+ 
+@@ -898,11 +902,12 @@ class InregistrareForm(ParteComunaCont, UserCreationForm):
+ 
+ 
+ class DateContForm(ParteComunaCont, forms.ModelForm):
+-    """"Your details": everything but the password, the profile included."""
++    """"Your details": everything but the password and the address, the profile included. The
++    addresses are the saved ones, each with its own small form (AdresaForm)."""
+ 
+     class Meta:
+         model = User
+-        fields = CAMPURI_UTILIZATOR
++        fields = [camp for camp in CAMPURI_UTILIZATOR if camp not in CAMPURI_ADRESA_CONT]
+ 
+     def __init__(self, *args, **kwargs):
+         super().__init__(*args, **kwargs)
+@@ -1237,7 +1242,7 @@ class ComandaForm(forms.Form):
+ 
+ 
+ class AdresaForm(forms.ModelForm):
+-    """A saved address, in its window on "Your details" (adresa.html)."""
++    """A saved address, in the addresses' window on "Your details" (adresa.html)."""
+ 
+     class Meta:
+         model = Address
+diff --git a/instruments/plati.py b/instruments/plati.py
+index 0d70723..1cb4d90 100644
+--- a/instruments/plati.py
++++ b/instruments/plati.py
+@@ -50,6 +50,18 @@ def in_sandbox():
+     return settings.STRIPE_SECRET_KEY.startswith(("sk_test_", "rk_test_"))
+ 
+ 
++# Stripe.js, for Stripe's card form inside a page. Its version (the part after js.stripe.com/) is the
++# one the stripe package in requirements.txt speaks (stripe._api_version): change them together.
++STRIPE_JS = "https://js.stripe.com/endive/stripe.js"
++
++
++def cheie_publica():
++    """The publishable key (pk_...) when the site may show Stripe's card form in its own pages:
++    payments on, and the key in .env. Empty otherwise: "Add a card" goes to Stripe's page."""
++    cheie = settings.STRIPE_PUBLISHABLE_KEY
++    return cheie if configurat() and cheie.startswith("pk_") else ""
++
++
+ def _client():
+     return stripe.StripeClient(settings.STRIPE_SECRET_KEY)
+ 
+@@ -265,20 +277,28 @@ def sterge_card(utilizator, id_card):
+     return True
+ 
+ 
+-def sesiune_card_nou(utilizator, adresa_succes, adresa_anulare):
++def sesiune_card_nou(utilizator, adresa_succes, adresa_anulare=None):
+     """Stripe's page for adding a card without paying anything (Checkout in "setup" mode). The card
+-    it saves is offered at the next checkouts."""
++    it saves is offered at the next checkouts.
++
++    Without adresa_anulare, the page is made to sit inside one of ours (ui_mode "embedded_page", the
++    cards' window on "Your details"): the browser shows it with Stripe.js and the session's
++    client_secret, and Stripe sends the whole page to adresa_succes once the card is saved. There's
++    no "cancel" address: leaving it is closing the window."""
+ 
+     def cerere(client):
+-        return _client().v1.checkout.sessions.create(params={
++        parametri = {
+             "mode": "setup",
+             "currency": MONEDA,
+             "customer": client,
+             "allowed_payment_method_types": TIPURI,
+-            "success_url": adresa_succes,
+-            "cancel_url": adresa_anulare,
+             "locale": "en",
+-        })
++        }
++        if adresa_anulare is None:
++            parametri.update(ui_mode="embedded_page", return_url=adresa_succes)
++        else:
++            parametri.update(success_url=adresa_succes, cancel_url=adresa_anulare)
++        return _client().v1.checkout.sessions.create(params=parametri)
+ 
+     return _cu_clientul(utilizator, cerere)
+ 
+diff --git a/instruments/static/css/site.css b/instruments/static/css/site.css
+index 99cbac3..7cac3d3 100644
+--- a/instruments/static/css/site.css
++++ b/instruments/static/css/site.css
+@@ -1201,24 +1201,34 @@ details.ajutor dd {
+   }
+ }
+ 
+-/* ---------- The tags window ---------- */
+-.dialog.dialog-taguri {
++/* ---------- Windows over the page: the tags', and "See all" on "Your details" ---------- */
++/* .dialog-panou: a header (title, ×), a line of help, a part that scrolls, and a bar of buttons
++   at the bottom; the page blurs behind it and doesn't scroll. The tags' window has it, and so do
++   the addresses' and cards' windows, whose views (.panou-vedere: the list, or a form) take turns. */
++.dialog.dialog-panou {
+   width: min(44rem, calc(100vw - 2rem));
+   max-width: none;
+   max-height: min(42rem, calc(100dvh - 2rem));
+   padding: 0;
+   overflow: hidden;
+ }
+-.dialog-taguri[open] {
++.dialog-panou[open],
++.dialog-panou > .panou-vedere:not([hidden]),
++.panou-formular {
+   display: flex;
+   flex-direction: column;
+ }
+-.dialog-taguri::backdrop {
++.dialog-panou > .panou-vedere,
++.panou-formular {
++  flex: 1;
++  min-height: 0;
++}
++.dialog-panou::backdrop {
+   background: rgb(43 27 33 / 0.6);
+   backdrop-filter: blur(3px) saturate(0.8);
+ }
+ /* nothing scrolls behind the window while it's open */
+-html:has(.dialog-taguri[open]) {
++html:has(.dialog-panou[open]) {
+   overflow: hidden;
+ }
+ .dialog-antet {
+@@ -1228,12 +1238,17 @@ html:has(.dialog-taguri[open]) {
+   gap: 1rem;
+   padding: 1.25rem 1.5rem 0;
+ }
+-.dialog-taguri h2 {
++.dialog-panou h2 {
+   margin: 0;
+ }
+-.dialog-inchide {
++.dialog-panou .dialog-antet h2 {
++  flex: 1;
++}
++.dialog-inchide,
++.dialog-inapoi {
+   display: grid;
+   place-items: center;
++  flex: none;
+   width: 2.4rem;
+   height: 2.4rem;
+   border: 0;
+@@ -1241,37 +1256,60 @@ html:has(.dialog-taguri[open]) {
+   background: transparent;
+   color: var(--cerneala);
+   font-size: 1.15rem;
++  text-decoration: none;
+   cursor: pointer;
+ }
+-.dialog-inchide:hover {
++.dialog-inchide:hover,
++.dialog-inapoi:hover {
+   background: var(--nichel);
++  color: var(--cerneala);
++}
++/* the arrow back to the list, at the top left: only when the view was reached from the list */
++.dialog-inapoi {
++  margin: 0 -0.5rem 0 -0.6rem;
++}
++.dialog-panou:not([data-din-lista]) .dialog-inapoi {
++  display: none;
+ }
+-.dialog-taguri .dialog-ajutor {
++.dialog-panou .dialog-ajutor {
+   margin: 0.4rem 1.5rem 1rem;
+   font-size: 0.92rem;
+   color: var(--cerneala-slaba);
+   max-width: 34rem;
+ }
++.dialog-panou .mesaje-site {
++  margin: 0 1.5rem 0.75rem;
++}
++.dialog-panou :is(.panou-corp, .mesaje-site) p {
++  margin: 0;
++}
+ .dialog-taguri > .errorlist {
+   margin: 0 1.5rem 0.75rem;
+ }
+-.dialog-taguri .optiuni-taguri {
++/* the part that scrolls */
++.dialog-taguri .optiuni-taguri,
++.dialog-panou .panou-corp {
+   flex: 1;
+   overflow-y: auto;
++  padding: 0.25rem 1.5rem 1.25rem;
++}
++.dialog-taguri .optiuni-taguri {
+   align-content: flex-start;
+   gap: 0.5rem;
+-  padding: 0.25rem 1.5rem 1.25rem;
+ }
+ .dialog-taguri .optiune-tag {
+   padding: 0.4rem 0.9rem;
+   font-size: 0.95rem;
+ }
+-.dialog-taguri .dialog-butoane {
++.dialog-panou .dialog-butoane {
+   align-items: center;
+   padding: 0.9rem 1.5rem;
+   border-top: 1px solid var(--linie);
+   background: color-mix(in srgb, var(--nichel) 35%, var(--sidef));
+ }
++.dialog-butoane form {
++  display: contents;
++}
+ .dialog-taguri .dialog-butoane [data-debifeaza] {
+   margin-right: auto;
+ }
+@@ -1284,24 +1322,25 @@ html:has(.dialog-taguri[open]) {
+ }
+ 
+ @media (max-width: 34rem) {
+-  .dialog.dialog-taguri {
++  .dialog.dialog-panou {
+     width: calc(100vw - 1rem);
+     max-height: calc(100dvh - 1rem);
+   }
+   .dialog-antet {
+     padding: 1rem 1rem 0;
+   }
+-  .dialog-taguri .dialog-ajutor {
++  .dialog-panou :is(.dialog-ajutor, .mesaje-site) {
+     margin-inline: 1rem;
+   }
+-  .dialog-taguri .optiuni-taguri {
++  .dialog-taguri .optiuni-taguri,
++  .dialog-panou .panou-corp {
+     padding-inline: 1rem;
+   }
+-  .dialog-taguri .dialog-butoane {
++  .dialog-panou .dialog-butoane {
+     flex-wrap: nowrap;
+     padding: 0.75rem 1rem;
+   }
+-  .dialog-taguri .dialog-butoane button {
++  .dialog-panou .dialog-butoane :is(button, a) {
+     padding: 0.65rem 1rem;
+     white-space: nowrap;
+   }
+@@ -3750,26 +3789,51 @@ div.cont-proprii {
+   font-weight: 800;
+   line-height: 0.95;
+ }
+-/* an address's window: its two groups side by side, like checkout's last look; one under the
+-   other (and the window scrolls) where they don't fit */
+-.dialog.dialog-adresa {
+-  width: min(58rem, calc(100vw - 2rem));
+-  max-width: none;
+-  max-height: calc(100dvh - 2rem);
+-  overflow-y: auto;
++/* an address's form, in the addresses' window: its two groups one under the other */
++.dialog-panou .panou-corp.formular {
++  gap: 1.75rem;
++  margin: 0;
++  padding-top: 0.75rem;
+ }
+-.dialog-adresa .dialog-antet {
+-  padding: 0;
++/* the addresses on the page: a group of the account's form, in the column where its own address
++   was, two side by side; in the window, as many side by side as fit */
++.adrese-cont .lista-adrese,
++.dialog-panou .lista-adrese {
++  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
++  margin: 0;
++}
++.adrese-cont .adresa-salvata,
++.dialog-panou .adresa-salvata {
++  padding: 1rem 1.15rem 1.1rem;
++}
++.dialog-panou .lista-carduri {
++  margin: 0;
++}
++/* "Add ..." and "See all ..." under a part's first few */
++.parte-butoane {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: 0.7rem;
+ }
+-.dialog-adresa .dialog-antet h2 {
++.parte-butoane form {
+   margin: 0;
+ }
+-.dialog-adresa .dialog-inchide {
+-  margin-right: -0.6rem;
++/* Stripe's card form, in the cards' window */
++.stripe-asteapta {
++  margin: 1rem 0;
++  color: var(--cerneala-slaba);
+ }
+-.dialog-adresa .formular {
+-  gap: 1.75rem var(--gol-coloane);
+-  margin-top: 1.25rem;
++.stripe-formular {
++  min-height: 1px;
++}
++.stripe-eroare {
++  display: grid;
++  justify-items: start;
++  gap: 0.8rem;
++}
++.stripe-eroare p {
++  margin: 0;
+ }
+ .adresa-actiuni {
+   display: flex;
+diff --git a/instruments/static/js/carduri.js b/instruments/static/js/carduri.js
+new file mode 100644
+index 0000000..61cad52
+--- /dev/null
++++ b/instruments/static/js/carduri.js
+@@ -0,0 +1,63 @@
++// "Your details": Stripe's card form inside the cards' window, for "Add a card".
++//
++// Only on a page whose cards' window allows it (data-stripe: the publishable key, which the server
++// sends only when settings.STRIPE_PUBLISHABLE_KEY is set). The first time the "A new card" view shows
++// (site.js tells it with "panou-vedere"), Stripe.js is loaded and asked for its form, with a setup
++// session the server makes (views_portofel.card_nou, in_pagina=1). The form is Stripe's own, in a frame
++// from js.stripe.com: the card number goes from it straight to Stripe. Once the card is saved, Stripe
++// sends the whole page to the address the session names (?card=salvat).
++//
++// If any of that fails, the view offers Stripe's own page instead, like the site without the key.
++(function () {
++  "use strict";
++
++  const panou = document.querySelector("dialog[data-panou][data-stripe]");
++  const vedere = panou && panou.querySelector(':scope > .panou-vedere[data-vedere="card-nou"]');
++  if (!vedere) return;
++  const loc = vedere.querySelector("[data-stripe-loc]");
++  const asteapta = vedere.querySelector("[data-stripe-asteapta]");
++  const eroare = vedere.querySelector("[data-stripe-eroare]");
++  // the form behind "Continue on Stripe's page": the same address, token, next and toate
++  const formular = eroare.querySelector("form");
++  let pornit = false;
++
++  function incarca(adresa) {
++    return new Promise(function (gata, esec) {
++      if (window.Stripe) return gata();
++      const script = document.createElement("script");
++      script.src = adresa;
++      script.onload = gata;
++      script.onerror = esec;
++      document.head.append(script);
++    });
++  }
++
++  async function cheiaSesiunii() {
++    const date = new FormData(formular);
++    date.set("in_pagina", "1");
++    const raspuns = await fetch(formular.action, { method: "POST", body: date, credentials: "same-origin" });
++    const json = await raspuns.json(); // a page instead of JSON (logged out, payments off) throws here
++    if (!raspuns.ok || !json.clientSecret) throw new Error(json.eroare || "no client secret");
++    return json.clientSecret;
++  }
++
++  async function porneste() {
++    await incarca(panou.dataset.stripeJs);
++    const stripe = window.Stripe(panou.dataset.stripe);
++    // createEmbeddedCheckoutPage since Stripe.js "dahlia"; initEmbeddedCheckout before it
++    const creeaza = stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout;
++    const formularStripe = await creeaza.call(stripe, { fetchClientSecret: cheiaSesiunii });
++    formularStripe.mount(loc);
++    asteapta.hidden = true;
++  }
++
++  panou.addEventListener("panou-vedere", function (e) {
++    if (e.detail !== vedere || pornit) return;
++    pornit = true;
++    porneste().catch(function () {
++      asteapta.hidden = true;
++      loc.hidden = true;
++      eroare.hidden = false;
++    });
++  });
++})();
+diff --git a/instruments/static/js/site.js b/instruments/static/js/site.js
+index 363e61c..00df950 100644
+--- a/instruments/static/js/site.js
++++ b/instruments/static/js/site.js
+@@ -6,8 +6,12 @@
+ //
+ // A window the server sends already open (<dialog open data-modal>, like checkout's last look at
+ // the order) becomes a real one here: the page dims behind it and can't be used until it closes.
+-// A link that names a window already in the page (data-deschide, like an address's Change on
+-// "Your details") opens it here, instead of loading the page that would show it open.
++//
++// A window with views (<dialog data-panou>, the addresses' and cards' on "Your details") is the same
++// window as the tags' on the instruments' page: opened by a button (commandfor, command="show-modal"),
++// closed by ×, Escape or a click beside it, and the address in the browser never changes. It shows
++// one view at a time: its list, or a form for adding or changing one. A button naming a view
++// (data-vedere) shows it; reached from the list, a view has an arrow back to it.
+ //
+ // An address ending in a field's id (#id_email, from a pencil next to a box filled in from the
+ // account) puts the keyboard in that field.
+@@ -59,22 +63,115 @@
+     if (form) fereastra.addEventListener("close", () => form.reset());
+   }
+   for (const fereastra of document.querySelectorAll("dialog[data-modal][open]")) deschide(fereastra);
+-  document.addEventListener("click", function (e) {
+-    const link = e.target.closest("a[data-deschide]");
+-    const fereastra = link && document.getElementById(link.dataset.deschide);
+-    if (!fereastra || !fereastra.showModal) return; // without it, the link loads the page with it open
+-    e.preventDefault();
+-    deschide(fereastra);
+-  });
+   // their buttons use commandfor/command="close" (the browser's own); by hand where it hasn't them
+   if (!("command" in HTMLButtonElement.prototype)) {
+     document.addEventListener("click", function (e) {
+       const buton = e.target.closest('button[commandfor][command="close"]');
+       const fereastra = buton && document.getElementById(buton.getAttribute("commandfor"));
+-      if (fereastra && fereastra.matches("dialog[data-modal]") && fereastra.open) fereastra.close();
++      if (fereastra && fereastra.matches("dialog[data-modal], dialog[data-panou]") && fereastra.open) fereastra.close();
+     });
+   }
+ 
++  // ---------- windows with views ----------
++  // The list is the view marked data-lista. Each view's form carries a field marked data-camp-lista,
++  // switched on when the view was reached from the list: after saving, the server opens the window
++  // at the list again.
++  const inchidereNativa = "closedBy" in HTMLDialogElement.prototype;
++
++  function vederea(panou, nume) {
++    return panou.querySelector(':scope > .panou-vedere[data-vedere="' + nume + '"]');
++  }
++
++  function arata(panou, nume, dinLista) {
++    const vedere = vederea(panou, nume);
++    for (const v of panou.querySelectorAll(":scope > .panou-vedere")) v.hidden = v !== vedere;
++    panou.toggleAttribute("data-din-lista", dinLista);
++    for (const camp of panou.querySelectorAll("[data-camp-lista]")) camp.disabled = !dinLista;
++    panou.setAttribute("aria-labelledby", nume + "-titlu");
++    const corp = vedere.querySelector(".panou-corp");
++    if (corp) corp.scrollTop = 0;
++    // carduri.js waits for this, to start Stripe's form the first time its view shows
++    panou.dispatchEvent(new CustomEvent("panou-vedere", { detail: vedere }));
++    return vedere;
++  }
++
++  // The keyboard goes to a field with a mistake, or else the first field, or else what led away
++  // from the list (back at it), or else the view's first button or link.
++  function focalizeaza(vedere, inapoiLa) {
++    const vizibil = (el) => el && el.getClientRects().length > 0;
++    const primul = (selector) => Array.from(vedere.querySelectorAll(selector)).find(vizibil);
++    const tinta =
++      primul('[aria-invalid="true"]') ||
++      primul("form .panou-corp :is(input:not([type=hidden]), select, textarea)") ||
++      (vedere.contains(inapoiLa) && vizibil(inapoiLa) && inapoiLa) ||
++      primul(".panou-corp :is(a, button)") ||
++      primul(".dialog-butoane :is(a, button), .dialog-antet :is(a, button)");
++    if (tinta) tinta.focus();
++  }
++
++  function deschidePanou(panou, nume, dinLista) {
++    const vedere = arata(panou, nume, dinLista);
++    if (panou.open) panou.close();
++    panou.showModal();
++    focalizeaza(vedere);
++  }
++
++  for (const panou of document.querySelectorAll("dialog[data-panou]")) {
++    // sent open by the server: at the view it shows
++    if (panou.open) {
++      const vedere = panou.querySelector(":scope > .panou-vedere:not([hidden])");
++      if (vedere) deschidePanou(panou, vedere.dataset.vedere, panou.hasAttribute("data-din-lista"));
++    }
++  }
++
++  document.addEventListener("click", function (e) {
++    const tinta = e.target.closest("button[data-vedere]");
++    if (tinta) {
++      const id = tinta.getAttribute("commandfor") || tinta.dataset.panou;
++      const panou = id ? document.getElementById(id) : tinta.closest("dialog[data-panou]");
++      // without the view (or without real windows), the button does what it does on its own
++      if (!panou || !panou.showModal || !vederea(panou, tinta.dataset.vedere)) return;
++      e.preventDefault();
++      if (panou.open && panou.contains(tinta)) {
++        // inside the window: from the list, a view keeps the way back; the arrow goes back
++        const dinLista = !!tinta.closest(".panou-vedere[data-lista]");
++        const inapoiLa = panou._inapoiLa;
++        panou._inapoiLa = dinLista ? tinta : null;
++        focalizeaza(arata(panou, tinta.dataset.vedere, dinLista), inapoiLa);
++      } else {
++        panou._inapoiLa = null;
++        deschidePanou(panou, tinta.dataset.vedere, false);
++      }
++      return;
++    }
++    // × and a form's Cancel put the forms back as the page came with them (a click beside the window
++    // or Escape closes it too, but keeps what was typed, for when it's opened again)
++    const inchide = e.target.closest("[data-renunta], .dialog-inchide");
++    const panouInchis = inchide && inchide.closest("dialog[data-panou]");
++    if (panouInchis) {
++      for (const form of panouInchis.querySelectorAll(".panou-formular")) form.reset();
++    }
++    // a form's Cancel: back to the list when it came from there, otherwise it closes the window
++    const renunta = e.target.closest("[data-renunta]");
++    const panou = renunta && renunta.closest("dialog[data-panou]");
++    if (panou && panou.hasAttribute("data-din-lista")) {
++      e.preventDefault();
++      const lista = panou.querySelector(":scope > .panou-vedere[data-lista]");
++      const inapoiLa = panou._inapoiLa;
++      panou._inapoiLa = null;
++      focalizeaza(arata(panou, lista.dataset.vedere, false), inapoiLa);
++      return;
++    }
++    // closedby="any" by hand, where the browser hasn't it (as filtre.js does for the tags): a click
++    // on the dimmed page lands on the dialog itself, outside its box
++    const fereastra = e.target;
++    if (!inchidereNativa && fereastra.matches && fereastra.matches("dialog[data-panou][open]")) {
++      const r = fereastra.getBoundingClientRect();
++      const inauntru = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
++      if (!inauntru) fereastra.close();
++    }
++  });
++
+   // ---------- the field named in the address ----------
+   const tinta = location.hash.startsWith("#id_") && document.getElementById(location.hash.slice(1));
+   if (tinta && tinta.matches("input, select, textarea") && !tinta.disabled) {
+diff --git a/instruments/templates/instruments/adresa.html b/instruments/templates/instruments/adresa.html
+index 67f70a7..b31760d 100644
+--- a/instruments/templates/instruments/adresa.html
++++ b/instruments/templates/instruments/adresa.html
+@@ -1,40 +1,48 @@
+ {# type d: dict #}
+-{# One saved address's window on "Your details" (d.adresa is None for a new one). It waits closed #}
+-{# in the page until its Change or "Add an address" opens it (site.js); the server sends it open  #}
+-{# (d.deschisa) when the address asks for it (?adresa=...) or when it came back with errors.      #}
++{# type panou_adrese: dict #}
++{# One address's form, as a view of the addresses' window (adrese.html; d.adresa is None for a new  #}
++{# one). Hidden until its Change or "Add an address" shows it (site.js), or until the server sends   #}
++{# the window open at it. Reached from the window's list, its arrow (top left) goes back there, and  #}
++{# the hidden "toate" field (switched on by site.js) opens the list again after saving.             #}
+ {% with form=d.form adresa=d.adresa %}
+-<dialog id="{{ d.id }}" class="dialog dialog-adresa" aria-labelledby="{{ d.id }}-titlu" data-modal{% if d.deschisa %} open{% endif %}>
++<div class="panou-vedere" data-vedere="{{ d.id }}"{% if panou_adrese.vedere != d.id %} hidden{% endif %}>
+   <div class="dialog-antet">
++    <button type="button" class="dialog-inapoi" data-vedere="adrese-toate" aria-label="Back to all your addresses">
++      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
++    </button>
+     <h2 id="{{ d.id }}-titlu">{% if adresa %}Change {{ adresa.label }}{% else %}A new address{% endif %}</h2>
+-    <button type="button" class="dialog-inchide" commandfor="{{ d.id }}" command="close" aria-label="Close">
++    <button type="button" class="dialog-inchide" commandfor="panou-adrese" command="close" aria-label="Close">
+       <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+     </button>
+   </div>
+-  <form class="formular" method="post" action="{% if adresa %}{% url 'instruments:adresa' adresa.pk %}{% else %}{% url 'instruments:adresa_noua' %}{% endif %}" novalidate>
++  <form class="panou-formular" method="post" action="{% if adresa %}{% url 'instruments:adresa' adresa.pk %}{% else %}{% url 'instruments:adresa_noua' %}{% endif %}" novalidate>
+     {% csrf_token %}
+     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+-    {{ form.non_field_errors }}
+-    <fieldset>
+-      <legend>Who receives it</legend>
+-      {% include "instruments/camp.html" with camp=form.label %}
+-      <div class="rand">
+-        {% include "instruments/camp.html" with camp=form.full_name %}
+-        {% include "instruments/camp.html" with camp=form.phone %}
+-      </div>
+-    </fieldset>
+-    <fieldset>
+-      <legend>Where</legend>
+-      {% include "instruments/camp.html" with camp=form.street %}
+-      <div class="rand">
+-        {% include "instruments/camp.html" with camp=form.city %}
+-        {% include "instruments/camp.html" with camp=form.county %}
+-      </div>
+-      {% include "instruments/camp.html" with camp=form.is_default %}
+-    </fieldset>
+-    <div class="formular-butoane">
++    <input type="hidden" name="toate" value="adrese" data-camp-lista{% if not panou_adrese.din_lista %} disabled{% endif %}>
++    <div class="panou-corp formular">
++      {{ form.non_field_errors }}
++      <fieldset>
++        <legend>Who receives it</legend>
++        {% include "instruments/camp.html" with camp=form.label %}
++        <div class="rand">
++          {% include "instruments/camp.html" with camp=form.full_name %}
++          {% include "instruments/camp.html" with camp=form.phone %}
++        </div>
++      </fieldset>
++      <fieldset>
++        <legend>Where</legend>
++        {% include "instruments/camp.html" with camp=form.street %}
++        <div class="rand">
++          {% include "instruments/camp.html" with camp=form.city %}
++          {% include "instruments/camp.html" with camp=form.county %}
++        </div>
++        {% include "instruments/camp.html" with camp=form.is_default %}
++      </fieldset>
++    </div>
++    <div class="dialog-butoane">
++      <button type="button" class="buton-secundar" commandfor="panou-adrese" command="close" data-renunta>Cancel</button>
+       <button type="submit">Save the address</button>
+-      <button type="button" class="buton-secundar" commandfor="{{ d.id }}" command="close">Cancel</button>
+     </div>
+   </form>
+-</dialog>
++</div>
+ {% endwith %}
+diff --git a/instruments/templates/instruments/adrese.html b/instruments/templates/instruments/adrese.html
+index 556e58e..45ddfeb 100644
+--- a/instruments/templates/instruments/adrese.html
++++ b/instruments/templates/instruments/adrese.html
+@@ -1,46 +1,106 @@
+ {# type adrese: list[dict] #}
++{# type adrese_pe_pagina: list[dict] #}
+ {# type adresa_noua: dict #}
+-{# The saved addresses, on "Your details". Each one's Change opens its window (adresa.html), #}
+-{# already in the page and filled in; without JavaScript the link asks for the page with it open. #}
+-{# Every action comes back here, with its message under the title.                            #}
+-<section class="parte-cont" id="adrese" aria-labelledby="titlu-adrese">
+-  <h2 id="titlu-adrese">Saved addresses</h2>
+-  <p class="ajutor-grup">At checkout, pick one instead of typing it. The default one is chosen first.</p>
+-  {% include "instruments/mesaje_site.html" with messages=mesaje_adrese %}
++{# type panou_adrese: dict #}
++{# The saved addresses on "Your details", in three parts that date_cont.html puts in their places:  #}
++{#   "grup"      the first few, as a group of the account's form, where its own address used to be,  #}
++{#               with "Add an address" and, when there are more, "See all";                         #}
++{#   "formulare" the small forms behind each address's Make it the default and Delete;              #}
++{#   "panou"     the window with every address, where one is also added or changed.                 #}
++{# The group sits inside the account's form, and a form can't hold another one, so its buttons name #}
++{# their small forms (form="..."), which are drawn after it. Every action comes back to this page.  #}
++
++{# One address, on the page or in the window (in_panou). From the window, an action opens it again  #}
++{# afterwards (toate=adrese), and Change keeps the way back to the list. Change is a button that    #}
++{# opens the window, like the Tags button on /produse (commandfor, command="show-modal"); site.js   #}
++{# shows the address's form in it first. Nothing here changes the address in the browser.          #}
++{% partialdef fisa %}
++{% with a=d.adresa %}
++<li class="fisa adresa-salvata">
++  <h3>{{ a.label }}{% if a.is_default %} <span class="stare stare-delivered">Default</span>{% endif %}</h3>
++  <p class="adresa">{{ a.text|linebreaksbr }}</p>
++  <div class="adresa-actiuni">
++    <button type="button" class="buton-link" commandfor="panou-adrese" command="show-modal" data-vedere="{{ d.id }}">Change<span class="vizual-ascuns"> {{ a.label }}</span></button>
++    {% if not a.is_default %}
++      <button type="submit" class="buton-link" form="{{ d.id }}-implicita"{% if in_panou %} name="toate" value="adrese"{% endif %}>Make it the default</button>
++    {% endif %}
++    <button type="submit" class="buton-link" form="{{ d.id }}-sterge"{% if in_panou %} name="toate" value="adrese"{% endif %}>Delete<span class="vizual-ascuns"> {{ a.label }}</span></button>
++  </div>
++</li>
++{% endwith %}
++{% endpartialdef %}
+ 
++{% partialdef grup %}
++<fieldset class="adrese-cont" id="adrese">
++  <legend>Your addresses</legend>
++  <p class="ajutor-grup">At checkout, pick one instead of typing it; the default one is chosen first. Each is saved on its own, not with "Save my details".</p>
++  {% include "instruments/mesaje_site.html" with messages=mesaje_adrese %}
+   {% if adrese %}
+     <ul class="lista-adrese">
+-      {% for d in adrese %}
+-        {% with a=d.adresa %}
+-        <li class="fisa adresa-salvata">
+-          <h3>{{ a.label }}{% if a.is_default %} <span class="stare stare-delivered">Default</span>{% endif %}</h3>
+-          <p class="adresa">{{ a.text|linebreaksbr }}</p>
+-          <div class="adresa-actiuni">
+-            <a href="{% url 'instruments:date_cont' %}?adresa={{ a.pk }}{% if cu_next %}&amp;{{ cu_next }}{% endif %}" data-deschide="{{ d.id }}">Change<span class="vizual-ascuns"> {{ a.label }}</span></a>
+-            {% if not a.is_default %}
+-              <form method="post" action="{% url 'instruments:adresa_implicita' a.pk %}">
+-                {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+-                <button type="submit" class="buton-link">Make it the default</button>
+-              </form>
+-            {% endif %}
+-            <form method="post" action="{% url 'instruments:sterge_adresa' a.pk %}">
+-              {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+-              <button type="submit" class="buton-link">Delete<span class="vizual-ascuns"> {{ a.label }}</span></button>
+-            </form>
+-          </div>
+-        </li>
+-        {% endwith %}
+-      {% endfor %}
++      {% for d in adrese_pe_pagina %}{% partial fisa %}{% endfor %}
+     </ul>
+   {% else %}
+     <p>No saved addresses yet. The one you type at checkout can be kept here too.</p>
+   {% endif %}
+-  <p class="parte-cont-butoane">
+-    <a class="buton" href="{% url 'instruments:date_cont' %}?adresa=noua{% if cu_next %}&amp;{{ cu_next }}{% endif %}" data-deschide="{{ adresa_noua.id }}">
++  <div class="parte-butoane">
++    <button type="button" class="buton" commandfor="panou-adrese" command="show-modal" data-vedere="{{ adresa_noua.id }}">
+       <i class="fa-solid fa-plus" aria-hidden="true"></i> Add an address
+-    </a>
+-  </p>
++    </button>
++    {% if mai_multe_adrese %}
++      <button type="button" class="buton-secundar-link" commandfor="panou-adrese" command="show-modal" data-vedere="adrese-toate">
++        See all {{ adrese|length }} addresses
++      </button>
++    {% endif %}
++  </div>
++</fieldset>
++{% endpartialdef %}
++
++{% partialdef formulare %}
++<div hidden>
++  {% for d in adrese %}{% with a=d.adresa %}
++    {% if not a.is_default %}
++      <form id="{{ d.id }}-implicita" method="post" action="{% url 'instruments:adresa_implicita' a.pk %}">
++        {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
++      </form>
++    {% endif %}
++    <form id="{{ d.id }}-sterge" method="post" action="{% url 'instruments:sterge_adresa' a.pk %}">
++      {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
++    </form>
++  {% endwith %}{% endfor %}
++</div>
++{% endpartialdef %}
+ 
++{# The same window as the tags' on /produse: the same <dialog> (.dialog-panou, closedby="any": a     #}
++{# click beside it or Escape closes it), opened the same way. One view at a time: the list, or one #}
++{# address's form. The server sends it open at a view after an action sent from it, or when a form #}
++{# came back with mistakes (views_conturi.CHEIE_PANOU, CHEIE_ADRESA).                                #}
++{% partialdef panou %}
++<dialog id="panou-adrese" class="dialog dialog-panou" aria-labelledby="{{ panou_adrese.vedere|default:'adrese-toate' }}-titlu" closedby="any" data-panou{% if panou_adrese.din_lista %} data-din-lista{% endif %}{% if panou_adrese.vedere %} open{% endif %}>
++  <div class="panou-vedere" data-vedere="adrese-toate" data-lista{% if panou_adrese.vedere and panou_adrese.vedere != "adrese-toate" %} hidden{% endif %}>
++    <div class="dialog-antet">
++      <h2 id="adrese-toate-titlu">Your addresses</h2>
++      <button type="button" class="dialog-inchide" commandfor="panou-adrese" command="close" aria-label="Close">
++        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
++      </button>
++    </div>
++    <p class="dialog-ajutor">At checkout, pick one instead of typing it. The default one is chosen first.</p>
++    {% include "instruments/mesaje_site.html" with messages=mesaje_panou_adrese %}
++    <div class="panou-corp">
++      {% if adrese %}
++        <ul class="lista-adrese">
++          {% with in_panou=True %}{% for d in adrese %}{% partial fisa %}{% endfor %}{% endwith %}
++        </ul>
++      {% else %}
++        <p>No saved addresses yet.</p>
++      {% endif %}
++    </div>
++    <div class="dialog-butoane">
++      <button type="button" data-vedere="{{ adresa_noua.id }}">
++        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add an address
++      </button>
++    </div>
++  </div>
+   {% for d in adrese %}{% include "instruments/adresa.html" %}{% endfor %}
+   {% include "instruments/adresa.html" with d=adresa_noua %}
+-</section>
++</dialog>
++{% endpartialdef %}
+diff --git a/instruments/templates/instruments/baza.html b/instruments/templates/instruments/baza.html
+index e9c7b11..19f1f2e 100644
+--- a/instruments/templates/instruments/baza.html
++++ b/instruments/templates/instruments/baza.html
+@@ -1,4 +1,4 @@
+-{% load static %}<!DOCTYPE html>
++{% load static versiune %}<!DOCTYPE html>
+ {# The base template: every page extends it and fills in its blocks. #}
+ <html lang="{% block limba %}en{% endblock %}">
+ <head>
+@@ -16,8 +16,9 @@
+   {# Font Awesome's free solid icons, served from static/ like the fonts: the category icons use them #}
+   <link rel="stylesheet" href="{% static 'fontawesome/css/fontawesome.min.css' %}">
+   <link rel="stylesheet" href="{% static 'fontawesome/css/solid.min.css' %}">
+-  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+-  <link rel="stylesheet" href="{% static 'css/nav.css' %}">
++  {# ?v=: a new address after each change, so the browser doesn't keep an old copy (templatetags/versiune.py) #}
++  <link rel="stylesheet" href="{% static_v 'css/site.css' %}">
++  <link rel="stylesheet" href="{% static_v 'css/nav.css' %}">
+ </head>
+ <body>
+   <a class="sari-la-continut" href="#continut">Skip to content</a>
+@@ -72,7 +73,7 @@
+       <p>Your IP address: {{ request.ip_client|default:"unknown" }}</p>
+     </div>
+   </footer>
+-  <script src="{% static 'js/site.js' %}" defer></script>
++  <script src="{% static_v 'js/site.js' %}" defer></script>
+   {% block scripturi %}{% endblock %}
+ </body>
+ </html>
+diff --git a/instruments/templates/instruments/carduri.html b/instruments/templates/instruments/carduri.html
+index 58c2427..1d905c6 100644
+--- a/instruments/templates/instruments/carduri.html
++++ b/instruments/templates/instruments/carduri.html
+@@ -1,9 +1,41 @@
+ {# type carduri: list[dict] #}
++{# type carduri_pe_pagina: list[dict] #}
+ {# type eroare_carduri: bool #}
+ {# type plata_card: bool #}
+ {# type sandbox: bool #}
+-{# The saved cards, on "Your details". Stripe keeps them; views_conturi.pagina_detalii asks it for #}
+-{# their brand, last four digits and expiry. Every action comes back here, with its message.       #}
++{# type card_in_pagina: str #}
++{# type panou_carduri: dict #}
++{# The saved cards, on "Your details": the first few, and a window with all of them (like the       #}
++{# addresses'). Stripe keeps them; views_conturi.pagina_detalii asks it for their brand, last four   #}
++{# digits and expiry. Every action comes back here, with its message.                               #}
++
++{# One card, on the page or in the window (in_panou: Remove opens the window again afterwards) #}
++{% partialdef fisa %}
++<li class="fisa card-salvat">
++  <span class="card-eticheta"><i class="fa-solid fa-credit-card" aria-hidden="true"></i> {{ c.eticheta }}</span>
++  <span class="card-expira">Expires {{ c.expira }}</span>
++  <form method="post" action="{% url 'instruments:sterge_card' %}">
++    {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
++    <input type="hidden" name="card" value="{{ c.id }}">
++    {% if in_panou %}<input type="hidden" name="toate" value="carduri">{% endif %}
++    <button type="submit" class="buton-link">Remove<span class="vizual-ascuns"> {{ c.eticheta }}</span></button>
++  </form>
++</li>
++{% endpartialdef %}
++
++{# "Add a card". With Stripe's form allowed in the page (card_in_pagina: the publishable key), the  #}
++{# button shows it in the cards' window (site.js, carduri.js); otherwise, or without JavaScript, it  #}
++{# sends this form, which opens Stripe's own page.                                                  #}
++{% partialdef adauga %}
++<form method="post" action="{% url 'instruments:card_nou' %}">
++  {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
++  {% if in_panou %}<input type="hidden" name="toate" value="carduri">{% endif %}
++  <button type="submit" class="{{ clasa }}"{% if card_in_pagina %}{% if not in_panou %} data-panou="panou-carduri"{% endif %} data-vedere="card-nou"{% endif %}>
++    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add a card
++  </button>
++</form>
++{% endpartialdef %}
++
+ <section class="parte-cont" id="carduri" aria-labelledby="titlu-carduri">
+   <h2 id="titlu-carduri">Saved cards</h2>
+   <p class="ajutor-grup">A saved card pays at checkout in one click, without going to Stripe's page. Stripe keeps the card; this site only knows its last four digits.</p>
+@@ -16,25 +48,81 @@
+   {% else %}
+     {% if carduri %}
+       <ul class="lista-carduri">
+-        {% for c in carduri %}
+-          <li class="fisa card-salvat">
+-            <span class="card-eticheta"><i class="fa-solid fa-credit-card" aria-hidden="true"></i> {{ c.eticheta }}</span>
+-            <span class="card-expira">Expires {{ c.expira }}</span>
+-            <form method="post" action="{% url 'instruments:sterge_card' %}">
+-              {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+-              <input type="hidden" name="card" value="{{ c.id }}">
+-              <button type="submit" class="buton-link">Remove<span class="vizual-ascuns"> {{ c.eticheta }}</span></button>
+-            </form>
+-          </li>
+-        {% endfor %}
++        {% for c in carduri_pe_pagina %}{% partial fisa %}{% endfor %}
+       </ul>
+     {% else %}
+       <p>No saved cards yet. Tick "Save my payment details" on Stripe's page when you pay, or add one here.</p>
+     {% endif %}
+-    <form method="post" action="{% url 'instruments:card_nou' %}" class="parte-cont-butoane">
+-      {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+-      <button type="submit" class="buton-principal-mic"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add a card</button>
+-    </form>
+-    <p class="cos-nota">Adding a card opens Stripe's page. Nothing is charged.{% if sandbox %} In the sandbox, use the test card 4242 4242 4242 4242.{% endif %}</p>
++    <div class="parte-butoane">
++      {% with clasa="buton-principal-mic" %}{% partial adauga %}{% endwith %}
++      {% if mai_multe_carduri %}
++        <button type="button" class="buton-secundar-link" commandfor="panou-carduri" command="show-modal" data-vedere="carduri-toate">
++          See all {{ carduri|length }} cards
++        </button>
++      {% endif %}
++    </div>
++    <p class="cos-nota">{% if card_in_pagina %}Adding a card opens Stripe's card form in a window.{% else %}Adding a card opens Stripe's page.{% endif %} Nothing is charged.{% if sandbox %} In the sandbox, use the test card 4242 4242 4242 4242.{% endif %}</p>
+   {% endif %}
+ </section>
++
++{% if plata_card and not eroare_carduri %}
++{# The same window as the tags' on /produse (.dialog-panou, closedby="any", opened by a button with #}
++{# command="show-modal"): the list of cards, and, when Stripe's form may sit in the page, the view  #}
++{# where a card is typed.                                                                          #}
++<dialog id="panou-carduri" class="dialog dialog-panou" aria-labelledby="carduri-toate-titlu" closedby="any" data-panou{% if card_in_pagina %} data-stripe="{{ card_in_pagina }}" data-stripe-js="{{ stripe_js }}"{% endif %}{% if panou_carduri.vedere %} open{% endif %}>
++  <div class="panou-vedere" data-vedere="carduri-toate" data-lista>
++    <div class="dialog-antet">
++      <h2 id="carduri-toate-titlu">Your cards</h2>
++      <button type="button" class="dialog-inchide" commandfor="panou-carduri" command="close" aria-label="Close">
++        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
++      </button>
++    </div>
++    <p class="dialog-ajutor">A saved card pays at checkout in one click. Stripe keeps it; this site only knows its last four digits.</p>
++    {% include "instruments/mesaje_site.html" with messages=mesaje_panou_carduri %}
++    <div class="panou-corp">
++      {% if carduri %}
++        <ul class="lista-carduri">
++          {% with in_panou=True %}{% for c in carduri %}{% partial fisa %}{% endfor %}{% endwith %}
++        </ul>
++      {% else %}
++        <p>No saved cards yet.</p>
++      {% endif %}
++    </div>
++    <div class="dialog-butoane">
++      {% with in_panou=True clasa="" %}{% partial adauga %}{% endwith %}
++    </div>
++  </div>
++
++  {% if card_in_pagina %}
++    {# Stripe's own form, in a frame from js.stripe.com (carduri.js): the card number goes from it  #}
++    {# straight to Stripe. Once the card is saved, Stripe sends the whole page back here (?card=). #}
++    <div class="panou-vedere" data-vedere="card-nou" hidden>
++      <div class="dialog-antet">
++        <button type="button" class="dialog-inapoi" data-vedere="carduri-toate" aria-label="Back to all your cards">
++          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
++        </button>
++        <h2 id="card-nou-titlu">A new card</h2>
++        <button type="button" class="dialog-inchide" commandfor="panou-carduri" command="close" aria-label="Close">
++          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
++        </button>
++      </div>
++      <p class="dialog-ajutor">Type it into Stripe's form below: the number goes straight to Stripe, and this site only ever sees its last four digits. Nothing is charged.{% if sandbox %} In the sandbox, use the test card 4242 4242 4242 4242.{% endif %}</p>
++      <div class="panou-corp">
++        <p class="stripe-asteapta" data-stripe-asteapta role="status">Loading Stripe's card form…</p>
++        <div class="stripe-formular" data-stripe-loc></div>
++        <div class="stripe-eroare" data-stripe-eroare hidden>
++          <p role="alert">Stripe's form didn't load here. You can add the card on Stripe's own page instead.</p>
++          <form method="post" action="{% url 'instruments:card_nou' %}">
++            {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
++            <input type="hidden" name="toate" value="carduri" data-camp-lista disabled>
++            <button type="submit" class="buton-principal-mic">Continue on Stripe's page</button>
++          </form>
++        </div>
++      </div>
++      <div class="dialog-butoane">
++        <button type="button" class="buton-secundar" commandfor="panou-carduri" command="close" data-renunta>Cancel</button>
++      </div>
++    </div>
++  {% endif %}
++</dialog>
++{% endif %}
+diff --git a/instruments/templates/instruments/date_cont.html b/instruments/templates/instruments/date_cont.html
+index 0afaf32..2af5770 100644
+--- a/instruments/templates/instruments/date_cont.html
++++ b/instruments/templates/instruments/date_cont.html
+@@ -1,4 +1,5 @@
+ {% extends "instruments/baza.html" %}
++{% load versiune %}
+ {# type form: instruments.forms.DateContForm #}
+ {# type next: str #}
+ 
+@@ -12,9 +13,9 @@
+ <h1>Your details</h1>
+ <p class="introducere">Your account, your profile, and the addresses and cards checkout offers you. The password has <a href="{% url 'instruments:parola' %}">its own page</a>.</p>
+ 
+-{# Lab 6: every field of the account, the profile's too, in one form. The address here is the #}
+-{# account's own; checkout offers it as "Your address", next to the saved ones below.          #}
+-{# action: this page's own address, also when it's drawn after an address came back with errors #}
++{# Lab 6: every field of the account, the profile's too, in one form. The addresses are the saved #}
++{# ones (adrese.html), shown as a group of this form; each is saved on its own, not with this form. #}
++{# action: this page's own address, also when it's drawn after an address came back with errors   #}
+ <form class="formular" method="post" action="{% url 'instruments:date_cont' %}" novalidate>
+   {% csrf_token %}
+   {{ form.non_field_errors }}
+@@ -33,16 +34,7 @@
+     </div>
+     {% include "instruments/camp.html" with camp=form.primeste_oferte %}
+   </fieldset>
+-  <fieldset>
+-    <legend>Your address</legend>
+-    <p class="ajutor-grup">Checkout offers it along with your <a href="#adrese">saved addresses</a>.</p>
+-    {% include "instruments/camp.html" with camp=form.street %}
+-    <div class="rand">
+-      {% include "instruments/camp.html" with camp=form.city %}
+-      {% include "instruments/camp.html" with camp=form.county %}
+-    </div>
+-    {% include "instruments/camp.html" with camp=form.country %}
+-  </fieldset>
++  {% include "instruments/adrese.html#grup" %}
+   <div id="profil">{% include "instruments/campuri_profil.html" %}</div>
+   <div class="formular-butoane">
+     <button type="submit">Save my details</button>
+@@ -50,7 +42,12 @@
+   </div>
+ </form>
+ 
+-{# Each with its own small forms, outside the one above: "Save my details" doesn't send them. #}
+-{% include "instruments/adrese.html" %}
++{# Outside the form above, since they hold forms of their own: "Save my details" doesn't send them. #}
++{% include "instruments/adrese.html#formulare" %}
++{% include "instruments/adrese.html#panou" %}
+ {% include "instruments/carduri.html" %}
+ {% endblock %}
++
++{% block scripturi %}
++  {% if card_in_pagina %}<script src="{% static_v 'js/carduri.js' %}" defer></script>{% endif %}
++{% endblock %}
+diff --git a/instruments/templates/instruments/produse.html b/instruments/templates/instruments/produse.html
+index 3bfc5f2..d979c33 100644
+--- a/instruments/templates/instruments/produse.html
++++ b/instruments/templates/instruments/produse.html
+@@ -1,5 +1,5 @@
+ {% extends "instruments/baza.html" %}
+-{% load static icoane %}
++{% load static icoane versiune %}
+ {# type categorie: instruments.models.Category #}
+ {# type form: instruments.forms.FiltruInstrumenteForm #}
+ {# type pagina: django.core.paginator.Page[instruments.models.Instrument] #}
+@@ -144,7 +144,7 @@
+ 
+     {# The tags, in a window over the page. Its boxes belong to the form like any other field:  #}
+     {# "Show ... instruments" sends it; closing the window any other way sends it too (filtre.js). #}
+-    <dialog id="alege-taguri" class="dialog dialog-taguri" aria-labelledby="titlu-taguri" closedby="any">
++    <dialog id="alege-taguri" class="dialog dialog-panou dialog-taguri" aria-labelledby="titlu-taguri" closedby="any">
+       <div class="dialog-antet">
+         <h2 id="titlu-taguri">Tags</h2>
+         <button type="button" class="dialog-inchide" commandfor="alege-taguri" command="close" aria-label="Close">
+@@ -263,5 +263,5 @@
+ {% endblock %}
+ 
+ {% block scripturi %}
+-  <script src="{% static 'js/filtre.js' %}" defer></script>
++  <script src="{% static_v 'js/filtre.js' %}" defer></script>
+ {% endblock %}
+diff --git a/instruments/templatetags/versiune.py b/instruments/templatetags/versiune.py
+new file mode 100644
+index 0000000..84a51e0
+--- /dev/null
++++ b/instruments/templatetags/versiune.py
+@@ -0,0 +1,21 @@
++"""{% static_v "css/site.css" %}: like {% static %}, plus ?v= and the time the file last changed.
++
++Browsers keep CSS and JavaScript files for a while instead of asking for them again. After a change,
++a page could then be drawn with the old styles or scripts, which no longer fit it (a window drawn
++as part of the page, a button that loads another page). A new ?v= is a new address, so the browser
++loads the new file. A template loads it with {% load versiune %}.
++"""
++import os
++
++from django import template
++from django.contrib.staticfiles import finders
++from django.templatetags.static import static
++
++register = template.Library()
++
++
++@register.simple_tag
++def static_v(cale):
++    adresa = static(cale)
++    fisier = finders.find(cale)
++    return f"{adresa}?v={int(os.path.getmtime(fisier))}" if fisier else adresa
+diff --git a/instruments/tests.py b/instruments/tests.py
+index 3c6018e..d2a21e7 100644
+--- a/instruments/tests.py
++++ b/instruments/tests.py
+@@ -937,11 +937,15 @@ class ConturiTest(TestCase):
+             raspuns = self.client.post("/profil/date", {**campuri, "level": "beginner"})
+             self.assertRedirects(raspuns, "/profil", fetch_redirect_response=False)
+             self.assertEqual(Profile.objects.get().level, "beginner")  # added
+-            self.client.post("/profil/date", {**campuri, "level": "professional", "city": "Cluj-Napoca"})
++            self.client.post("/profil/date", {**campuri, "level": "professional", "first_name": "Anca", "city": "Cluj-Napoca"})
+             self.assertEqual(Profile.objects.get().level, "professional")  # updated
+             pagina = self.client.get("/profil")
+-            self.assertContains(pagina, "Cluj-Napoca")  # the session was updated too
++            self.assertContains(pagina, "Anca")  # the session was updated too
+             self.assertContains(pagina, "Professional")
++            # the address isn't part of this form any more (the saved addresses are): it's left as it was
++            from .models import User
++
++            self.assertEqual(User.objects.get(username="ana").city, "Iași")
+             self.client.post("/profil/date", campuri)
+             self.assertFalse(Profile.objects.exists())  # emptied: no row
+ 
+diff --git a/instruments/tests_cos.py b/instruments/tests_cos.py
+index e88f160..fe41253 100644
+--- a/instruments/tests_cos.py
++++ b/instruments/tests_cos.py
+@@ -384,12 +384,27 @@ class AdreseTest(TestCase):
+ 
+     def test_pe_pagina_detaliilor(self):
+         pagina = self.client.get("/profil/date")
+-        self.assertContains(pagina, '<h2 id="titlu-adrese">Saved addresses</h2>', html=True)
++        # one group of addresses, inside the account's form where its own address was; no address fields of its own
++        self.assertContains(pagina, '<fieldset class="adrese-cont" id="adrese">')
++        self.assertContains(pagina, "<legend>Your addresses</legend>", html=True)
++        self.assertNotContains(pagina, "Saved addresses")
++        self.assertNotContains(pagina, 'name="street"')
+         self.assertContains(pagina, "Bulevardul Carol I 11")
+-        # each one's window waits closed in the page, filled in; Change opens it (site.js)
+-        self.assertContains(pagina, f'data-deschide="adresa-{self.birou.pk}"')
+-        self.assertContains(pagina, f'<dialog id="adresa-{self.birou.pk}" class="dialog dialog-adresa" aria-labelledby="adresa-{self.birou.pk}-titlu" data-modal>')
++        # each one's form waits in the addresses' window, filled in; Change is a button that opens the
++        # window at it, like the Tags button on /produse (no link: the address in the browser stays)
++        self.assertContains(pagina, f'<button type="button" class="buton-link" commandfor="panou-adrese" command="show-modal" data-vedere="adresa-{self.birou.pk}">')
++        grup = pagina.content.decode().split('id="adrese"')[1].split("</fieldset>")[0]
++        self.assertNotIn("<a ", grup)
++        self.assertContains(pagina, '<dialog id="panou-adrese" class="dialog dialog-panou" aria-labelledby="adrese-toate-titlu" closedby="any" data-panou>')
++        self.assertContains(pagina, f'<div class="panou-vedere" data-vedere="adresa-{self.birou.pk}" hidden>')
+         self.assertContains(pagina, f'name="adresa-{self.birou.pk}-street" value="Bulevardul Carol I 11"')
++        # a form can't sit inside another: the group's buttons name their small forms, drawn after the account's
++        text = pagina.content.decode()
++        sfarsit_formular = text.index("</form>", text.index('id="adrese"'))
++        self.assertLess(text.index(f'form="adresa-{self.birou.pk}-sterge"'), sfarsit_formular)
++        self.assertGreater(text.index(f'<form id="adresa-{self.birou.pk}-sterge"'), sfarsit_formular)
++        self.assertGreater(text.index(f'<form id="adresa-{self.birou.pk}-implicita"'), sfarsit_formular)
++        self.assertNotIn(f'id="adresa-{self.acasa.pk}-implicita"', text)  # the default one has no "Make it the default"
+         # the account's form posts to its own page, wherever it's drawn
+         self.assertContains(pagina, 'action="/profil/date"')
+         # their old pages are gone, and so are their buttons on the profile and in the menu
+@@ -400,15 +415,38 @@ class AdreseTest(TestCase):
+         self.assertNotContains(profil, "Your cards")
+         self.assertContains(profil, "Your details, addresses and cards")
+ 
+-    def test_fereastra_deschisa_fara_javascript(self):
+-        # the Change link's own address: the page, with that window open
+-        pagina = self.client.get(f"/profil/date?adresa={self.birou.pk}")
+-        self.assertContains(pagina, f'aria-labelledby="adresa-{self.birou.pk}-titlu" data-modal open>')
+-        self.assertContains(pagina, 'aria-labelledby="adresa-noua-titlu" data-modal>')  # the others stay closed
+-        # the form's own address, opened as a page, goes there too
++    def test_cate_pe_pagina(self):
++        # two fit on the page: no "See all" yet
++        pagina = self.client.get("/profil/date")
++        self.assertEqual(len(pagina.context["adrese_pe_pagina"]), 2)
++        self.assertNotContains(pagina, "See all")
++        # a third: the first two on the page (the default first), all three in the window
++        Address.objects.create(user=self.ana, label="Studio", full_name="Ana Pop", phone="0721 000 000",
++                               street="Strada Sărăriei 3", city="Iași", county="Iași")
++        pagina = self.client.get("/profil/date")
++        self.assertEqual([d["adresa"].label for d in pagina.context["adrese_pe_pagina"]], ["Home", "Studio"])
++        self.assertContains(pagina, '<button type="button" class="buton-secundar-link" commandfor="panou-adrese" command="show-modal" data-vedere="adrese-toate">')
++        self.assertContains(pagina, "See all 3 addresses")
++        text = pagina.content.decode()
++        grup, panou = text[text.index('id="adrese"'):text.index("</fieldset>", text.index('id="adrese"'))], text[text.index('id="panou-adrese"'):]
++        self.assertNotIn("Bulevardul Carol I 11", grup)  # Work is only in the window
++        self.assertIn("Bulevardul Carol I 11", panou[:panou.index("</dialog>")])
++
++    def test_fereastra_ca_la_taguri(self):
++        # the same <dialog> as the tags' on /produse: closed until a button opens it, closedby="any" always
++        pagina = self.client.get("/profil/date")
++        self.assertContains(pagina, '<dialog id="panou-adrese" class="dialog dialog-panou" aria-labelledby="adrese-toate-titlu" closedby="any" data-panou>')
++        self.assertContains(pagina, '<div class="panou-vedere" data-vedere="adrese-toate" data-lista>')
++        self.assertNotContains(pagina, "?toate=")
++        # the window's own address, /profil/adrese/<id> or /noua, opened as a page: "Your details" with it open at that form
+         self.assertRedirects(self.client.get(f"/profil/adrese/{self.birou.pk}"), f"/profil/date?adresa={self.birou.pk}",
+                              fetch_redirect_response=False)
+         self.assertRedirects(self.client.get("/profil/adrese/noua"), "/profil/date?adresa=noua", fetch_redirect_response=False)
++        pagina = self.client.get(f"/profil/date?adresa={self.birou.pk}")
++        self.assertContains(pagina, f'aria-labelledby="adresa-{self.birou.pk}-titlu" closedby="any" data-panou open>')
++        self.assertContains(pagina, f'<div class="panou-vedere" data-vedere="adresa-{self.birou.pk}">')
++        self.assertContains(pagina, '<div class="panou-vedere" data-vedere="adresa-noua" hidden>')
++        self.assertContains(pagina, 'data-vedere="adrese-toate" data-lista hidden>')
+ 
+     def test_adresa_noua(self):
+         raspuns = self.client.post("/profil/adrese/noua", self.noua())
+@@ -420,14 +458,19 @@ class AdreseTest(TestCase):
+         self.assertEqual(pagina.context["mesaje_sus"], [])
+ 
+     def test_adresa_cu_greseli(self):
++        # back to /profil/date (the address in the browser doesn't change), with the window open at the
++        # form, what was typed, and the notes; nothing saved
+         raspuns = self.client.post("/profil/adrese/noua", self.noua(street="", label=""))
+-        self.assertEqual(raspuns.status_code, 200)
+-        self.assertTemplateUsed(raspuns, "instruments/date_cont.html")
+-        # its window again, open, with the notes; nothing saved
+-        self.assertContains(raspuns, 'aria-labelledby="adresa-noua-titlu" data-modal open>')
+-        self.assertContains(raspuns, 'aria-invalid="true"', count=2)
+-        self.assertFalse(self.ana.addresses.filter(label="Studio").exists())
+-        self.assertContains(raspuns, 'action="/profil/date"')  # drawn at /profil/adrese/noua, still posts to its page
++        self.assertRedirects(raspuns, "/profil/date", fetch_redirect_response=False)
++        self.assertFalse(self.ana.addresses.filter(full_name="Ana Pop", street="").exists())
++        pagina = self.client.get("/profil/date")
++        self.assertContains(pagina, 'aria-labelledby="adresa-noua-titlu" closedby="any" data-panou open>')
++        self.assertContains(pagina, '<div class="panou-vedere" data-vedere="adresa-noua">')
++        self.assertContains(pagina, 'aria-invalid="true"', count=2)
++        self.assertContains(pagina, 'name="adresa-noua-city" value="Iași"')
++        self.assertContains(pagina, 'action="/profil/date"')
++        # shown once: reloading draws the page with the window closed
++        self.assertNotContains(self.client.get("/profil/date"), "data-panou open>")
+ 
+     def test_schimba(self):
+         cheie = f"adresa-{self.birou.pk}"
+@@ -448,12 +491,34 @@ class AdreseTest(TestCase):
+         self.assertEqual(self.ana.addresses.get(is_default=True), self.acasa)  # the default passes on
+         self.assertContains(self.client.get("/profil/date"), "Deleted: Work.")
+ 
++    def test_din_fereastra(self):
++        # sent from the window: back to /profil/date itself (no ?, no #), with the window open at the list
++        # and the message in it, once
++        raspuns = self.client.post("/profil/adrese/noua", {**self.noua(), "toate": "adrese"})
++        self.assertRedirects(raspuns, "/profil/date", fetch_redirect_response=False)
++        pagina = self.client.get("/profil/date")
++        self.assertContains(pagina, 'aria-labelledby="adrese-toate-titlu" closedby="any" data-panou open>')
++        self.assertEqual([str(m) for m in pagina.context["mesaje_panou_adrese"]], ["Saved: Studio."])
++        self.assertEqual(pagina.context["mesaje_adrese"], [])
++        self.assertNotContains(self.client.get("/profil/date"), "data-panou open>")
++        # Make it the default and Delete, from the window's copy of the address
++        self.assertContains(pagina, f'form="adresa-{self.birou.pk}-sterge" name="toate" value="adrese"')
++        for adresa in (f"/profil/adrese/{self.birou.pk}/implicita", f"/profil/adrese/{self.birou.pk}/sterge"):
++            self.assertRedirects(self.client.post(adresa, {"toate": "adrese"}), "/profil/date", fetch_redirect_response=False)
++            self.assertContains(self.client.get("/profil/date"), 'closedby="any" data-panou open>')
++        # with mistakes: the window at that form, with its arrow back to the list
++        self.client.post("/profil/adrese/noua", {**self.noua(label=""), "toate": "adrese"})
++        pagina = self.client.get("/profil/date")
++        self.assertContains(pagina, "data-panou data-din-lista open>")
++        self.assertContains(pagina, '<div class="panou-vedere" data-vedere="adresa-noua">')
++        self.assertContains(pagina, 'name="toate" value="adrese" data-camp-lista>')
++
+     def test_pagina_de_intors_ramane(self):
+         # sent here from checkout (?next=): each action comes back with it, so Save or Cancel still goes there
+         raspuns = self.client.post("/profil/adrese/noua", {**self.noua(), "next": "/cos/comanda"})
+         self.assertRedirects(raspuns, "/profil/date?next=%2Fcos%2Fcomanda#adrese", fetch_redirect_response=False)
+         pagina = self.client.get("/profil/date?next=/cos/comanda")
+-        self.assertContains(pagina, f'href="/profil/date?adresa={self.birou.pk}&amp;next=%2Fcos%2Fcomanda"')
++        self.assertContains(pagina, 'action="/profil/date"')
+         # in the account's form and in every small form (each window, Make it the default, Delete)
+         text = pagina.content.decode()
+         self.assertEqual(text.count('<input type="hidden" name="next" value="/cos/comanda">'), text.count('method="post"') - 1)  # all but Log out
+@@ -467,7 +532,7 @@ class AdreseTest(TestCase):
+                                    street="Strada 1", city="Iași", county="Iași")
+         self.assertEqual(self.client.post(f"/profil/adrese/{a.pk}/sterge").status_code, 404)
+         self.assertEqual(self.client.get(f"/profil/date?adresa={a.pk}").status_code, 200)  # no window for it
+-        self.assertNotContains(self.client.get(f"/profil/date?adresa={a.pk}"), "data-modal open")
++        self.assertEqual(self.client.get(f"/profil/date?adresa={a.pk}").context["panou_adrese"]["vedere"], "")
+ 
+ 
+ OASPETE = {
+diff --git a/instruments/tests_plati.py b/instruments/tests_plati.py
+index 50e39b8..ce33ea8 100644
+--- a/instruments/tests_plati.py
++++ b/instruments/tests_plati.py
+@@ -408,6 +408,72 @@ class PlataTest(TestCase):
+         self.assertRedirects(self.client.get("/profil/date?card=salvat&next=/cos/comanda"),
+                              "/profil/date?next=%2Fcos%2Fcomanda#carduri", fetch_redirect_response=False)
+ 
++    def test_cate_carduri_pe_pagina(self):
++        # three on the page, every one in the window behind "See all"
++        self.ana_cu_card_salvat()
++        self.stripe.v1.payment_methods.list.return_value = NS(data=[
++            NS(id=f"pm_{i}", card=NS(brand="visa", last4=f"424{i}", exp_month=4, exp_year=2030)) for i in range(5)])
++        pagina = self.client.get("/profil/date")
++        self.assertEqual(len(pagina.context["carduri_pe_pagina"]), 3)
++        self.assertContains(pagina, "See all 5 cards")
++        text = pagina.content.decode()
++        self.assertNotIn("Visa •••• 4244", text[:text.index('id="panou-carduri"')])
++        self.assertIn("Visa •••• 4244", text[text.index('id="panou-carduri"'):])
++        self.assertContains(pagina, '<button type="button" class="buton-secundar-link" commandfor="panou-carduri" command="show-modal" data-vedere="carduri-toate">')
++        # back from removing one in the window: /profil/date itself, the window open, the message in it
++        raspuns = self.client.post("/profil/carduri/sterge", {"card": "pm_1", "toate": "carduri"})
++        self.assertRedirects(raspuns, "/profil/date", fetch_redirect_response=False)
++        pagina = self.client.get("/profil/date")
++        self.assertContains(pagina, 'closedby="any" data-panou open>')
++        self.assertEqual([str(m) for m in pagina.context["mesaje_panou_carduri"]],
++                         ["The card is removed. Stripe no longer keeps it for this account."])
++
++    def test_adauga_card_fara_cheia_publica(self):
++        # without STRIPE_PUBLISHABLE_KEY, "Add a card" is Stripe's page, even when asked for the form in the page
++        self.ana_cu_card_salvat()
++        pagina = self.client.get("/profil/date")
++        self.assertEqual(pagina.context["card_in_pagina"], "")
++        self.assertNotContains(pagina, 'data-vedere="card-nou"')
++        self.assertNotContains(pagina, "carduri.js")
++        self.stripe.v1.checkout.sessions.create.return_value = NS(id="cs_setup", url="https://checkout.stripe.com/c/pay/cs_setup")
++        raspuns = self.client.post("/profil/carduri/nou", {"in_pagina": "1", "toate": "carduri"})
++        self.assertEqual(raspuns.status_code, 303)
++        p = self.parametri(self.stripe.v1.checkout.sessions.create)
++        self.assertTrue(p["success_url"].endswith("/profil/date?card=salvat&toate=carduri"))  # back to the window
++        # back from Stripe: /profil/date itself, with the cards' window open again
++        self.assertRedirects(self.client.get("/profil/date?card=salvat&toate=carduri"), "/profil/date",
++                             fetch_redirect_response=False)
++        self.assertContains(self.client.get("/profil/date"), 'closedby="any" data-panou open>')
++
++    @override_settings(STRIPE_PUBLISHABLE_KEY="pk_test_fals")
++    def test_adauga_card_in_fereastra(self):
++        # with the publishable key, Stripe's form shows in the cards' window
++        self.ana_cu_card_salvat()
++        pagina = self.client.get("/profil/date")
++        self.assertContains(pagina, 'data-stripe="pk_test_fals" data-stripe-js="https://js.stripe.com/')
++        self.assertContains(pagina, '<div class="panou-vedere" data-vedere="card-nou" hidden>')
++        self.assertContains(pagina, 'data-panou="panou-carduri" data-vedere="card-nou"')  # the page's "Add a card"
++        self.assertContains(pagina, "js/carduri.js")
++        # carduri.js asks for the session: JSON, with what Stripe.js needs
++        self.stripe.v1.checkout.sessions.create.return_value = NS(id="cs_setup", client_secret="cs_setup_secret_1")
++        raspuns = self.client.post("/profil/carduri/nou", {"in_pagina": "1", "toate": "carduri"})
++        self.assertEqual(raspuns.json(), {"clientSecret": "cs_setup_secret_1"})
++        p = self.parametri(self.stripe.v1.checkout.sessions.create)
++        self.assertLessEqual(set(p), chei(SessionCreateParams))
++        self.assertEqual((p["mode"], p["ui_mode"], p["customer"]), ("setup", "embedded_page", "cus_1"))
++        self.assertTrue(p["return_url"].endswith("/profil/date?card=salvat&toate=carduri"))
++        self.assertNotIn("success_url", p)
++        self.assertNotIn("cancel_url", p)
++        # Stripe didn't answer: the window offers Stripe's own page instead
++        self.stripe.v1.checkout.sessions.create.side_effect = stripe.APIConnectionError("no network")
++        with self.assertLogs("instruments.views_portofel", "ERROR"):
++            raspuns = self.client.post("/profil/carduri/nou", {"in_pagina": "1"})
++        self.assertEqual(raspuns.status_code, 502)
++        # without in_pagina (no JavaScript, or "Continue on Stripe's page"): Stripe's page, as before
++        self.stripe.v1.checkout.sessions.create.side_effect = None
++        self.stripe.v1.checkout.sessions.create.return_value = NS(id="cs_setup", url="https://checkout.stripe.com/c/pay/cs_setup")
++        self.assertEqual(self.client.post("/profil/carduri/nou")["Location"], "https://checkout.stripe.com/c/pay/cs_setup")
++
+     def test_sterge_card(self):
+         self.ana_cu_card_salvat()
+         raspuns = self.client.post("/profil/carduri/sterge", {"card": "pm_1"})
+diff --git a/instruments/views_conturi.py b/instruments/views_conturi.py
+index da05430..55ba541 100644
+--- a/instruments/views_conturi.py
++++ b/instruments/views_conturi.py
+@@ -331,55 +331,118 @@ def spre_detalii(request, sectiune="", **parametri):
+             + ("#" + sectiune if sectiune else ""))
+ 
+ 
+-def _fereastra_adresei(form, adresa, deschisa):
+-    """What the template needs for one address's window (adresa.html): None for a new address."""
+-    return {"form": form, "adresa": adresa, "id": f"adresa-{adresa.pk}" if adresa else "adresa-noua", "deschisa": deschisa}
++# What "Your details" opens with, the next time it's drawn, kept in the session so the address in
++# the browser stays /profil/date (like the tags' window on /produse, which isn't in the address):
++#   CHEIE_PANOU: "adrese" or "carduri", that part's window, open at its list, after an action sent from it
++#   CHEIE_ADRESA: an address's form that came back with mistakes, {"id", "date", "din_lista"}
++CHEIE_PANOU = "detalii_panou"
++CHEIE_ADRESA = "detalii_adresa"
+ 
+ 
+-def pagina_detalii(request, form=None, form_adresa=None):
++def din_panou(request, parte):
++    """True when the action came from that part's window ("See all": "adrese" or "carduri"). The
++    window's forms send toate=<parte>; Stripe brings it back in the address it returns to."""
++    return parte in (request.POST.get("toate"), request.GET.get("toate"))
++
++
++def inapoi_la(request, parte):
++    """Where an address's or card's action goes back to: "Your details" at that part (#adrese), or,
++    sent from its window, "Your details" with the window open again at its list (no #: jumping
++    there would take the keyboard out of the window)."""
++    if din_panou(request, parte):
++        request.session[CHEIE_PANOU] = parte
++        return spre_detalii(request)
++    return spre_detalii(request, parte)
++
++
++def _fereastra_adresei(form, adresa):
++    """What the template needs for one address's form, a view of the addresses' window
++    (adresa.html): None for a new address. Its id names the view."""
++    return {"form": form, "adresa": adresa, "id": f"adresa-{adresa.pk}" if adresa else "adresa-noua"}
++
++
++# How many saved addresses and cards "Your details" shows. The others are in each part's window,
++# behind "See all".
++ARATATE_ADRESE = 2
++ARATATE_CARDURI = 3
++
++
++def pagina_detalii(request, form=None):
+     """Draws "Your details". form: the account's form, sent with errors (otherwise a fresh one).
+-    form_adresa: an address's form sent with errors; its window opens again, showing them."""
++    An address's form that came back with mistakes (CHEIE_ADRESA) opens the window at it, showing them."""
+     utilizator = request.user
+     urmatoarea = _urmatoarea(request)
+-    # ?adresa=noua or ?adresa=<id>: that window starts open (the Change links, without JavaScript)
++    # the window to open at its list, after an action sent from it (read once)
++    toate = request.session.pop(CHEIE_PANOU, "")
++    # ?adresa=noua or ?adresa=<id>: the addresses' window starts open at that form (the old address
++    # of each form, /profil/adrese/<id>, opened as a page, comes here)
+     deschisa = request.GET.get("adresa", "")
+-    if form_adresa is not None:
+-        deschisa = str(form_adresa.instance.pk or "noua")
++    din_lista = False
++    form_adresa = None
++    de_corectat = request.session.pop(CHEIE_ADRESA, None)
++    if de_corectat:
++        existenta = utilizator.addresses.filter(pk=de_corectat["id"]).first() if de_corectat["id"] != "noua" else None
++        if existenta or de_corectat["id"] == "noua":
++            prefix = f"adresa-{existenta.pk}" if existenta else "adresa-noua"
++            form_adresa = AdresaForm(de_corectat["date"], instance=existenta, prefix=prefix)
++            form_adresa.is_valid()  # finds the mistakes again, to show them
++            deschisa, din_lista = str(de_corectat["id"]), de_corectat["din_lista"]
+ 
+     ferestre = []
+     for adresa in utilizator.addresses.all():
+         f = form_adresa if form_adresa is not None and form_adresa.instance.pk == adresa.pk else None
+-        # a prefix for each one, so the windows' fields don't share ids (id_adresa-3-street)
++        # a prefix for each one, so the forms' fields don't share ids (id_adresa-3-street)
+         f = f or AdresaForm(instance=adresa, prefix=f"adresa-{adresa.pk}")
+-        ferestre.append(_fereastra_adresei(f, adresa, deschisa == str(adresa.pk)))
++        ferestre.append(_fereastra_adresei(f, adresa))
+     noua = form_adresa if form_adresa is not None and not form_adresa.instance.pk else AdresaForm(prefix="adresa-noua")
+ 
++    # the view the addresses' window opens at: a form that exists (not someone else's address), or the list
++    vedere = f"adresa-{deschisa}" if deschisa else ""
++    if vedere not in {d["id"] for d in ferestre} | {"adresa-noua"}:
++        vedere = "adrese-toate" if toate == "adrese" else ""
++    panou_adrese = {"vedere": vedere, "din_lista": din_lista and vedere != "adrese-toate"}
++
+     carduri, eroare_carduri = [], False
+     if plati.configurat():
+         try:
+             carduri = plati.carduri(utilizator)  # Stripe keeps them; it's asked each time
+         except stripe.StripeError:
+             eroare_carduri = True
++    panou_carduri = {"vedere": "carduri-toate" if toate == "carduri" and plati.configurat() and not eroare_carduri else ""}
+ 
+-    # Each message shows where its action was: the address's or card's under that part's title,
+-    # the others at the top. Reading them here marks them as shown, like looping over them does.
++    # Each message shows where its action was: the address's or card's under that part's title (in
++    # its window, when the window opens at its list), the others at the top. Reading them here marks
++    # them as shown, like looping over them does.
+     mesaje = {"adrese": [], "carduri": [], "": []}
+     for mesaj in messages.get_messages(request):
+         mesaje[mesaj.extra_tags if mesaj.extra_tags in mesaje else ""].append(mesaj)
++    in_panou_adrese = panou_adrese["vedere"] == "adrese-toate"
++    in_panou_carduri = bool(panou_carduri["vedere"])
+ 
+     return render(request, "instruments/date_cont.html", {
+         "form": form or DateContForm(instance=utilizator),
+         "next": urmatoarea,
+         "cu_next": urlencode({"next": urmatoarea}) if urmatoarea else "",
+         "adrese": ferestre,
+-        "adresa_noua": _fereastra_adresei(noua, None, deschisa == "noua"),
++        "adrese_pe_pagina": ferestre[:ARATATE_ADRESE],
++        "mai_multe_adrese": len(ferestre) > ARATATE_ADRESE,
++        "adresa_noua": _fereastra_adresei(noua, None),
++        "panou_adrese": panou_adrese,
+         "carduri": carduri,
++        "carduri_pe_pagina": carduri[:ARATATE_CARDURI],
++        "mai_multe_carduri": len(carduri) > ARATATE_CARDURI,
++        "panou_carduri": panou_carduri,
+         "eroare_carduri": eroare_carduri,
+         "plata_card": plati.configurat(),
+         "sandbox": plati.in_sandbox(),
++        # Stripe's card form in the cards' window, instead of Stripe's page (settings.STRIPE_PUBLISHABLE_KEY)
++        "card_in_pagina": plati.cheie_publica(),
++        "stripe_js": plati.STRIPE_JS,
+         "mesaje_sus": mesaje[""],
+-        "mesaje_adrese": mesaje["adrese"],
+-        "mesaje_carduri": mesaje["carduri"],
++        "mesaje_adrese": [] if in_panou_adrese else mesaje["adrese"],
++        "mesaje_panou_adrese": mesaje["adrese"] if in_panou_adrese else [],
++        "mesaje_carduri": [] if in_panou_carduri else mesaje["carduri"],
++        "mesaje_panou_carduri": mesaje["carduri"] if in_panou_carduri else [],
+     })
+ 
+ 
+@@ -399,7 +462,7 @@ def date_cont(request):
+         # saved, then the same page without ?card=, at the cards, so reloading doesn't repeat it
+         if request.GET["card"] == "salvat":
+             messages.success(request, "Your card is saved. It's offered first at checkout.", extra_tags="carduri")
+-        return redirect(spre_detalii(request, "carduri"))
++        return redirect(inapoi_la(request, "carduri"))
+     return pagina_detalii(request)
+ 
+ 
+diff --git a/instruments/views_portofel.py b/instruments/views_portofel.py
+index deebd1f..9d37187 100644
+--- a/instruments/views_portofel.py
++++ b/instruments/views_portofel.py
+@@ -1,7 +1,8 @@
+ """An account's saved addresses and saved cards, both on "Your details" (/profil/date).
+ 
+ That page lists them (views_conturi.pagina_detalii); the small forms on it come here, and each
+-action goes back to it, at its own part (#adrese, #carduri), with its message there.
++action goes back to it, at its own part (#adrese, #carduri), with its message there. An action sent
++from a part's window ("See all") opens that window again (inapoi_la).
+ 
+ The addresses are rows in the Address table. The cards are kept by Stripe, never here: the site
+ only asks Stripe for their brand, last four digits and expiry, to show them and offer them at
+@@ -13,12 +14,13 @@ import stripe
+ from django.contrib import messages
+ from django.contrib.auth.decorators import login_required
+ from django.db import transaction
++from django.http import JsonResponse
+ from django.shortcuts import get_object_or_404, redirect
+ from django.views.decorators.http import require_POST
+ 
+ from . import plati
+ from .forms import AdresaForm
+-from .views_conturi import pagina_detalii, spre_detalii
++from .views_conturi import CHEIE_ADRESA, din_panou, inapoi_la, spre_detalii
+ from .views_cos import spre_stripe
+ 
+ jurnal = logging.getLogger(__name__)
+@@ -30,13 +32,17 @@ jurnal = logging.getLogger(__name__)
+ @login_required
+ def adresa(request, id=None):
+     """/profil/adrese/noua and /profil/adrese/<id>: a new address, or a change to one, sent from
+-    its window on "Your details". Opened as a page, they show that window there."""
++    the addresses' window on "Your details". Opened as a page, they show that window there, at it."""
+     existenta = get_object_or_404(request.user.addresses, pk=id) if id else None
+     if request.method != "POST":
+         return redirect(spre_detalii(request, adresa=id or "noua"))
+     form = AdresaForm(request.POST, instance=existenta, prefix=f"adresa-{id}" if id else "adresa-noua")
+     if not form.is_valid():
+-        return pagina_detalii(request, form_adresa=form)  # its window opens again, with the notes
++        # back to /profil/date, whose window opens again at this form, with what was typed and the notes
++        # (the address in the browser stays /profil/date, and reloading doesn't send the form again)
++        date = {k: v for k, v in request.POST.items() if k != "csrfmiddlewaretoken"}
++        request.session[CHEIE_ADRESA] = {"id": id or "noua", "date": date, "din_lista": din_panou(request, "adrese")}
++        return redirect(spre_detalii(request))
+     with transaction.atomic():
+         noua = form.save(commit=False)
+         noua.user = request.user
+@@ -46,7 +52,7 @@ def adresa(request, id=None):
+             noua.is_default = True
+         noua.save()
+     messages.success(request, f"Saved: {noua.label}.", extra_tags="adrese")
+-    return redirect(spre_detalii(request, "adrese"))
++    return redirect(inapoi_la(request, "adrese"))
+ 
+ 
+ @login_required
+@@ -58,7 +64,7 @@ def adresa_implicita(request, id):
+         aleasa.is_default = True
+         aleasa.save(update_fields=["is_default"])
+     messages.success(request, f"{aleasa.label} is chosen first at checkout now.", extra_tags="adrese")
+-    return redirect(spre_detalii(request, "adrese"))
++    return redirect(inapoi_la(request, "adrese"))
+ 
+ 
+ @login_required
+@@ -71,7 +77,7 @@ def sterge_adresa(request, id):
+         urmatoarea.is_default = True
+         urmatoarea.save(update_fields=["is_default"])
+     messages.info(request, f"Deleted: {aleasa.label}.", extra_tags="adrese")
+-    return redirect(spre_detalii(request, "adrese"))
++    return redirect(inapoi_la(request, "adrese"))
+ 
+ 
+ # ---------- cards ----------
+@@ -81,19 +87,29 @@ def sterge_adresa(request, id):
+ @require_POST
+ def card_nou(request):
+     """"Add a card": Stripe's page, which saves it without charging anything. Stripe sends the
+-    customer back to "Your details" with ?card=salvat or ?card=renuntat (views_conturi.date_cont)."""
++    customer back to "Your details" with ?card=salvat or ?card=renuntat (views_conturi.date_cont).
++
++    With in_pagina=1 (carduri.js, when settings.STRIPE_PUBLISHABLE_KEY allows it), the same page is
++    made to sit inside the cards' window: the answer is JSON, its client_secret for Stripe.js."""
++    in_pagina = request.POST.get("in_pagina") == "1" and plati.cheie_publica()
+     if not plati.configurat():
+         return redirect(spre_detalii(request, "carduri"))
++    # sent from the cards' window: Stripe brings toate=carduri back, and date_cont opens the window again
++    toate = {"toate": "carduri"} if din_panou(request, "carduri") else {}
++    salvat = request.build_absolute_uri(spre_detalii(request, card="salvat", **toate))
+     try:
++        if in_pagina:
++            sesiune = plati.sesiune_card_nou(request.user, salvat)
++            return JsonResponse({"clientSecret": sesiune.client_secret})
+         sesiune = plati.sesiune_card_nou(
+-            request.user,
+-            request.build_absolute_uri(spre_detalii(request, card="salvat")),
+-            request.build_absolute_uri(spre_detalii(request, card="renuntat")),
++            request.user, salvat, request.build_absolute_uri(spre_detalii(request, card="renuntat", **toate)),
+         )
+     except stripe.StripeError:
+         jurnal.exception("Stripe didn't open the page for adding a card.")
++        if in_pagina:  # the window offers Stripe's own page instead
++            return JsonResponse({"eroare": "Stripe didn't answer."}, status=502)
+         messages.error(request, "The card payment service didn't answer. Try again in a minute.", extra_tags="carduri")
+-        return redirect(spre_detalii(request, "carduri"))
++        return redirect(inapoi_la(request, "carduri"))
+     return spre_stripe(sesiune.url)
+ 
+ 
+@@ -108,4 +124,4 @@ def sterge_card(request):
+         messages.info(request, "The card is removed. Stripe no longer keeps it for this account.", extra_tags="carduri")
+     else:
+         messages.error(request, "That card couldn't be removed. Reload the page and try again.", extra_tags="carduri")
+-    return redirect(spre_detalii(request, "carduri"))
++    return redirect(inapoi_la(request, "carduri"))
+diff --git a/resonance/settings.py b/resonance/settings.py
+index 18ec0f9..47048aa 100644
+--- a/resonance/settings.py
++++ b/resonance/settings.py
+@@ -286,6 +286,10 @@ GITHUB_CLIENT_SECRET = os.environ.get("GITHUB_CLIENT_SECRET", "")
+ # Only the secret key is needed: the customer pays on Stripe's page, so the site has no payment
+ # form of its own. While it's empty, card payment isn't offered at checkout.
+ STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
++# Optional (pk_test_...): with it, "Add a card" on "Your details" shows Stripe's card form inside
++# the cards' window instead of going to Stripe's page. The form is still Stripe's (in a frame from
++# js.stripe.com), so the card number still never reaches this site.
++STRIPE_PUBLISHABLE_KEY = os.environ.get("STRIPE_PUBLISHABLE_KEY", "")
+ # From "stripe listen" (locally) or the webhook endpoint in the Dashboard (online). While it's
+ # empty, the site ignores Stripe's webhooks and checks payments itself when customers return.
+ STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")

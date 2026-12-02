@@ -1,40 +1,48 @@
 {# type d: dict #}
-{# One saved address's window on "Your details" (d.adresa is None for a new one). It waits closed #}
-{# in the page until its Change or "Add an address" opens it (site.js); the server sends it open  #}
-{# (d.deschisa) when the address asks for it (?adresa=...) or when it came back with errors.      #}
+{# type panou_adrese: dict #}
+{# One address's form, as a view of the addresses' window (adrese.html; d.adresa is None for a new  #}
+{# one). Hidden until its Change or "Add an address" shows it (site.js), or until the server sends   #}
+{# the window open at it. Reached from the window's list, its arrow (top left) goes back there, and  #}
+{# the hidden "toate" field (switched on by site.js) opens the list again after saving.             #}
 {% with form=d.form adresa=d.adresa %}
-<dialog id="{{ d.id }}" class="dialog dialog-adresa" aria-labelledby="{{ d.id }}-titlu" data-modal{% if d.deschisa %} open{% endif %}>
+<div class="panou-vedere" data-vedere="{{ d.id }}"{% if panou_adrese.vedere != d.id %} hidden{% endif %}>
   <div class="dialog-antet">
+    <button type="button" class="dialog-inapoi" data-vedere="adrese-toate" aria-label="Back to all your addresses">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
     <h2 id="{{ d.id }}-titlu">{% if adresa %}Change {{ adresa.label }}{% else %}A new address{% endif %}</h2>
-    <button type="button" class="dialog-inchide" commandfor="{{ d.id }}" command="close" aria-label="Close">
+    <button type="button" class="dialog-inchide" commandfor="panou-adrese" command="close" aria-label="Close">
       <i class="fa-solid fa-xmark" aria-hidden="true"></i>
     </button>
   </div>
-  <form class="formular" method="post" action="{% if adresa %}{% url 'instruments:adresa' adresa.pk %}{% else %}{% url 'instruments:adresa_noua' %}{% endif %}" novalidate>
+  <form class="panou-formular" method="post" action="{% if adresa %}{% url 'instruments:adresa' adresa.pk %}{% else %}{% url 'instruments:adresa_noua' %}{% endif %}" novalidate>
     {% csrf_token %}
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-    {{ form.non_field_errors }}
-    <fieldset>
-      <legend>Who receives it</legend>
-      {% include "instruments/camp.html" with camp=form.label %}
-      <div class="rand">
-        {% include "instruments/camp.html" with camp=form.full_name %}
-        {% include "instruments/camp.html" with camp=form.phone %}
-      </div>
-    </fieldset>
-    <fieldset>
-      <legend>Where</legend>
-      {% include "instruments/camp.html" with camp=form.street %}
-      <div class="rand">
-        {% include "instruments/camp.html" with camp=form.city %}
-        {% include "instruments/camp.html" with camp=form.county %}
-      </div>
-      {% include "instruments/camp.html" with camp=form.is_default %}
-    </fieldset>
-    <div class="formular-butoane">
+    <input type="hidden" name="toate" value="adrese" data-camp-lista{% if not panou_adrese.din_lista %} disabled{% endif %}>
+    <div class="panou-corp formular">
+      {{ form.non_field_errors }}
+      <fieldset>
+        <legend>Who receives it</legend>
+        {% include "instruments/camp.html" with camp=form.label %}
+        <div class="rand">
+          {% include "instruments/camp.html" with camp=form.full_name %}
+          {% include "instruments/camp.html" with camp=form.phone %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Where</legend>
+        {% include "instruments/camp.html" with camp=form.street %}
+        <div class="rand">
+          {% include "instruments/camp.html" with camp=form.city %}
+          {% include "instruments/camp.html" with camp=form.county %}
+        </div>
+        {% include "instruments/camp.html" with camp=form.is_default %}
+      </fieldset>
+    </div>
+    <div class="dialog-butoane">
+      <button type="button" class="buton-secundar" commandfor="panou-adrese" command="close" data-renunta>Cancel</button>
       <button type="submit">Save the address</button>
-      <button type="button" class="buton-secundar" commandfor="{{ d.id }}" command="close">Cancel</button>
     </div>
   </form>
-</dialog>
+</div>
 {% endwith %}

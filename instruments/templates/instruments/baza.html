@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static versiune %}<!DOCTYPE html>
 {# The base template: every page extends it and fills in its blocks. #}
 <html lang="{% block limba %}en{% endblock %}">
 <head>
@@ -16,8 +16,9 @@
   {# Font Awesome's free solid icons, served from static/ like the fonts: the category icons use them #}
   <link rel="stylesheet" href="{% static 'fontawesome/css/fontawesome.min.css' %}">
   <link rel="stylesheet" href="{% static 'fontawesome/css/solid.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/site.css' %}">
-  <link rel="stylesheet" href="{% static 'css/nav.css' %}">
+  {# ?v=: a new address after each change, so the browser doesn't keep an old copy (templatetags/versiune.py) #}
+  <link rel="stylesheet" href="{% static_v 'css/site.css' %}">
+  <link rel="stylesheet" href="{% static_v 'css/nav.css' %}">
 </head>
 <body>
   <a class="sari-la-continut" href="#continut">Skip to content</a>
@@ -72,7 +73,7 @@
       <p>Your IP address: {{ request.ip_client|default:"unknown" }}</p>
     </div>
   </footer>
-  <script src="{% static 'js/site.js' %}" defer></script>
+  <script src="{% static_v 'js/site.js' %}" defer></script>
   {% block scripturi %}{% endblock %}
 </body>
 </html>

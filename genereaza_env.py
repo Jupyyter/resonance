@@ -69,6 +69,9 @@ OPTIONALE = [
     ("Card payments with Stripe (docs/plati.md). Only the sandbox's test keys: sk_test_...\n"
      "# Empty: card payment isn't offered at checkout.",
      [("STRIPE_SECRET_KEY", "")]),
+    ("Optional, the publishable key from the same page (pk_test_...): \"Add a card\" on \"Your details\" then\n"
+     "# shows Stripe's card form inside the cards' window. Empty: it goes to Stripe's page.",
+     [("STRIPE_PUBLISHABLE_KEY", "")]),
     ('From "stripe listen --forward-to localhost:8000/plata/stripe" (whsec_...). Optional locally.',
      [("STRIPE_WEBHOOK_SECRET", "")]),
     ("How many seconds one hour of a delivery lasts (docs/livrare.md). 6: an order arrives in about 4 minutes.",

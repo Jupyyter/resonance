@@ -408,6 +408,72 @@ class PlataTest(TestCase):
         self.assertRedirects(self.client.get("/profil/date?card=salvat&next=/cos/comanda"),
                              "/profil/date?next=%2Fcos%2Fcomanda#carduri", fetch_redirect_response=False)
 
+    def test_cate_carduri_pe_pagina(self):
+        # three on the page, every one in the window behind "See all"
+        self.ana_cu_card_salvat()
+        self.stripe.v1.payment_methods.list.return_value = NS(data=[
+            NS(id=f"pm_{i}", card=NS(brand="visa", last4=f"424{i}", exp_month=4, exp_year=2030)) for i in range(5)])
+        pagina = self.client.get("/profil/date")
+        self.assertEqual(len(pagina.context["carduri_pe_pagina"]), 3)
+        self.assertContains(pagina, "See all 5 cards")
+        text = pagina.content.decode()
+        self.assertNotIn("Visa •••• 4244", text[:text.index('id="panou-carduri"')])
+        self.assertIn("Visa •••• 4244", text[text.index('id="panou-carduri"'):])
+        self.assertContains(pagina, '<button type="button" class="buton-secundar-link" commandfor="panou-carduri" command="show-modal" data-vedere="carduri-toate">')
+        # back from removing one in the window: /profil/date itself, the window open, the message in it
+        raspuns = self.client.post("/profil/carduri/sterge", {"card": "pm_1", "toate": "carduri"})
+        self.assertRedirects(raspuns, "/profil/date", fetch_redirect_response=False)
+        pagina = self.client.get("/profil/date")
+        self.assertContains(pagina, 'closedby="any" data-panou open>')
+        self.assertEqual([str(m) for m in pagina.context["mesaje_panou_carduri"]],
+                         ["The card is removed. Stripe no longer keeps it for this account."])
+
+    def test_adauga_card_fara_cheia_publica(self):
+        # without STRIPE_PUBLISHABLE_KEY, "Add a card" is Stripe's page, even when asked for the form in the page
+        self.ana_cu_card_salvat()
+        pagina = self.client.get("/profil/date")
+        self.assertEqual(pagina.context["card_in_pagina"], "")
+        self.assertNotContains(pagina, 'data-vedere="card-nou"')
+        self.assertNotContains(pagina, "carduri.js")
+        self.stripe.v1.checkout.sessions.create.return_value = NS(id="cs_setup", url="https://checkout.stripe.com/c/pay/cs_setup")
+        raspuns = self.client.post("/profil/carduri/nou", {"in_pagina": "1", "toate": "carduri"})
+        self.assertEqual(raspuns.status_code, 303)
+        p = self.parametri(self.stripe.v1.checkout.sessions.create)
+        self.assertTrue(p["success_url"].endswith("/profil/date?card=salvat&toate=carduri"))  # back to the window
+        # back from Stripe: /profil/date itself, with the cards' window open again
+        self.assertRedirects(self.client.get("/profil/date?card=salvat&toate=carduri"), "/profil/date",
+                             fetch_redirect_response=False)
+        self.assertContains(self.client.get("/profil/date"), 'closedby="any" data-panou open>')
+
+    @override_settings(STRIPE_PUBLISHABLE_KEY="pk_test_fals")
+    def test_adauga_card_in_fereastra(self):
+        # with the publishable key, Stripe's form shows in the cards' window
+        self.ana_cu_card_salvat()
+        pagina = self.client.get("/profil/date")
+        self.assertContains(pagina, 'data-stripe="pk_test_fals" data-stripe-js="https://js.stripe.com/')
+        self.assertContains(pagina, '<div class="panou-vedere" data-vedere="card-nou" hidden>')
+        self.assertContains(pagina, 'data-panou="panou-carduri" data-vedere="card-nou"')  # the page's "Add a card"
+        self.assertContains(pagina, "js/carduri.js")
+        # carduri.js asks for the session: JSON, with what Stripe.js needs
+        self.stripe.v1.checkout.sessions.create.return_value = NS(id="cs_setup", client_secret="cs_setup_secret_1")
+        raspuns = self.client.post("/profil/carduri/nou", {"in_pagina": "1", "toate": "carduri"})
+        self.assertEqual(raspuns.json(), {"clientSecret": "cs_setup_secret_1"})
+        p = self.parametri(self.stripe.v1.checkout.sessions.create)
+        self.assertLessEqual(set(p), chei(SessionCreateParams))
+        self.assertEqual((p["mode"], p["ui_mode"], p["customer"]), ("setup", "embedded_page", "cus_1"))
+        self.assertTrue(p["return_url"].endswith("/profil/date?card=salvat&toate=carduri"))
+        self.assertNotIn("success_url", p)
+        self.assertNotIn("cancel_url", p)
+        # Stripe didn't answer: the window offers Stripe's own page instead
+        self.stripe.v1.checkout.sessions.create.side_effect = stripe.APIConnectionError("no network")
+        with self.assertLogs("instruments.views_portofel", "ERROR"):
+            raspuns = self.client.post("/profil/carduri/nou", {"in_pagina": "1"})
+        self.assertEqual(raspuns.status_code, 502)
+        # without in_pagina (no JavaScript, or "Continue on Stripe's page"): Stripe's page, as before
+        self.stripe.v1.checkout.sessions.create.side_effect = None
+        self.stripe.v1.checkout.sessions.create.return_value = NS(id="cs_setup", url="https://checkout.stripe.com/c/pay/cs_setup")
+        self.assertEqual(self.client.post("/profil/carduri/nou")["Location"], "https://checkout.stripe.com/c/pay/cs_setup")
+
     def test_sterge_card(self):
         self.ana_cu_card_salvat()
         raspuns = self.client.post("/profil/carduri/sterge", {"card": "pm_1"})

@@ -1,4 +1,5 @@
 {% extends "instruments/baza.html" %}
+{% load versiune %}
 {# type form: instruments.forms.DateContForm #}
 {# type next: str #}
 
@@ -12,9 +13,9 @@
 <h1>Your details</h1>
 <p class="introducere">Your account, your profile, and the addresses and cards checkout offers you. The password has <a href="{% url 'instruments:parola' %}">its own page</a>.</p>
 
-{# Lab 6: every field of the account, the profile's too, in one form. The address here is the #}
-{# account's own; checkout offers it as "Your address", next to the saved ones below.          #}
-{# action: this page's own address, also when it's drawn after an address came back with errors #}
+{# Lab 6: every field of the account, the profile's too, in one form. The addresses are the saved #}
+{# ones (adrese.html), shown as a group of this form; each is saved on its own, not with this form. #}
+{# action: this page's own address, also when it's drawn after an address came back with errors   #}
 <form class="formular" method="post" action="{% url 'instruments:date_cont' %}" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}
@@ -33,16 +34,7 @@
     </div>
     {% include "instruments/camp.html" with camp=form.primeste_oferte %}
   </fieldset>
-  <fieldset>
-    <legend>Your address</legend>
-    <p class="ajutor-grup">Checkout offers it along with your <a href="#adrese">saved addresses</a>.</p>
-    {% include "instruments/camp.html" with camp=form.street %}
-    <div class="rand">
-      {% include "instruments/camp.html" with camp=form.city %}
-      {% include "instruments/camp.html" with camp=form.county %}
-    </div>
-    {% include "instruments/camp.html" with camp=form.country %}
-  </fieldset>
+  {% include "instruments/adrese.html#grup" %}
   <div id="profil">{% include "instruments/campuri_profil.html" %}</div>
   <div class="formular-butoane">
     <button type="submit">Save my details</button>
@@ -50,7 +42,12 @@
   </div>
 </form>
 
-{# Each with its own small forms, outside the one above: "Save my details" doesn't send them. #}
-{% include "instruments/adrese.html" %}
+{# Outside the form above, since they hold forms of their own: "Save my details" doesn't send them. #}
+{% include "instruments/adrese.html#formulare" %}
+{% include "instruments/adrese.html#panou" %}
 {% include "instruments/carduri.html" %}
+{% endblock %}
+
+{% block scripturi %}
+  {% if card_in_pagina %}<script src="{% static_v 'js/carduri.js' %}" defer></script>{% endif %}
 {% endblock %}

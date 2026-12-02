@@ -286,6 +286,10 @@ GITHUB_CLIENT_SECRET = os.environ.get("GITHUB_CLIENT_SECRET", "")
 # Only the secret key is needed: the customer pays on Stripe's page, so the site has no payment
 # form of its own. While it's empty, card payment isn't offered at checkout.
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
+# Optional (pk_test_...): with it, "Add a card" on "Your details" shows Stripe's card form inside
+# the cards' window instead of going to Stripe's page. The form is still Stripe's (in a frame from
+# js.stripe.com), so the card number still never reaches this site.
+STRIPE_PUBLISHABLE_KEY = os.environ.get("STRIPE_PUBLISHABLE_KEY", "")
 # From "stripe listen" (locally) or the webhook endpoint in the Dashboard (online). While it's
 # empty, the site ignores Stripe's webhooks and checks payments itself when customers return.
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
