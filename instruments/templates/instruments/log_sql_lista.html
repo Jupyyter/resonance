@@ -1,0 +1,11 @@
+{% load magazin %}
+<details class="jurnal-sql">
+  <summary><i class="fa-solid fa-database" aria-hidden="true"></i> Comenzi SQL: <strong>{{ comenzi|length }}</strong>{% if aceasta %} (această pagină, până acum){% endif %}</summary>
+  <ol>
+    {% for c in comenzi %}
+      <li><code>{{ c.sql }}</code> <span class="jurnal-sql-durata">{{ c|ms|floatformat:3 }} ms</span></li>
+    {% empty %}
+      <li>Nicio comandă SQL.</li>
+    {% endfor %}
+  </ol>
+</details>

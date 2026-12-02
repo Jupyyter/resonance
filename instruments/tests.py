@@ -1,11 +1,11 @@
 """Run with:  python manage.py test instruments"""
 from contextlib import redirect_stdout
 from io import StringIO
-from itertools import count
 
 from django.test import TestCase
 
 from . import accesari as jurnal
+from .models import Accesare
 
 
 class PaginiTest(TestCase):
@@ -13,9 +13,7 @@ class PaginiTest(TestCase):
         from django.contrib.auth import get_user_model
         from django.contrib.auth.models import Group
 
-        # Every test starts with an empty log, and ids from 1 again.
-        jurnal.accesari.clear()
-        jurnal.Accesare._urmatorul_id = count(1)
+        # Every test starts with an empty log: since lab 9 it's a table, emptied between tests
         # lab 8: /info, /log and a visit's page are for the site's administrators only (tests_permisiuni.py)
         administrator = get_user_model().objects.create_user("site", "site@example.com", "parola-lunga-123")
         administrator.groups.add(Group.objects.get(name="Administratori_site"))
@@ -25,6 +23,9 @@ class PaginiTest(TestCase):
         with redirect_stdout(StringIO()):  # every visit is printed to the terminal; keep tests quiet
             return self.client.get(adresa)
 
+    def vizite(self):
+        return list(Accesare.objects.order_by("id"))
+
     def test_toate_paginile_raspund(self):
         for adresa in ["/", "/info", "/log", "/despre", "/istoric", "/services", "/faq", "/cos_virtual"]:
             self.assertEqual(self.get(adresa).status_code, 200, adresa)
@@ -32,16 +33,18 @@ class PaginiTest(TestCase):
     def test_fiecare_pagina_e_inregistrata(self):
         self.get("/")
         self.get("/despre?x=1")
-        self.assertEqual([a.pagina() for a in jurnal.accesari], ["/", "/despre"])
-        self.assertEqual(jurnal.accesari[1].lista_parametri(), [("x", "1")])
+        self.assertEqual([a.pagina() for a in self.vizite()], ["/", "/despre"])
+        self.assertEqual(self.vizite()[1].lista_parametri(), [("x", "1")])
+        # lab 9: kept in the database, with who was logged in
+        self.assertEqual(self.vizite()[0].utilizator.username, "site")
 
     def test_adminul_nu_e_inregistrat(self):
         self.get("/admin/login/")
-        self.assertEqual(jurnal.accesari, [])
+        self.assertEqual(self.vizite(), [])
 
     def test_accesare_dupa_id(self):
         self.get("/")
-        id_ = jurnal.accesari[0].id
+        id_ = self.vizite()[0].id
         self.assertContains(self.get(f"/accesare{id_}"), f"Accesarea {id_}")
         self.assertEqual(self.get("/accesare999999").status_code, 404)
 
@@ -56,12 +59,13 @@ class PaginiTest(TestCase):
 
     def test_exemplul_din_laborator(self):
         for _ in range(5):
-            self.get("/")  # visits 1 to 5
-        adresa = "/log?iduri=2,3&iduri=5&iduri=4,2,1"
+            self.get("/")  # the lab's visits 1 to 5 (the database numbers them on from earlier tests)
+        v = [a.id for a in self.vizite()]  # v[0] is the lab's 1, v[1] its 2 ...
+        adresa = f"/log?iduri={v[1]},{v[2]}&iduri={v[4]}&iduri={v[3]},{v[1]},{v[0]}"
         fara = self.get(adresa).context["selectie"]
         cu = self.get(adresa + "&dubluri=true").context["selectie"]
-        self.assertEqual([a.id for a in fara], [2, 3, 5, 4, 1])
-        self.assertEqual([a.id for a in cu], [2, 3, 5, 4, 2, 1])
+        self.assertEqual([a.id for a in fara], [v[1], v[2], v[4], v[3], v[0]])
+        self.assertEqual([a.id for a in cu], [v[1], v[2], v[4], v[3], v[1], v[0]])
 
     def test_sectiunea_parametri(self):
         raspuns = self.get("/log?iduri=1&iduri=2&tabel=tot")
@@ -287,7 +291,8 @@ class ProduseTest(CuInstrumente):
         self.assertEqual(self.get("/produse/999999").status_code, 404)
 
     def test_stoc_limitat(self):
-        self.assertContains(self.get(self.ieftin.get_absolute_url()), "Only 1 left")
+        # lab 10: the stock as a number
+        self.assertContains(self.get(self.ieftin.get_absolute_url()), "Stock: <strong>1</strong>, only a few left", html=False)
 
     def test_pagina_categoriei(self):
         raspuns = self.get(self.tobe.get_absolute_url())
@@ -444,8 +449,11 @@ class FiltreFormularTest(CuInstrumente):
         self.assertEqual(raspuns.context["pagina"].paginator.per_page, 12)
         self.assertContains(raspuns, 'class="grila-produse coloane-2"')
         self.assertContains(self.get("/produse?per_pagina=7"), "A page shows 6, 12, 18 or 24 instruments.")
-        # with nothing in the address, the lists show the defaults the page uses
+        # with nothing in the address, the lists show the defaults the page uses; the number per
+        # page is the one this visitor chose last (lab 11: kept in the cache), 12 here
         self.assertContains(self.get("/produse"), '<option value="3" selected>3</option>', html=True)
+        self.assertContains(self.get("/produse"), '<option value="12" selected>12</option>', html=True)
+        self.client.cookies.clear()  # another visitor: the default
         self.assertContains(self.get("/produse"), '<option value="6" selected>6</option>', html=True)
 
     def test_schimbarea_paginarii_avertizeaza(self):

@@ -1,8 +1,11 @@
-{% load static icoane %}
+{% load static icoane i18n cache %}
 {# type categorii_meniu: list[instruments.models.Category] #}
 {# The main menu, included by baza.html. Every address comes from {% url %}, by the page's name. #}
 {# sectiune_activa comes from the "meniu" context processor: it marks where the visitor is.      #}
-<nav class="meniu" aria-label="Main menu">
+{# Lab 11, task 1: the categories and the Site submenu are template fragments kept in the cache  #}
+{# ({% cache %}), so the queries behind them don't run on every page; cache_site.py deletes them #}
+{# when what they show changes. Task 8: the texts are translated ({% translate %}).              #}
+<nav class="meniu" aria-label="{% translate 'Main menu' %}">
   <a class="marca" href="{% url 'instruments:index' %}">
     <img src="{% static 'imagini/favicon.svg' %}" alt="" width="30" height="30">
     <span>{{ companie.name }}</span>
@@ -10,59 +13,67 @@
 
   {# On small screens the menu folds away; this checkbox, styled as a button, opens it (no JavaScript). #}
   <input type="checkbox" id="comutator-meniu" class="comutator-meniu">
-  <label for="comutator-meniu" class="buton-meniu">Menu</label>
+  <label for="comutator-meniu" class="buton-meniu">{% translate "Menu" %}</label>
 
   <ul class="meniu-lista">
     <li>
-      <a href="{% url 'instruments:index' %}"{% if sectiune_activa == "acasa" %} class="activ" aria-current="true"{% endif %}>Home</a>
+      <a href="{% url 'instruments:index' %}"{% if sectiune_activa == "acasa" %} class="activ" aria-current="true"{% endif %}>{% translate "Home" %}</a>
     </li>
+    {# Built from the Category table (the "meniu" context processor): only categories with instruments. #}
+    {# Kept in the cache, one copy for each language, marked or not (cache_site.chei_meniu_categorii). #}
+    {% cache cache_meniu_secunde meniu_categorii meniu_categorii_activ LANGUAGE_CODE %}
     <li class="are-submeniu">
-      <a href="{% url 'instruments:produse' %}"{% if sectiune_activa == "categorii" %} class="activ" aria-current="true"{% endif %}>Instrument categories</a>
+      <a href="{% url 'instruments:produse' %}"{% if meniu_categorii_activ %} class="activ" aria-current="true"{% endif %}>{% translate "Instrument categories" %}</a>
       <ul class="submeniu">
         <li>
           <a href="{% url 'instruments:produse' %}">
-            <span class="icon-categorie icon-toate" aria-hidden="true">{% icoana "table-cells-large" %}</span>All instruments
+            <span class="icon-categorie icon-toate" aria-hidden="true">{% icoana "table-cells-large" %}</span>{% translate "All instruments" %}
           </a>
         </li>
-        {# Built from the Category table (the "meniu" context processor): only categories with instruments. #}
         {% for c in categorii_meniu %}
           <li>
             <a href="{{ c.get_absolute_url }}" style="--culoare-categorie: {{ c.color }}">
-              <span class="icon-categorie" aria-hidden="true">{% icoana c.icon %}</span>{{ c.name }}
+              <span class="icon-categorie" aria-hidden="true">{% icoana c.icon %}</span>{{ c.nume_local }}
             </a>
           </li>
         {% endfor %}
       </ul>
     </li>
+    {% endcache %}
     <li class="are-submeniu">
-      <a href="{% url 'instruments:despre' %}"{% if sectiune_activa == "despre" %} class="activ" aria-current="true"{% endif %}>About</a>
+      <a href="{% url 'instruments:despre' %}"{% if sectiune_activa == "despre" %} class="activ" aria-current="true"{% endif %}>{% translate "About" %}</a>
       <ul class="submeniu">
         {# Links to sections of the About page: the address plus the section's id after # #}
-        <li><a href="{% url 'instruments:despre' %}#poveste">Our story</a></li>
-        <li><a href="{% url 'instruments:despre' %}#atelier">The workshop</a></li>
-        <li><a href="{% url 'instruments:services' %}">Setup and repairs</a></li>
-        <li><a href="{% url 'instruments:despre' %}#vizita">Visit us</a></li>
-        <li><a href="{% url 'instruments:istoric' %}">Shop history</a></li>
-        <li><a href="{% url 'instruments:faq' %}">Questions</a></li>
+        <li><a href="{% url 'instruments:despre' %}#poveste">{% translate "Our story" %}</a></li>
+        <li><a href="{% url 'instruments:despre' %}#atelier">{% translate "The workshop" %}</a></li>
+        <li><a href="{% url 'instruments:services' %}">{% translate "Setup and repairs" %}</a></li>
+        <li><a href="{% url 'instruments:despre' %}#vizita">{% translate "Visit us" %}</a></li>
+        <li><a href="{% url 'instruments:istoric' %}">{% translate "Shop history" %}</a></li>
+        <li><a href="{% url 'instruments:faq' %}">{% translate "Questions" %}</a></li>
       </ul>
     </li>
     <li>
-      <a href="{% url 'instruments:contact' %}"{% if sectiune_activa == "contact" %} class="activ" aria-current="true"{% endif %}>Contact</a>
+      <a href="{% url 'instruments:contact' %}"{% if sectiune_activa == "contact" %} class="activ" aria-current="true"{% endif %}>{% translate "Contact" %}</a>
     </li>
     {# Lab 8: the staff's pages, each one only for those allowed to open it (context_processors.pagini_staff). #}
-    {# Visitors and customers don't see this entry at all.                                                 #}
+    {# Visitors and customers don't see this entry at all. Lab 11: kept in the cache for each account     #}
+    {# (its permissions decide it), deleted when its groups or permissions change (cache_site.py).         #}
+    {% if user.is_authenticated %}
+    {% cache cache_meniu_secunde meniu_staff user.pk meniu_site_activ LANGUAGE_CODE %}
     {% if pagini_staff %}
       <li class="are-submeniu">
-        <a href="{{ pagini_staff.0.1 }}"{% if sectiune_activa == "site" %} class="activ" aria-current="true"{% endif %}>Site</a>
+        <a href="{{ pagini_staff.0.1 }}"{% if meniu_site_activ %} class="activ" aria-current="true"{% endif %}>{% translate "Site" %}</a>
         <ul class="submeniu">
           {% for nume, adresa in pagini_staff %}<li><a href="{{ adresa }}">{{ nume }}</a></li>{% endfor %}
         </ul>
       </li>
     {% endif %}
+    {% endcache %}
+    {% endif %}
     <li class="meniu-cos">
-      {# numar_cos: from the "cos" context processor, how many instruments are in the cart #}
+      {# how many items are in the cart: it's in the browser (lab 10), so cos.js writes the number #}
       <a href="{% url 'instruments:cos_virtual' %}"{% if sectiune_activa == "cos" %} class="activ" aria-current="true"{% endif %}>
-        Cart{% if numar_cos %} <span class="numar-cos">{{ numar_cos }}<span class="vizual-ascuns"> instrument{{ numar_cos|pluralize }}</span></span>{% endif %}
+        {% translate "Cart" %} <span class="numar-cos" data-cos-numar hidden></span>
       </a>
     </li>
     {# Lab 6: the account. user comes from the "auth" context processor: the logged-in user, or an anonymous one. #}
@@ -72,25 +83,25 @@
           <i class="fa-solid fa-circle-user" aria-hidden="true"></i>{{ user.first_name|default:user.username }}
         </a>
         <ul class="submeniu">
-          <li><a href="{% url 'instruments:profil' %}">Your profile</a></li>
-          <li><a href="{% url 'instruments:comenzi' %}">Your orders</a></li>
-          <li><a href="{% url 'instruments:date_cont' %}">Your details, addresses and cards</a></li>
-          <li><a href="{% url 'instruments:parola' %}">Change your password</a></li>
+          <li><a href="{% url 'instruments:profil' %}">{% translate "Your profile" %}</a></li>
+          <li><a href="{% url 'instruments:comenzi' %}">{% translate "Your orders" %}</a></li>
+          <li><a href="{% url 'instruments:date_cont' %}">{% translate "Your details, addresses and cards" %}</a></li>
+          <li><a href="{% url 'instruments:parola' %}">{% translate "Change your password" %}</a></li>
           <li>
             {# Logging out changes something, so it's a form sent with POST, with its CSRF token. #}
             <form method="post" action="{% url 'instruments:logout' %}">
               {% csrf_token %}
-              <button type="submit" class="buton-iesire">Log out</button>
+              <button type="submit" class="buton-iesire">{% translate "Log out" %}</button>
             </form>
           </li>
         </ul>
       </li>
     {% else %}
       <li class="meniu-cont">
-        <a href="{% url 'instruments:login' %}"{% if sectiune_activa == "cont" %} class="activ" aria-current="true"{% endif %}>Log in</a>
+        <a href="{% url 'instruments:login' %}"{% if sectiune_activa == "cont" %} class="activ" aria-current="true"{% endif %}>{% translate "Log in" %}</a>
       </li>
       <li>
-        <a href="{% url 'instruments:inregistrare' %}" class="link-inregistrare{% if sectiune_activa == "inregistrare" %} activ" aria-current="true{% endif %}">Sign up</a>
+        <a href="{% url 'instruments:inregistrare' %}" class="link-inregistrare{% if sectiune_activa == "inregistrare" %} activ" aria-current="true{% endif %}">{% translate "Sign up" %}</a>
       </li>
     {% endif %}
   </ul>

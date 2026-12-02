@@ -10,25 +10,31 @@ Built step by step as a university web development project.
 - Product pages with a 3D model to turn and zoom (Google's `<model-viewer>`, served by the site itself, with augmented reality on phones), recordings to play, and random suggestions from the same category
 - A stand-in 3D model and a matching picture for every sample instrument, in the finish its name gives (Ocean Blue, Sunburst...): 16 models made in code, each holding all its finishes as glTF material variants, and 113 pictures rendered from them ([docs/model3d.md](docs/model3d.md))
 - Category pages with their own colour and icon, and an Instrument categories menu built from the database
+- A cart kept in the browser (`localStorage`): the stock on every card, never more in the cart than in stock, sold-out instruments greyed and listed last, and a cart page sorted by name or price ([docs/lab10.md](docs/lab10.md))
 - Checkout for everyone, like a real shop: guests buy with just an email address; accounts add an order history, saved delivery addresses and saved cards, and what the account already knows is filled in, not typed again ([docs/cos.md](docs/cos.md)). A last look at the whole order, in one window, before anything is placed or paid. The stock is locked while an order is saved, so two buyers can't get the last instrument
 - Card payments with Stripe, in Stripe's sandbox: on Stripe's payment page, or with a saved card without leaving the site, including the bank's 3D Secure check and declined cards. A card order is placed only once Stripe says it's paid (on return, by a signed webhook, or in the background); going back from the payment page lets everything be changed, and nothing was ordered ([docs/plati.md](docs/plati.md))
 - Each order's journey, simulated the way a courier's tracking shows it: workshop, sorting hub, regional hub, the county's depot, out for delivery, delivered, with the route worked out from the address. Two days become a few minutes, and the order's page follows it live ([docs/livrare.md](docs/livrare.md))
-- Real emails through Gmail at every step: confirmed, on its way, arriving today, delivered, cancelled, returned, refunded ([docs/email.md](docs/email.md))
+- Real emails through Gmail at every step: confirmed, on its way, arriving today, delivered, cancelled, returned, refunded ([docs/email.md](docs/email.md)), and a PDF invoice made on the server with every detail of what was bought ([docs/lab10.md](docs/lab10.md))
 - Cancelling, returns within 30 days and refunds, done by the customer alone: a card is refunded through Stripe, a cash order to an IBAN; a receipt page for every paid order
 - Accounts: sign-up with a delivery address and an optional profile, a welcome email whose link confirms the address before the first login, a login that can last a day, a profile page, pages to change the details or the password, and "Forgot your password?" with a link by email that works once, for an hour ([docs/parola.md](docs/parola.md), [docs/lab7.md](docs/lab7.md))
 - Login security: failed logins kept in the database, an alert to the site's admins and to the account after three, a 30-minute suspension after more than five, with a one-time unlock link by email; nobody can sign up as "admin" ([docs/lab7.md](docs/lab7.md))
 - Promotions by email: each account's last five instruments looked at are kept, and a promotion goes to the accounts that looked at its categories, from each category's own text template, in one `send_mass_mail()` call, with a link to stop them
 - Staff groups and permissions: product administrators, site administrators and moderators, each seeing only the pages and menu links it may open; moderators block accounts in the admin, and blocked users can't log in; one 403 page for every refusal; a "50% off" banner that gives a one-visit permission ([docs/lab8.md](docs/lab8.md))
+- Scheduled tasks: unconfirmed accounts removed, a weekly newsletter made fresh for each account, low-stock alerts to the product admins, a weekly clean-up, a reminder of missing account details, and the visit log archived on the last day of each month, through a new "last day of the month" unit added to the `schedule` library ([docs/lab9.md](docs/lab9.md))
+- A sitemap for search engines, with every instrument, category and brand page, and a `robots.txt` that points to it
+- A cache in the database: the menu's categories, each account's profile page, and the number of instruments per page each visitor chose; an instrument of the day, drawn at random and kept until midnight ([docs/lab11.md](docs/lab11.md))
+- In English and Romanian: the home page, the menu and the footer, with the local time of each language's country; the language is chosen in the footer
+- Ratings by email: every month after a purchase, until the buyer rates it from one of five numbered stars; the customer service department's hours in the footer, open or closed right now; prices in euro on hover
 - Logging: one file per level, and the warnings and errors in the terminal
 - Sign in with Google or GitHub, written directly on OAuth 2.0 with PKCE, without an authentication library
 - A contact form checked on the server, which saves each message as a JSON file by department, with a staff page to read them
-- Twenty-one related models: the catalogue (instruments, categories, brands, distributors, services, recordings), users with their profiles and saved addresses, employees, departments and contact message types, orders with their instruments and the steps of their journey, the lab's reviews, favourites and questions, and, from lab 7, product views, promotions and failed logins
+- Twenty-three related models: the catalogue (instruments, categories, brands, distributors, services, recordings), users with their profiles and saved addresses, employees, departments and contact message types, orders with their instruments and the steps of their journey, the lab's reviews, favourites and questions, from lab 7, product views, promotions and failed logins, from lab 9, the page visits, and, from lab 11, the buyers' ratings
 - Data rules enforced twice: by Django with readable messages, and by PostgreSQL `CHECK` constraints
 - One look for every page: the same fields, lists, buttons, corners and widths everywhere, the filters' bar included ([docs/aspect.md](docs/aspect.md))
 - A customised admin in the shop's colours, with search, filters and CSV and JSON export
-- A visit log kept by middleware, with a filterable `/log` page for the site's administrators
+- A visit log kept by middleware in the database, with a filterable `/log` page for the site's administrators, each visit with its SQL commands and their time; old visits go into numbered zip archives, as JSON
 - Batch scripts that back up the database as `INSERT` commands and load a backup back
-- 306 tests: the pages, forms, accounts, email confirmation, login security, promotions, permissions, logging, password reset, Google and GitHub sign-in, 3D models and sample pictures, the cart and checkout, payments (with Stripe replaced by a stand-in), deliveries, returns and refunds, and model rules
+- 376 tests: the pages, forms, accounts, email confirmation, login security, promotions, permissions, logging, password reset, Google and GitHub sign-in, 3D models and sample pictures, the sitemap, the scheduled tasks, the cache, the ratings, the translations, the cart and checkout, the invoices, payments (with Stripe replaced by a stand-in), deliveries, returns and refunds, and model rules
 
 ## Run it locally
 
@@ -40,6 +46,7 @@ python -m venv .venv
 pip install -r requirements.txt
 python genereaza_env.py             (writes .env with random secrets and an admin login)
 docker compose up -d                (starts PostgreSQL and creates the database user)
+python manage.py createcachetable   (the cache's table, lab 11)
 python manage.py migrate
 python manage.py createsuperuser --noinput
 python manage.py conturi_demo       (optional: an account in each staff group, and a customer; docs/lab8.md)

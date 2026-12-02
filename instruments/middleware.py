@@ -3,11 +3,20 @@
 Django calls the middlewares listed in settings.MIDDLEWARE in order, each wrapping the next,
 like layers of an onion around the view.
 """
+import time
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
+from django.db import connection
+from django.urls import reverse
+from django.utils import translation
+from django.utils.cache import patch_vary_headers
+from django.utils.html import format_html
 
-from .accesari import Accesare
+from .models import Accesare, User
+
+SQL_MAXIM = 300  # the SQL commands kept for one visit, at most (a page that needs more is a bug)
 
 
 def get_ip(request):
@@ -48,7 +57,28 @@ class AccesariMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        return self.get_response(request)
+        """Lab 11, task 3: every SQL command the request sends to the database goes through
+        colector (connection.execute_wrapper), which notes it and how long it took. When the page
+        is ready, its visit gets the list: one more query (an UPDATE), not counted in it."""
+        sql = []
+        request.sql_colectat = sql  # the list as it grows: /log shows its own visit's from it
+
+        def colector(execute, comanda, parametri, multe, context):
+            inceput = time.perf_counter()
+            try:
+                return execute(comanda, parametri, multe, context)
+            finally:
+                if len(sql) < SQL_MAXIM:
+                    # the command as Django wrote it, with %s where its values go: the values stay
+                    # out, so the table never keeps a password's hash, a session's key or a token
+                    sql.append({"sql": comanda, "durata": round((time.perf_counter() - inceput) * 1000, 3)})
+
+        with connection.execute_wrapper(colector):
+            raspuns = self.get_response(request)
+        accesare = getattr(request, "accesare", None)
+        if accesare is not None and sql:
+            Accesare.objects.filter(pk=accesare.pk).update(sql=sql)
+        return raspuns
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         # a page's own script asking for an update (the order's journey, every few seconds) isn't a visit
@@ -72,3 +102,62 @@ class ConturiBlocateMiddleware:
             messages.error(request, "Your account has been blocked by a moderator, so you were logged out. "
                                     f"To ask why, write to {settings.COMPANY_INFO['email']}.")
         return self.get_response(request)
+
+
+class DateLipsaMiddleware:
+    """Lab 9, task 5: an account the daily task flagged (taskuri.marcheaza_date_lipsa) gets the
+    message on the first page it opens, whichever it is; the flag goes down at the same time, so
+    a refresh or the next page doesn't show it again, until the task flags it once more (NZL days
+    later). After AuthenticationMiddleware (request.user) and MessageMiddleware (messages).
+
+    A page's own scripts asking for an update (X-Requested-With: fetch) aren't pages: they'd use
+    the message up without anyone seeing it."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        utilizator = getattr(request, "user", None)
+        if (utilizator is not None and utilizator.is_authenticated and utilizator.date_lipsa_de_aratat
+                and request.headers.get("X-Requested-With") != "fetch"):
+            from .taskuri import date_importante_lipsa
+
+            lipsa = date_importante_lipsa(utilizator)
+            if lipsa:
+                messages.warning(request, format_html(
+                    "Your account is still missing: {}. Add {} on <a href=\"{}\">Your details</a>, so checkout can fill {} in for you.",
+                    ", ".join(lipsa), "it" if len(lipsa) == 1 else "them", reverse("instruments:date_cont"),
+                    "it" if len(lipsa) == 1 else "them",
+                ), extra_tags="date-lipsa")
+            # update(): only this column, and without the user's own save() running
+            User.objects.filter(pk=utilizator.pk).update(date_lipsa_de_aratat=False)
+            utilizator.date_lipsa_de_aratat = False
+        return self.get_response(request)
+
+
+class LimbaMiddleware:
+    """Lab 11, task 8: the page's language, from the cookie the footer's language buttons set
+    (Django's set_language view, /i18n/setlang/). Without it, English: the site's own language.
+
+    Django's LocaleMiddleware would also take the browser's language (Accept-Language), so a
+    Romanian browser would get the Romanian pages without asking. Only some pages are translated
+    so far (docs/lab11.md), so here the language changes only when the visitor chooses it, and a
+    page is never half in a language they didn't pick.
+
+    activate() sets the language for this request's thread: {% translate %}, gettext(), the dates'
+    month names and the numbers' format all follow it."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self.limbi = {cod for cod, _ in settings.LANGUAGES}
+
+    def __call__(self, request):
+        limba = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME, "")
+        if limba not in self.limbi:
+            limba = settings.LANGUAGE_CODE
+        translation.activate(limba)
+        request.LANGUAGE_CODE = limba
+        raspuns = self.get_response(request)
+        raspuns.headers.setdefault("Content-Language", limba)
+        patch_vary_headers(raspuns, ("Cookie",))  # the same address is in two languages, by cookie
+        return raspuns

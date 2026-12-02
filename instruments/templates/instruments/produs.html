@@ -1,8 +1,7 @@
 {% extends "instruments/baza.html" %}
-{% load static icoane %}
+{% load static icoane i18n magazin %}
 {# type instrument: instruments.models.Instrument #}
 {# type asemanatoare: list[instruments.models.Instrument] #}
-{# type in_cos: int #}
 
 {% block titlu %}{{ instrument.name }} | Resonance{% endblock %}
 {% block descriere %}{{ instrument.description }}{% endblock %}
@@ -63,21 +62,15 @@
       <span class="icon-categorie" aria-hidden="true">{% icoana instrument.category.icon %}</span>{{ instrument.category.name }}
     </a>
     <h1>{{ instrument.name }}</h1>
-    <p class="pret pret-mare">{{ instrument.price|floatformat:"-2g" }} lei</p>
-    {% include "instruments/stoc.html" %}
-    {% if not instrument.out_of_stock %}
-      {# a POST with its CSRF token, like every change on the site; "next" brings the visitor back here #}
-      <form class="adauga-in-cos" method="post" action="{% url 'instruments:cos_adauga' instrument.id %}">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <label for="cantitate">Quantity</label>
-        <input type="number" id="cantitate" name="cantitate" value="1" min="1" max="{{ instrument.stock }}" inputmode="numeric">
-        <button type="submit"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i> Add to cart</button>
-      </form>
-      {% if in_cos %}
-        <p class="deja-in-cos">{{ in_cos }} in your cart. <a href="{% url 'instruments:cos_virtual' %}">See your cart</a></p>
-      {% endif %}
+    {# lab 11, task 6: the block tag adds the price in euro, shown when the pointer is over the price #}
+    <p class="pret pret-mare">{% pret_euro %}{% translate "Price" %}: {{ instrument.price|pret_local }} RON{% endpret_euro %}</p>
+    {% if nota_cumparatori %}
+      {# lab 11, task 2: what the buyers rated it, from the monthly emails' stars #}
+      <p class="nota-cumparatori"><i class="fa-solid fa-star" aria-hidden="true"></i> <strong>{{ nota_cumparatori.medie|floatformat:1 }}</strong> / 5 from {{ nota_cumparatori.numar }} buyer{{ nota_cumparatori.numar|pluralize }}</p>
     {% endif %}
+    {% include "instruments/stoc.html" %}
+    {# lab 10: the cart's controls (cos.js), from the browser's cart; none when it's unavailable #}
+    {% include "instruments/cos_widget.html" %}
     <p>{{ instrument.description }}</p>
 
     {% if taguri %}
@@ -89,7 +82,7 @@
     <h2>Specifications</h2>
     <dl class="specificatii">
       <dt>Brand</dt>
-      <dd>{% if instrument.brand.website %}<a href="{{ instrument.brand.website }}" rel="noopener">{{ instrument.brand.name }}</a>{% else %}{{ instrument.brand.name }}{% endif %}, {{ instrument.brand.country }}{% if instrument.brand.founded_year %}, since {{ instrument.brand.founded_year }}{% endif %}</dd>
+      <dd><a href="{{ instrument.brand.get_absolute_url }}">{{ instrument.brand.name }}</a>, {{ instrument.brand.country }}{% if instrument.brand.founded_year %}, since {{ instrument.brand.founded_year }}{% endif %}</dd>
       <dt>Condition</dt><dd>{{ instrument.get_condition_display }}</dd>
       <dt>In stock</dt><dd>{{ instrument.stock }}</dd>
       {% if instrument.materials %}<dt>Materials</dt><dd>{{ instrument.materials|join:", " }}</dd>{% endif %}
@@ -125,6 +118,10 @@
     {% endwith %}
   </div>
 </article>
+
+{# lab 11: the instrument of the day (task 5; not on its own page), and what you looked at today (task 7) #}
+{% produsul_zilei %}
+{% vazute_azi fara=instrument %}
 
 {% if asemanatoare %}
 <section class="sectiune">

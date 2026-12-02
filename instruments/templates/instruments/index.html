@@ -1,7 +1,14 @@
 {% extends "instruments/baza.html" %}
-{% load static %}
+{% load static i18n icoane magazin tz %}
+{# type categorii: list[instruments.models.Category] #}
+{# type acum: datetime.datetime #}
+{# Lab 11, task 8: the home page is in English and in Romanian (the footer's Language buttons). #}
+{# The fixed texts are {% translate %}d (locale/ro/LC_MESSAGES/django.po); the categories come   #}
+{# from the database, each with its name and description in both languages (Category.nume_local); #}
+{# the local time is the one of the language's country, with its time zone (views.index).       #}
 
-{% block titlu %}Resonance | Musical instruments, set up before they ship{% endblock %}
+{% block titlu %}{% translate "Resonance | Musical instruments, set up before they ship" %}{% endblock %}
+{% block descriere %}{% translate "Guitars, basses, keyboards, drums and studio gear, checked and set up in our Bucharest workshop before they ship." %}{% endblock %}
 
 {% block continut %}
 {% if user.is_authenticated %}
@@ -14,80 +21,81 @@
       <span class="banner-oferta-text">Ofertă reducere 50%</span>
       <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
     </button>
-    <button type="button" class="banner-oferta-inchide" aria-label="Hide the offer" data-inchide-oferta>
+    <button type="button" class="banner-oferta-inchide" aria-label="{% translate 'Hide the offer' %}" data-inchide-oferta>
       <i class="fa-solid fa-xmark" aria-hidden="true"></i>
     </button>
   </form>
 {% endif %}
 <section class="erou">
   <div class="erou-text">
-    <h1>Instruments that arrive ready to play</h1>
+    <h1>{% translate "Instruments that arrive ready to play" %}</h1>
     <p class="introducere">{{ descriere }}</p>
-    <p><a class="buton" href="{% url 'instruments:produse' %}">Browse the instruments</a></p>
+    <p><a class="buton" href="{% url 'instruments:produse' %}"><i class="fa-solid fa-guitar" aria-hidden="true"></i> {% translate "Browse the instruments" %}</a></p>
+    {# the local time, in the time zone of the page's language: London for English, Bucharest for Romanian #}
+    {# {% timezone %}: inside it, the template shows times in that zone (outside, in the shop's own) #}
+    {% timezone fus %}
+    <p class="ora-locala">
+      <i class="fa-solid fa-clock" aria-hidden="true"></i>
+      {% blocktranslate with oras=oras %}Local time in {{ oras }}:{% endblocktranslate %}
+      {# Romanian writes the days and months in lower case (Django's catalogue capitalises them) #}
+      <time datetime="{{ acum|date:'c' }}"><strong>{{ acum|date:"H:i" }}</strong>, {% if LANGUAGE_CODE == "ro" %}{{ acum|date:"l, j F Y"|lower }}{% else %}{{ acum|date:"l, j F Y" }}{% endif %}</time>
+      <span class="ora-locala-fus">({% blocktranslate with fus=fus abreviere=acum|date:"T" %}time zone {{ fus }}, {{ abreviere }}{% endblocktranslate %})</span>
+    </p>
+    {% endtimezone %}
   </div>
   <figure class="erou-figura">
     <img src="{% static 'imagini/chladni-5-8.svg' %}" width="600" height="600"
-         alt="Pale sand on a dark square plate, gathered into loops and curving lines">
-    <figcaption>Sand on a vibrating plate gathers where the plate stays still. Every resonance draws its own figure.</figcaption>
+         alt="{% translate 'Pale sand on a dark square plate, gathered into loops and curving lines' %}">
+    <figcaption>{% translate "Sand on a vibrating plate gathers where the plate stays still. Every resonance draws its own figure." %}</figcaption>
   </figure>
 </section>
 
+{# lab 11, task 5: the instrument of the day #}
+{% produsul_zilei %}
+
 <section id="ce-vindem" class="sectiune">
-  <h2>What we sell</h2>
+  <h2>{% translate "What we sell" %}</h2>
+  {# from the Category table: a new category shows here by itself, in both languages #}
   <ul class="categorii">
-    <li>
-      <h3>Electric guitars</h3>
-      <p>Solid and hollow bodies, from a first guitar to a stage instrument.</p>
-    </li>
-    <li>
-      <h3>Acoustic guitars</h3>
-      <p>Steel-string and classical, with solid and laminated tops.</p>
-    </li>
-    <li>
-      <h3>Basses</h3>
-      <p>Four, five and six strings, fretted and fretless.</p>
-    </li>
-    <li>
-      <h3>Keyboards and synthesizers</h3>
-      <p>Stage pianos, workstations, controllers and analog synths.</p>
-    </li>
-    <li>
-      <h3>Drums and percussion</h3>
-      <p>Acoustic and electronic kits, cymbals and hand percussion.</p>
-    </li>
-    <li>
-      <h3>Studio and live gear</h3>
-      <p>Amplifiers, audio interfaces, microphones, stands and cables.</p>
-    </li>
+    {% for c in categorii %}
+      <li style="--culoare-categorie: {{ c.color }}">
+        <h3><a href="{{ c.get_absolute_url }}"><span class="icon-categorie" aria-hidden="true">{% icoana c.icon %}</span>{{ c.nume_local }}</a></h3>
+        <p>{{ c.descriere_locala }}</p>
+        <p class="categorii-numar">
+          {% blocktranslate count numar=c.numar %}{{ numar }} instrument in the shop{% plural %}{{ numar }} instruments in the shop{% endblocktranslate %}
+        </p>
+      </li>
+    {% endfor %}
   </ul>
 </section>
 
 <section id="incearca" class="sectiune sectiune-doua-coloane">
-  <h2>Look and listen before you buy</h2>
+  <h2>{% translate "Look and listen before you buy" %}</h2>
   <div>
-    <p>Each product page has a 3D model of the instrument. Turn it around, zoom in on the headstock or the controls, and check the finish from every side.</p>
-    <p>Next to it are recordings of that model, played clean and through an amplifier, so you can hear it before it arrives.</p>
+    <p>{% translate "Each product page has a <strong>3D model</strong> of the instrument. Turn it around, zoom in on the headstock or the controls, and check the finish from every side." %}</p>
+    <p>{% translate "Next to it are <strong>recordings</strong> of that model, played clean and through an amplifier, so you can hear it before it arrives." %}</p>
   </div>
 </section>
 
 <section id="comanda" class="sectiune">
-  <h2>How an order works</h2>
+  <h2>{% translate "How an order works" %}</h2>
   <ol class="pasi">
     <li>
-      <h3>You order</h3>
-      <p>Pay by card or cash when it arrives, or by bank transfer. The confirmation reaches your inbox right away.</p>
+      <h3>{% translate "You order" %}</h3>
+      <p>{% translate "Pay by card or cash when it arrives, or by bank transfer. The confirmation reaches your inbox right away." %}</p>
     </li>
     <li>
-      <h3>We set it up</h3>
-      <p>The instrument goes through the workshop: strings, neck, action, intonation and electronics.</p>
+      <h3>{% translate "We set it up" %}</h3>
+      <p>{% translate "The instrument goes through the workshop: strings, neck, action, intonation and electronics." %}</p>
     </li>
     <li>
-      <h3>It ships in a case</h3>
-      <p>Packed in its case or a padded box, with a note listing what we adjusted.</p>
+      <h3>{% translate "It ships in a case" %}</h3>
+      <p>{% translate "Packed in its case or a padded box, with a note listing what we adjusted." %}</p>
     </li>
     <li>
-      <h3>You have 14 days</h3>
-      <p>Play it at home. If it isn't right, send it back within 14 days of delivery.</p>
+      {# the return window is settings.RETURN_DAYS, the same the orders' pages use #}
+      <h3>{% blocktranslate count zile=zile_retur %}You have {{ zile }} day{% plural %}You have {{ zile }} days{% endblocktranslate %}</h3>
+      <p>{% blocktranslate count zile=zile_retur %}Play it at home. If it isn't right, send it back within {{ zile }} day of delivery, for all your money.{% plural %}Play it at home. If it isn't right, send it back within {{ zile }} days of delivery, for all your money.{% endblocktranslate %}</p>
     </li>
   </ol>
 </section>

@@ -1,10 +1,22 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap
+from django.http import HttpResponse
 from django.urls import include, path
+
+from instruments.sitemaps import SITEMAPS
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # lab 9: the sitemap, and robots.txt, which tells search engines where it is
+    path("sitemap.xml", sitemap, {"sitemaps": SITEMAPS}, name="django.contrib.sitemaps.views.sitemap"),
+    path("robots.txt", lambda request: HttpResponse(
+        f"User-agent: *\nDisallow: /admin/\nSitemap: {request.build_absolute_uri('/sitemap.xml')}\n",
+        content_type="text/plain",
+    )),
+    # lab 11, task 8: /i18n/setlang/, where the footer's language buttons send the chosen language
+    path("i18n/", include("django.conf.urls.i18n")),
     # The shop lives at the site's root, so its pages are /, /info, ...
     path("", include("instruments.urls")),
 ]

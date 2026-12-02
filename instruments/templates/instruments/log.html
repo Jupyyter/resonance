@@ -1,4 +1,5 @@
 {% extends "instruments/baza.html" %}
+{% load magazin %}
 {# type selectie: list[instruments.accesari.Accesare] #}
 
 {% block limba %}ro{% endblock %}
@@ -7,7 +8,7 @@
 {% block continut %}
 {% url 'instruments:log' as adresa_log %}{# saves the address in a variable, for the examples below #}
 <h1>Jurnalul accesărilor</h1>
-<p class="introducere">Toate accesările paginilor magazinului de la pornirea serverului, în ordinea în care au avut loc.</p>
+<p class="introducere">Accesările paginilor magazinului, din baza de date, în ordinea în care au avut loc. Cele mai vechi de 30 de zile sunt mutate lunar într-o arhivă zip.</p>
 
 <details class="ajutor">
   <summary>Parametrii paginii</summary>
@@ -20,6 +21,8 @@
     <dd>un tabel cu toate coloanele, sau doar cu cele date: id, ip_client, url, pagina, data, parametri</dd>
     <dt><a href="{{ adresa_log }}?accesari=nr">accesari=nr</a>, <a href="{{ adresa_log }}?accesari=detalii">accesari=detalii</a></dt>
     <dd>numărul total de accesări, sau data și ora fiecăreia</dd>
+    <dt><a href="{{ adresa_log }}?ultimele=3&amp;sql=true">sql=true</a></dt>
+    <dd>pentru fiecare accesare, comenzile SQL de care a avut nevoie pagina, cu durata fiecăreia și numărul lor; sub listă, totalul lor</dd>
   </dl>
   <p>Se pot combina: <a href="{{ adresa_log }}?ultimele=3&amp;tabel=tot&amp;accesari=nr">ultimele=3&amp;tabel=tot&amp;accesari=nr</a>.</p>
 </details>
@@ -48,11 +51,14 @@
     <div class="tabel-derulant">
       <table class="tabel tabel-jurnal">
         <thead>
-          <tr>{% for titlu in tabel.antet %}<th scope="col">{{ titlu }}</th>{% endfor %}</tr>
+          <tr>{% for titlu in tabel.antet %}<th scope="col">{{ titlu }}</th>{% endfor %}{% if cu_sql %}<th scope="col">Comenzi SQL</th>{% endif %}</tr>
         </thead>
         <tbody>
-          {% for rand in tabel.randuri %}
-            <tr>{% for celula in rand %}<td>{{ celula }}</td>{% endfor %}</tr>
+          {% for rand, a in tabel.randuri %}
+            <tr>
+              {% for celula in rand %}<td>{{ celula }}</td>{% endfor %}
+              {% if cu_sql %}<td>{% include "instruments/log_sql.html" %}</td>{% endif %}
+            </tr>
           {% endfor %}
         </tbody>
       </table>
@@ -65,12 +71,19 @@
           <span class="jurnal-pagina">{{ a.pagina }}</span>
           <time datetime="{{ a.data|date:'c' }}">{{ a.data_text }}</time>
           <span class="jurnal-ip">IP {{ a.ip_client|default:"necunoscut" }}</span>
+          {% if cu_sql %}{% include "instruments/log_sql.html" %}{% endif %}
         </li>
       {% endfor %}
     </ol>
   {% endif %}
   {% if not selectie %}<p>Nicio accesare de afișat.</p>{% endif %}
   {% if mesaj_final %}<p class="mesaj mesaj-eroare">{{ mesaj_final }}</p>{% endif %}
+  {% if cu_sql %}
+    {# lab 11, task 3: the commands of every visit shown, added up (this page's own as they are now) #}
+    <p class="jurnal-sql-total"><i class="fa-solid fa-database" aria-hidden="true"></i>
+      {% if aceasta_afisata %}{% if debug %}{% with n=sql_queries|length %}Total: <strong>{{ total_sql|add:n }}</strong>{% endwith %}{% else %}{% with n=sql_aceasta|length %}Total: <strong>{{ total_sql|add:n }}</strong>{% endwith %}{% endif %}{% else %}Total: <strong>{{ total_sql }}</strong>{% endif %}
+      comenzi SQL, la toate accesările afișate.</p>
+  {% endif %}
 
   {# Right under the list or the table, as the lab asks. #}
   <dl class="extreme">
@@ -84,7 +97,7 @@
 {% if total %}
 <section class="sectiune">
   <h2>Număr de accesări</h2>
-  <p>Paginile magazinului au fost accesate de {{ total }} de la pornirea serverului.</p>
+  <p>Paginile magazinului au fost accesate de {{ total }}, de la ultima arhivare.</p>
 </section>
 {% endif %}
 

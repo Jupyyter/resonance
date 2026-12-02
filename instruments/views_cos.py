@@ -1,17 +1,23 @@
-"""The cart and checkout: /cos_virtual, the buttons that change the cart, and placing an order.
-The cart itself is in cos.py; what happens to an order afterwards, in views_comenzi.py.
+"""The cart and checkout: /cos_virtual, "Buy" (the lab's "Cumpără"), and placing an order. What happens to an order
+afterwards is in views_comenzi.py.
 
-Every change to the cart is a POST, from a form with a CSRF token. A GET only shows pages, so a
-link, a preview or a browser loading pages ahead can never change a cart.
+Lab 10: the cart is in the browser, in localStorage (static/js/cos.js), so adding, removing and
+changing quantities never reach the server. The server is asked only for what it knows better:
+the instruments' current prices and stock (/cos/date), and, at "Buy", the cart itself
+(/cos/cumpara). From there on, the order is made from the session's copy of it (cos.py), like
+before: the checkout, the address, the payment, the order and its invoice.
+
+"Buy" is a POST with its CSRF token, like every change on the site.
 """
+import json
 import logging
 
 import stripe
 from django.conf import settings
 from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+from django.http import JsonResponse
+from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from . import plati
@@ -21,14 +27,6 @@ from .forms import ComandaForm
 from .models import Address, Instrument, Order
 
 jurnal = logging.getLogger(__name__)
-
-
-def _numar(text, implicit):
-    """The quantity typed in a form; a missing or mistyped one counts as `implicit`."""
-    try:
-        return int(text)
-    except (TypeError, ValueError):
-        return implicit
 
 
 def _spune_ce_s_a_schimbat(request, schimbate):
@@ -41,68 +39,73 @@ def _spune_ce_s_a_schimbat(request, schimbate):
             messages.warning(request, f"Only {instrument.stock} of the {instrument.name} left now: your cart was changed to that.")
 
 
-@require_POST
-def adauga(request, id):
-    """"Add to cart" on the product page."""
-    instrument = get_object_or_404(Instrument, pk=id)
-    _dupa_plata(request)  # a payment still open was for the cart as it was: it's closed first
-    cos = Cos(request)
-    cerut = max(1, _numar(request.POST.get("cantitate"), 1))
-    if instrument.out_of_stock:
-        messages.error(request, f"The {instrument.name} is sold out.")
-    else:
-        inainte = cos.cantitate(instrument)
-        acum = cos.adauga(instrument, cerut)
-        if acum - inainte < cerut:
-            messages.warning(
-                request,
-                f"We have {instrument.stock} of the {instrument.name}, and all of them are in your cart now.",
-            )
-        else:
-            cate = f"{cerut} × " if cerut > 1 else ""
-            messages.success(request, f"Added to your cart: {cate}{instrument.name}.")
-    inapoi = request.POST.get("next", "")
-    if url_has_allowed_host_and_scheme(inapoi, allowed_hosts={request.get_host()}):
-        return redirect(inapoi)
-    return redirect(instrument)  # redirect() with a model goes to its get_absolute_url()
+def date_produs(instrument):
+    """What the browser's cart keeps about an instrument (cos.js), as the server knows it now."""
+    return {
+        "nume": instrument.name,
+        "pret": str(instrument.price),
+        "stoc": instrument.stock,
+        "url": instrument.get_absolute_url(),
+        "imagine": instrument.image.url if instrument.image else "",
+        "categorie": instrument.category.name,
+    }
+
+
+def date_produse(request):
+    """/cos/date?id=3&id=7: the instruments' current name, price and stock, as JSON. The cart page
+    asks for them when it opens, so a price or stock that changed since they were added shows."""
+    iduri = [int(i) for i in request.GET.getlist("id") if i.isdecimal()][:200]
+    instrumente = Instrument.objects.filter(pk__in=iduri).select_related("category")
+    return JsonResponse({"produse": {str(i.pk): date_produs(i) for i in instrumente}})
 
 
 @require_POST
-def modifica(request, id):
-    """A new quantity on the cart page; 0 takes it out."""
-    instrument = get_object_or_404(Instrument, pk=id)
-    _dupa_plata(request)
+def cumpara(request):
+    """/cos/cumpara, "Buy" on the cart page: the browser sends its whole cart, as JSON
+    ({"produse": {"<id>": {"cantitate": 2, ...}}}). The server keeps only the ids and the quantities
+    (the prices are its own, never the browser's), lowers what's past the stock, puts it in the
+    session's cart and answers with the checkout's address; the browser then empties its cart."""
+    try:
+        produse = json.loads(request.body or b"{}")["produse"]
+        cerute = {int(id): int(rand["cantitate"] if isinstance(rand, dict) else rand) for id, rand in produse.items()}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return JsonResponse({"ok": False, "mesaj": "The cart couldn't be read. Reload the page and try again."}, status=400)
+    _dupa_plata(request)  # a card payment still open was for the cart as it was: it's settled first
     cos = Cos(request)
-    cerut = max(0, _numar(request.POST.get("cantitate"), cos.cantitate(instrument)))
-    acum = cos.seteaza(instrument, cerut)
-    if acum == 0:
-        messages.info(request, f"The {instrument.name} is out of your cart.")
-    elif acum < cerut:
-        messages.warning(request, f"We have only {instrument.stock} of the {instrument.name}.")
-    return redirect("instruments:cos_virtual")
-
-
-@require_POST
-def scoate(request, id):
-    _dupa_plata(request)
-    cos = Cos(request)
-    cos.scoate(id)
-    instrument = Instrument.objects.filter(pk=id).first()
-    if instrument:
-        messages.info(request, f"The {instrument.name} is out of your cart.")
-    return redirect("instruments:cos_virtual")
+    cos.goleste()
+    instrumente = {i.pk: i for i in Instrument.objects.filter(pk__in=cerute)}
+    for id, cerut in cerute.items():
+        instrument = instrumente.get(id)
+        if instrument is None or cerut < 1:
+            continue
+        if cos.seteaza(instrument, cerut) < cerut:
+            if instrument.out_of_stock:
+                messages.warning(request, f"The {instrument.name} sold out meanwhile, so it isn't in this order.")
+            else:
+                messages.warning(request, f"Only {instrument.stock} of the {instrument.name} left: the order has that many.")
+    if not cos.continut:
+        return JsonResponse({
+            "ok": False,
+            "mesaj": "None of these can be bought right now: they sold out or left the shop.",
+            "produse": {str(i.pk): date_produs(i) for i in instrumente.values()},
+        })
+    return JsonResponse({"ok": True, "redirect": reverse("instruments:cos_comanda")})
 
 
 def cos_virtual(request):
-    """/cos_virtual: the cart page."""
+    """/cos_virtual: the cart page. cos.js draws it from the browser's cart.
+
+    The session's cart holds what was sent to the checkout with "Buy" and not ordered (the
+    customer came back). It goes back to the browser's cart, and leaves the session: the browser's
+    is the cart, the session's only an order being made."""
     rezervate = _dupa_plata(request)
-    randuri, schimbate = Cos(request).randuri(rezervate)
+    cos = Cos(request)
+    randuri, schimbate = cos.randuri(rezervate)
     _spune_ce_s_a_schimbat(request, schimbate)
-    return render(request, "instruments/cos.html", {
-        "randuri": randuri,
-        "total": total(randuri),
-        "numar": sum(r.cantitate for r in randuri),
-    })
+    de_restaurat = {str(r.instrument.pk): {**date_produs(r.instrument), "cantitate": r.cantitate} for r in randuri}
+    if de_restaurat:
+        cos.goleste()
+    return render(request, "instruments/cos.html", {"de_restaurat": de_restaurat})
 
 
 # ---------- a card payment in progress ----------

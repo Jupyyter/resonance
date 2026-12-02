@@ -8,6 +8,8 @@
 {% with u=cont.utilizator p=cont.profil %}
 <h1>Hello, {{ u.first_name|default:u.username }}</h1>
 <p class="introducere">You're logged in as <strong>{{ u.username }}</strong>, until {% if pana_la_inchidere %}you close the browser{% else %}{{ expira|date:"j F, H:i" }}{% endif %}.</p>
+{# lab 9, task 5: the button the lab names, to the form with the account's details, filled in #}
+<p class="actualizeaza-date"><a class="buton" href="{% url 'instruments:date_cont' %}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Actualizează date</a></p>
 
 <div class="profil">
   <section class="fisa">
@@ -16,8 +18,9 @@
       <dt>Name</dt><dd>{% if u.first_name or u.last_name %}{{ u.first_name }} {{ u.last_name }}{% else %}—{% endif %}</dd>
       <dt>Email</dt><dd>{{ u.email }}</dd>
       <dt>Phone</dt><dd>{{ u.phone|default:"—" }}</dd>
+      {# the default saved address: since lab 9 the saved addresses are the account's addresses #}
       <dt>Address</dt>
-      <dd>{% if u.street %}{{ u.street }}<br>{{ u.city }}, {{ u.county }}<br>{{ u.country }}{% else %}—{% endif %}</dd>
+      <dd>{% if cont.adresa %}{{ cont.adresa|linebreaksbr }}{% else %}—{% endif %}</dd>
       <dt>Member since</dt><dd>{{ u.date_joined }}</dd>
     </dl>
   </section>

@@ -1,0 +1,48 @@
+{% extends "instruments/baza.html" %}
+{% load static icoane %}
+{# type instrument: instruments.models.Instrument #}
+{# type existenta: instruments.models.Nota #}
+{# Lab 11, task 2: where the rating email's stars lead (views_note.nota). The star clicked in the #}
+{# email is chosen (?nota=); the stars are radio buttons, drawn as stars with their number inside. #}
+
+{% block titlu %}Rate the {{ instrument.name }} | Resonance{% endblock %}
+
+{% block continut %}
+<article class="pagina-nota" style="--culoare-categorie: {{ instrument.category.color }}">
+  <a class="nota-imagine" href="{{ instrument.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+    <img src="{% if instrument.image %}{{ instrument.image.url }}{% else %}{% static 'imagini/imagine-indisponibila.svg' %}{% endif %}" alt="" width="400" height="300">
+  </a>
+  <div class="nota-corp">
+    <a class="categorie-link" href="{{ instrument.category.get_absolute_url }}">
+      <span class="icon-categorie" aria-hidden="true">{% icoana instrument.category.icon %}</span>{{ instrument.category.name }}
+    </a>
+    {% if existenta %}
+      <h1>You rated the {{ instrument.name }}</h1>
+      <p class="stele-date" role="img" aria-label="{{ existenta.valoare }} out of 5 stars">
+        {% for n in stele %}<span class="stea{% if n <= existenta.valoare %} plina{% endif %}" aria-hidden="true">{{ n }}</span>{% endfor %}
+      </p>
+      <p><strong>{{ existenta.valoare }} out of 5</strong>, on {{ existenta.data|date:"j F Y" }}. One rating per instrument, so this one stays, and the emails about it have stopped.</p>
+      <p><a class="buton" href="{{ instrument.get_absolute_url }}"><i class="fa-solid fa-guitar" aria-hidden="true"></i> Back to the {{ instrument.name }}</a></p>
+    {% else %}
+      <h1>Rate the {{ instrument.name }}</h1>
+      <p class="introducere">Hello {{ utilizator.first_name|default:utilizator.username }}! How many stars would you give it, now that you've played it for a while?</p>
+      {% if eroare %}<p class="mesaj mesaj-eroare" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ eroare }}</p>{% endif %}
+      <form method="post" class="formular-nota">
+        {% csrf_token %}
+        <fieldset class="stele-nota">
+          <legend>Your rating</legend>
+          <div class="stele-nota-randuri">
+            {% for n in stele %}
+              <input type="radio" id="nota-{{ n }}" name="nota" value="{{ n }}"{% if n == aleasa %} checked{% endif %} required>
+              <label for="nota-{{ n }}" class="stea"><span>{{ n }}</span><span class="vizual-ascuns"> out of 5</span></label>
+            {% endfor %}
+          </div>
+          <p class="stele-capete"><span>1: not good</span><span>5: excellent</span></p>
+        </fieldset>
+        <button type="submit" class="buton-principal"><i class="fa-solid fa-star" aria-hidden="true"></i> Send my rating</button>
+      </form>
+      <p class="nota-detaliu">One rating per instrument. Once it's sent, the monthly emails about it stop.</p>
+    {% endif %}
+  </div>
+</article>
+{% endblock %}

@@ -13,6 +13,7 @@ from django.utils.html import format_html
 
 from .grupuri import e_moderator
 from .models import (
+    Accesare,
     Address,
     Brand,
     Category,
@@ -492,6 +493,24 @@ class IncercareLogareAdmin(admin.ModelAdmin):
     list_display = ["username", "ip", "data"]
     search_fields = ["username", "ip"]
     search_help_text = "Searches usernames and IP addresses."
+    date_hierarchy = "data"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Accesare)
+class AccesareAdmin(admin.ModelAdmin):
+    """The visits (lab 9: in the database now). Read-only: they happened. The old ones leave this
+    table once a month, into a zip (programare.py)."""
+
+    list_display = ["id", "data", "url", "ip_client", "utilizator"]
+    list_select_related = ["utilizator"]
+    search_fields = ["url", "ip_client", "utilizator__username"]
+    search_help_text = "Searches the addresses, IP addresses and usernames."
     date_hierarchy = "data"
 
     def has_add_permission(self, request):

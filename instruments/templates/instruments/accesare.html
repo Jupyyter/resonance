@@ -29,8 +29,14 @@
       {% endif %}
     {% endwith %}
   </section>
+
+  {# lab 11, task 3: the visit's SQL commands, with how long each one took #}
+  <section class="sectiune">
+    <h2>Comenzi SQL</h2>
+    {% with comenzi=a.sql %}{% include "instruments/log_sql_lista.html" %}{% endwith %}
+  </section>
 {% else %}
-  <p class="mesaj mesaj-atentie">Nu există nicio accesare cu id-ul {{ id_cerut }}. Accesările se pierd când serverul repornește.</p>
+  <p class="mesaj mesaj-atentie">Nu există nicio accesare cu id-ul {{ id_cerut }}. A fost arhivată (cele mai vechi de 30 de zile se mută lunar într-o arhivă zip), sau nu a existat.</p>
 {% endif %}
 
 <p><a href="{% url 'instruments:log' %}">Înapoi la jurnal</a></p>

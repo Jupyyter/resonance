@@ -1,5 +1,5 @@
 {% extends "instruments/baza.html" %}
-{% load static icoane versiune %}
+{% load static icoane versiune magazin %}
 {# type categorie: instruments.models.Category #}
 {# type form: instruments.forms.FiltruInstrumenteForm #}
 {# type pagina: django.core.paginator.Page[instruments.models.Instrument] #}
@@ -25,6 +25,8 @@
   <h1>All instruments</h1>
   <p class="introducere">Every instrument in the shop. Each one goes through the workshop before it ships.</p>
 {% endif %}
+{# lab 11, task 5: the instrument of the day #}
+{% produsul_zilei %}
 {% if perms.instruments.add_instrument %}<p class="actiune-staff"><a href="{% url 'instruments:adauga_instrument' %}">Add an instrument</a></p>{% endif %}
 
 {# ---------- Everything below is replaced when the filters change (filtre.js asks for only this part) ---------- #}
@@ -218,35 +220,7 @@
 
       <ul class="grila-produse coloane-{{ coloane }}">
         {% for i in pagina %}
-          <li class="card{% if i.limited_stock or i.out_of_stock %} card-stoc-limitat{% endif %}" style="--culoare-categorie: {{ i.category.color }}">
-            <a class="card-imagine" href="{{ i.get_absolute_url }}" tabindex="-1" aria-hidden="true">
-              <img src="{% if i.image %}{{ i.image.url }}{% else %}{% static 'imagini/imagine-indisponibila.svg' %}{% endif %}"
-                   alt="" width="400" height="300" loading="lazy">
-              {% if i.model_3d %}<span class="insigna-3d">3D</span>{% endif %}
-            </a>
-            <div class="card-corp">
-              <a class="categorie-link" href="{{ i.category.get_absolute_url }}">
-                <span class="icon-categorie" aria-hidden="true">{% icoana i.category.icon %}</span>{{ i.category.name }}
-              </a>
-              <h2 class="card-nume"><a href="{{ i.get_absolute_url }}">{{ i.name }}{% if i.model_3d %}<span class="vizual-ascuns">, with a 3D model</span>{% endif %}</a></h2>
-              <dl class="card-specificatii">
-                <dt>Brand</dt><dd>{{ i.brand.name }}</dd>
-                <dt>Condition</dt><dd>{{ i.get_condition_display }}</dd>
-                {% if i.weight_kg %}<dt>Weight</dt><dd>{{ i.weight_kg }} kg</dd>{% endif %}
-              </dl>
-              <div class="card-pret-stoc">
-                <p class="pret">{{ i.price|floatformat:"-2g" }} lei</p>
-                {% include "instruments/stoc.html" with instrument=i %}
-              </div>
-              {% if i.linkuri_taguri %}
-                <ul class="taguri" aria-label="Tags">
-                  {% for tag, adresa, activ in i.linkuri_taguri %}
-                    <li><a href="{{ adresa }}" data-filtru{% if activ %} class="activ" aria-current="true"{% endif %}>{{ tag }}</a></li>
-                  {% endfor %}
-                </ul>
-              {% endif %}
-            </div>
-          </li>
+          {% include "instruments/card_instrument.html" %}
         {% endfor %}
       </ul>
 
@@ -260,6 +234,9 @@
   </div>
 </div>
 {% endpartialdef %}
+
+{# lab 11, task 7: the instruments this account looked at today (outside the part the filters replace) #}
+{% vazute_azi %}
 {% endblock %}
 
 {% block scripturi %}

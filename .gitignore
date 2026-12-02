@@ -11,3 +11,7 @@ backups/
 
 # The log files (lab 7): what the site wrote while running, on this computer only
 logs/
+
+# Lab 9: the visits' archives (they hold IP addresses); lab 10: the invoices (names, addresses)
+arhive-accesari/
+temporar-facturi/

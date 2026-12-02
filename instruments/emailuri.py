@@ -65,8 +65,9 @@ def cand(moment):
     return f"{date_format(local, 'l j F')}, {local:%H:%M}"
 
 
-def trimite(catre, subiect, sablon, context):
+def trimite(catre, subiect, sablon, context, atasamente=()):
     """Sends one email, in its HTML and text versions. Returns True if the mail server took it.
+    atasamente: files to attach, as (name, bytes, MIME type): the invoice's PDF (lab 10).
 
     A mail server that refuses it or doesn't answer is written to the log, not raised: an order
     mustn't fail, or a payment be lost, because its email couldn't go out."""
@@ -75,6 +76,8 @@ def trimite(catre, subiect, sablon, context):
     html = render_to_string(f"instruments/emailuri/{sablon}.html", context)
     mesaj = EmailCuLogo(subiect, text, None, [catre])
     mesaj.attach_alternative(html, "text/html")
+    for nume, continut, tip in atasamente:
+        mesaj.attach(nume, continut, tip)
     try:
         mesaj.send()
     except Exception:  # smtplib.SMTPException, or OSError when there's no network: logged, not raised

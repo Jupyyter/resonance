@@ -1,0 +1,11 @@
+{% load magazin %}
+{# type a: instruments.models.Accesare #}
+{# Lab 11, task 3: one visit's SQL commands, on /log?sql=true. This page's own visit (a.aceasta) #}
+{# takes them from sql_queries, which the debug context processor gives the template (DEBUG on, #}
+{# an address in INTERNAL_IPS); without it, from the list AccesariMiddleware is collecting.     #}
+{% if a.aceasta %}
+  {% if debug %}{% with comenzi=sql_queries %}{% include "instruments/log_sql_lista.html" with aceasta=True %}{% endwith %}
+  {% else %}{% with comenzi=sql_aceasta %}{% include "instruments/log_sql_lista.html" with aceasta=True %}{% endwith %}{% endif %}
+{% else %}
+  {% with comenzi=a.comenzi_sql %}{% include "instruments/log_sql_lista.html" %}{% endwith %}
+{% endif %}

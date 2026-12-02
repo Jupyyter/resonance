@@ -8,6 +8,7 @@ import logging
 import uuid
 
 import stripe
+from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
@@ -17,10 +18,12 @@ from django.core.exceptions import NON_FIELD_ERRORS
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import dateformat, timezone
+from django.utils.html import format_html, format_html_join
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 
 from . import emailuri, plati, securitate
+from .cache_site import pagina_profil
 from .comenzi import leaga_de_cont
 from .forms import (
     AdresaForm,
@@ -77,6 +80,8 @@ def date_sesiune(utilizator):
             "level": profil.get_level_display(),
             "favorite_category": profil.favorite_category.name if profil.favorite_category else "",
         },
+        # the default saved address (the first one is the default), as the page shows it
+        "adresa": next((a.text() for a in utilizator.addresses.all()[:1]), ""),
         "salvat_la": timezone.localtime().strftime("%H:%M"),
     }
 
@@ -291,6 +296,7 @@ def iesire(request):
     return redirect("instruments:index")
 
 
+@pagina_profil  # lab 11, task 1: the whole page in the cache, for 5 days or until the account changes
 @login_required
 def profil(request):
     date_ = request.session.get(CHEIE_SESIUNE)
@@ -446,10 +452,30 @@ def pagina_detalii(request, form=None):
     })
 
 
+def campuri_goale(utilizator):
+    """Lab 9, task 5: the optional details this account left empty, by their labels on the form:
+    the fields of "Your details" that aren't required (the checkboxes aside: unticked is an
+    answer), and the delivery address (the saved ones are this page's addresses)."""
+    form = DateContForm(instance=utilizator)
+    goale = [
+        str(camp.label) for nume, camp in form.fields.items()
+        if not camp.required and not isinstance(camp, forms.BooleanField) and form.initial.get(nume) in (None, "", [])
+    ]
+    if not utilizator.addresses.exists():
+        goale.append("Delivery address")
+    return goale
+
+
 @login_required
 def date_cont(request):
+    """/profil/date, "Actualizează date" on the profile page (lab 9, task 5): the account's form,
+    filled in with what's saved, and its saved addresses and cards."""
     if request.method == "POST":
         form = DateContForm(request.POST, instance=request.user)
+        if not form.has_changed():
+            # lab 9, task 5: sent as it was; nothing to save
+            messages.info(request, "Nothing changed: your details are the same as before, so there was nothing to save.")
+            return redirect(spre_detalii(request))
         if form.is_valid():
             utilizator = form.save()  # and the profile: added, updated, or removed if emptied
             _salveaza_in_sesiune(request, utilizator)  # the page shows the session's copy
@@ -463,6 +489,13 @@ def date_cont(request):
         if request.GET["card"] == "salvat":
             messages.success(request, "Your card is saved. It's offered first at checkout.", extra_tags="carduri")
         return redirect(inapoi_la(request, "carduri"))
+    goale = campuri_goale(request.user)
+    if goale:
+        # lab 9, task 5: one message, in red (an error's look), with every empty field in one list
+        messages.error(request, format_html(
+            "You left some details empty. Fill them in below, so we can help you better:<ul>{}</ul>",
+            format_html_join("", "<li>{}</li>", ((g,) for g in goale)),
+        ), extra_tags="date-lipsa")
     return pagina_detalii(request)
 
 

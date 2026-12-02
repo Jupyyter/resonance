@@ -20,8 +20,9 @@ A guest who signs up later, with the same email, can bring their orders along: t
 
 | Address | What it is | View |
 |---|---|---|
-| `/cos_virtual` | the cart | `views_cos.cos_virtual` |
-| `/cos/adauga/<id>`, `/cos/modifica/<id>`, `/cos/scoate/<id>` | add, change the quantity (0 takes it out), remove (POST) | `views_cos` |
+| `/cos_virtual` | the cart, drawn in the browser from `localStorage` (`static/js/cos.js`) | `views_cos.cos_virtual` |
+| `/cos/date?id=7&id=12` | the instruments' current name, price and stock, as JSON, for the cart page | `views_cos.date_produse` |
+| `/cos/cumpara` | "Buy": the browser's cart, sent as JSON (POST), becomes the order being made | `views_cos.cumpara` |
 | `/cos/comanda` | checkout: email, delivery, payment, then "Review the order": a window with all of it, and only its button places the order (cash) or pays it (card) | `views_cos.plaseaza` |
 | `/comanda/<code>` | an order's page, by its secret link | `views_comenzi.comanda_link` |
 | `/profil/comenzi`, `/profil/comenzi/<id>` | an account's orders, and one of them (only its owner's) | `views_comenzi` |
@@ -45,23 +46,29 @@ They have no pages of their own: `/profil/date` shows them. The addresses are a 
 
 "Save my details" sends only the account's fields. The address typed at sign-up becomes the account's first saved address ("Home"); "Your details" no longer has a separate copy of it to change.
 
-Every change is a POST, from a form with a CSRF token. A GET only shows pages, so a link, a preview or a browser loading pages ahead of time never changes a cart or an order.
+Every change on the server is a POST, with a CSRF token. A GET only shows pages, so a link, a preview or a browser loading pages ahead of time never changes an order. The cart itself changes only in the browser.
 
 ### The secret link
 
 Every order has a `cod`, a random UUID (`Order.cod`, like `3f2b...-...`): 122 random bits, so nobody can guess another customer's link. It's the only way to a guest's order, and it's in every email. The order's number (12) is shown to the customer, but never opens anything by itself. "Track an order" gives the same answer whether the number and email match or not ("If that order was placed with ..., its link is on its way there now"), so it can't be used to find out who bought what.
 
-## The cart: kept in the session
+## The cart: kept in the browser
 
-The cart lives in the visitor's session, so it works before they have an account. Django keeps each visitor's session on the server, in the database, and gives the browser only a cookie with the session's id. The cart is one entry in it:
+Since lab 10 (docs/lab10.md), the cart lives in the browser's `localStorage`, under the key `resonance-cos`: a JSON object keyed by the instrument's id, with the quantity and what the cart page shows (name, price, stock, link, picture). `static/js/cos.js` reads and writes it on every page. It works before there's an account, and survives closing the tab and logging in or out. Adding, changing a quantity and removing never reach the server: the controls under each card and on the product page, and the cart page, all change `localStorage`, then everything is redrawn, in the site's other tabs too (the `storage` event). A quantity never goes past the stock: a warning says so instead.
+
+The browser's copy can go stale: a price changes, an instrument sells out. So the cart page asks the server for the current ones when it opens (`/cos/date`), and updates the lines, with a note for each change. The server never trusts the browser's prices: at "Buy", it takes only the ids and the quantities.
+
+### "Buy": from the browser to the session
+
+"Buy" (the lab's "Cumpără"), on the cart page, sends the cart to `/cos/cumpara`. The server checks each quantity against the stock and puts the cart in the visitor's session, as only ids and quantities:
 
 ```
 request.session["cos"] = {"1": 2, "8": 1}     # 2 of instrument 1, 1 of instrument 8
 ```
 
-Only ids and quantities. Names, prices and stock are read from the database each time the cart is shown, so a price change shows up at once. The keys are text because the session is saved as JSON. The `Cos` class in `cos.py` wraps it, and a context processor (`context_processors.cos`) puts the number next to "Cart" in the menu, from the session alone, with no database query.
+The browser then empties `localStorage` and opens checkout. From here on, checkout and the order read the session's copy, through the `Cos` class in `cos.py`, as before: names, prices and stock come from the database each time. The keys are text because the session is saved as JSON. Logging in keeps it: `login()` gives the session a new id but keeps what's in it.
 
-Logging in keeps the cart: `login()` gives the session a new id but keeps what's in it.
+If the customer comes back to the cart page instead of ordering, the session's copy goes back into `localStorage` and leaves the session: the browser's is the cart, the session's only an order being made.
 
 ## Checkout: `ComandaForm`
 
@@ -88,7 +95,7 @@ Two people ordering the last guitar at the same moment: `select_for_update()` lo
 The order keeps its own copy of the name, phone and address. If the customer edits or deletes a saved address later, the order still says where it went.
 
 Then:
-- **cash**: the order is confirmed at once, the cart is emptied, the confirmation email goes, its journey starts, and the browser goes to the order's own page (`/profil/comenzi/12` for an account, its secret link for a guest);
+- **cash**: the order is confirmed at once, the cart is emptied, the confirmation email goes, and the invoice with it (a PDF, docs/lab10.md), its journey starts, and the browser goes to the order's own page (`/profil/comenzi/12` for an account, its secret link for a guest);
 - **a new card**: the order is **placed only once it's paid**. Until then it's only a hold on its instruments (status `placed`), so nobody buys them while the customer is on Stripe's page; it isn't in "Your orders", and no email goes out about it. The cart keeps its instruments. Paid: the cart is emptied and the order's page opens. Not paid (Stripe's back link, the browser's Back, or any of the cart's pages): Stripe's page is closed first, so it can't be paid later, the hold is let go (its instruments back on sale, the order deleted) and checkout opens with the same choices, ready to change (`views_cos.termina_plata`);
 - **a saved card**: it's charged on the spot; the same rules.
 
@@ -109,8 +116,8 @@ The customer does all of it from the order's page, and nobody in the shop has to
 
 ## The emails
 
-Every step that matters sends an email: confirmed, on its way, arriving today, delivered or ready to collect, cancelled, return started, refunded. Setting up real sending through Gmail is in `docs/email.md`; until then they're printed in the terminal that runs the server.
+Every step that matters sends an email: confirmed, on its way, arriving today, delivered or ready to collect, cancelled, return started, refunded. At "confirmed", a second email brings the invoice, a PDF made on the server (`facturi.py`, docs/lab10.md). Setting up real sending through Gmail is in `docs/email.md`; until then they're printed in the terminal that runs the server.
 
 ## Tests
 
-`instruments/tests_cos.py`: the cart and its stock limits, the cart surviving a login, a guest's order (email required, the secret link, the emails), shop pickup, missing fields, an account's saved address, a new address saved, someone else's address refused, the price kept as it was, the last instrument bought by someone else, the last look before placing, the address from the account's details, the account's locked name and phone, the account's order list (without holds), "Track an order", and guest orders moving into a new account.
+`instruments/tests_cos.py`: "Buy" and its stock limits, the cart page's data, the unavailable instruments last, the cart's controls on the product pages, the cart surviving a login, a guest's order (email required, the secret link, the emails), shop pickup, missing fields, an account's saved address, a new address saved, someone else's address refused, the price kept as it was, the last instrument bought by someone else, the last look before placing, the address from the account's details, the account's locked name and phone, the account's order list (without holds), "Track an order", and guest orders moving into a new account.

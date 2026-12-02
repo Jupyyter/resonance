@@ -1,0 +1,13 @@
+{
+  "_despre": "Lab 11, task 4: the hours the customer service department answers the phone, read by relatii_clienti.py. One entry per day: \"de_la\" and \"pana_la\" (HH:MM, the shop's time), or null for a day it's closed. Change them here: the footer follows at the next page.",
+  "telefon": "+40 21 000 1235",
+  "program": {
+    "luni": {"de_la": "08:00", "pana_la": "18:00"},
+    "marti": {"de_la": "12:00", "pana_la": "20:00"},
+    "miercuri": {"de_la": "08:00", "pana_la": "18:00"},
+    "joi": {"de_la": "12:00", "pana_la": "20:00"},
+    "vineri": {"de_la": "09:00", "pana_la": "16:00"},
+    "sambata": null,
+    "duminica": null
+  }
+}

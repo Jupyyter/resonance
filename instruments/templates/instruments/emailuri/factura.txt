@@ -1,0 +1,12 @@
+{% autoescape off %}Your invoice for order {{ comanda.pk }}
+
+Hello {{ comanda.full_name|default:comanda.email }},
+
+Order {{ comanda.pk }} is confirmed. Its invoice is attached to this email, as a PDF: every instrument, how many, and the total.
+
+See your order: {{ link }}
+
+--
+{{ companie.name }}, {{ companie.address }}
+You get this email because of an order at {{ companie.name }}.
+{% endautoescape %}

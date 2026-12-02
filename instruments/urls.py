@@ -8,6 +8,7 @@ from . import (
     views_cos,
     views_github,
     views_google,
+    views_note,
     views_oferta,
     views_plati,
     views_portofel,
@@ -32,6 +33,8 @@ urlpatterns = [
     path("produse/adauga", views.adauga_instrument, name="adauga_instrument"),
     # <str:nume> matches anything up to the next "/", spaces included (they arrive as %20)
     path("categorii/<str:nume>", views.categorie, name="categorie"),
+    # Lab 9: a brand's own page, for the sitemap like the instruments and the categories
+    path("branduri/<int:id>", views.brand, name="brand"),
     path("contact", views.contact, name="contact"),
     # Lab 8: the 403 page, on its own, to see it
     path("interzis", interzis.interzis, name="interzis"),
@@ -71,9 +74,10 @@ urlpatterns = [
     path("mesaje/<slug:departament>/<int:an>/<int:luna>/<int:zi>", views.mesaje, name="mesaje_departament"),
     # the cart and checkout
     path("cos_virtual", views_cos.cos_virtual, name="cos_virtual"),
-    path("cos/adauga/<int:id>", views_cos.adauga, name="cos_adauga"),
-    path("cos/modifica/<int:id>", views_cos.modifica, name="cos_modifica"),
-    path("cos/scoate/<int:id>", views_cos.scoate, name="cos_scoate"),
+    # lab 10: the cart is in the browser (localStorage); the server gives the instruments' current
+    # price and stock, and takes the cart at "Buy"
+    path("cos/date", views_cos.date_produse, name="cos_date"),
+    path("cos/cumpara", views_cos.cumpara, name="cos_cumpara"),
     path("cos/comanda", views_cos.plaseaza, name="cos_comanda"),
     # an account's orders, addresses and cards
     path("profil/comenzi", views_comenzi.comenzi, name="comenzi"),
@@ -94,6 +98,8 @@ urlpatterns = [
     path("comanda/<uuid:cod>/platita", views_plati.plata_gata, name="plata_gata"),
     path("comanda/<uuid:cod>/plateste", views_plati.plateste, name="plateste"),
     path("urmarire", views_comenzi.urmarire, name="urmarire"),
+    # lab 11, task 2: the rating email's five stars all lead here, with ?nota=1 to 5
+    path("nota/<str:cheie>", views_note.nota, name="nota"),
     path("plata/stripe", views_plati.stripe_webhook, name="stripe_webhook"),
     # A regular expression instead of path()'s simpler syntax: "accesare" followed directly by
     # digits, like /accesare12. The named group (?P<id>...) becomes the view's `id` argument.

@@ -1,0 +1,49 @@
+{% extends "instruments/emailuri/baza.html" %}
+{# Lab 9, task 3.2: the weekly newsletter (taskuri.trimite_newsletter). Its content is made fresh #}
+{# for each account each time (taskuri.continut_newsletter); a section with nothing in it is left out. #}
+
+{% block subiect %}Resonance this week, no. {{ numar }}{% endblock %}
+{% block rezumat %}{% if al_saptamanii %}This week's instrument: {{ al_saptamanii.nume }}, {{ al_saptamanii.pret }}.{% endif %}{% endblock %}
+
+{% block continut %}
+<p style="margin:0 0 4px;font-size:13px;color:#5e4f55;">Newsletter no. {{ numar }}</p>
+<h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;">Hello {{ utilizator.first_name|default:utilizator.username }}, here's the shop this week</h1>
+
+{% if al_saptamanii %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;background:#e8d5a9;border-radius:8px;">
+    <tr>
+      <td style="padding:18px 20px;">
+        <p style="margin:0 0 4px;font-size:13px;font-weight:700;color:#5e4f55;text-transform:uppercase;letter-spacing:0.5px;">Instrument of the week</p>
+        <p style="margin:0 0 6px;font-size:22px;font-weight:700;"><a href="{{ al_saptamanii.link }}" style="color:#2b1b21;">{{ al_saptamanii.nume }}</a></p>
+        <p style="margin:0;font-size:15px;">{{ al_saptamanii.categorie }}, {{ al_saptamanii.pret }}</p>
+      </td>
+    </tr>
+  </table>
+{% endif %}
+
+{% if noi %}
+  <h2 style="margin:0 0 8px;font-size:18px;">New in the shop</h2>
+  {% for i in noi %}<p style="margin:0 0 6px;font-size:15px;line-height:1.5;"><a href="{{ i.link }}" style="color:#2d6b5d;font-weight:700;">{{ i.nume }}</a>, {{ i.pret }}</p>{% endfor %}
+  <p style="margin:0 0 18px;"></p>
+{% endif %}
+{% if alese %}
+  <h2 style="margin:0 0 8px;font-size:18px;">{% if categorie %}Picked for you, from {{ categorie }}{% else %}Our customers' favourites{% endif %}</h2>
+  {% for i in alese %}<p style="margin:0 0 6px;font-size:15px;line-height:1.5;"><a href="{{ i.link }}" style="color:#2d6b5d;font-weight:700;">{{ i.nume }}</a>, {{ i.pret }}</p>{% endfor %}
+  <p style="margin:0 0 18px;"></p>
+{% endif %}
+{% if ultimele %}
+  <h2 style="margin:0 0 8px;font-size:18px;">The last few</h2>
+  {% for i in ultimele %}<p style="margin:0 0 6px;font-size:15px;line-height:1.5;"><a href="{{ i.link }}" style="color:#2d6b5d;font-weight:700;">{{ i.nume }}</a>, {{ i.pret }}: only {{ i.stoc }} left</p>{% endfor %}
+  <p style="margin:0 0 18px;"></p>
+{% endif %}
+
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 8px;">
+  <tr>
+    <td style="background:#2b1b21;border-radius:12px;">
+      <a href="{{ link_produse }}" style="display:inline-block;padding:12px 26px;color:#fbfcfb;font-weight:700;font-size:16px;text-decoration:none;">See every instrument</a>
+    </td>
+  </tr>
+</table>
+{% endblock %}
+
+{% block de_ce %}You get this newsletter because you have an account at {{ companie.name }}.{% endblock %}

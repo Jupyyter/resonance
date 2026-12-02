@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import mimetypes
 import os
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -48,6 +49,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.postgres",  # PostgreSQL-only features, like the ArrayField in Instrument
+    "django.contrib.sitemaps",  # lab 9: /sitemap.xml (instruments/sitemaps.py)
     "instruments",
     # Django's own form widget templates, found like any other template (see FORM_RENDERER below)
     "django.forms",
@@ -56,6 +58,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # lab 11, task 8: the language chosen in the footer (a cookie), English by default
+    "instruments.middleware.LimbaMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -64,6 +68,8 @@ MIDDLEWARE = [
     "instruments.middleware.IpMiddleware",
     "instruments.middleware.AccesariMiddleware",
     "instruments.middleware.ConturiBlocateMiddleware",  # lab 8: a blocked account is logged out
+    # lab 9, task 5: the missing details' message, on the first page after the daily task flags the account
+    "instruments.middleware.DateLipsaMiddleware",
 ]
 
 ROOT_URLCONF = "resonance.urls"
@@ -83,11 +89,16 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                # lab 11, task 3: sql_queries, this page's own SQL (only with DEBUG, from INTERNAL_IPS)
+                "django.template.context_processors.debug",
+                # lab 11, task 8: LANGUAGE_CODE, LANGUAGES
+                "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "instruments.context_processors.companie",
                 "instruments.context_processors.meniu",
-                "instruments.context_processors.cos",
+                # lab 11, task 4: the customer service line in the footer
+                "instruments.context_processors.relatii_clienti",
             ],
         },
     },
@@ -133,7 +144,14 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = "en-us"
+# Lab 11, task 8: English, and Romanian for the pages translated so far (docs/lab11.md). The
+# language is chosen in the footer and kept in a cookie (middleware.LimbaMiddleware); the
+# translations are in locale/ro/LC_MESSAGES/django.po.
+LANGUAGE_CODE = "en"
+LANGUAGES = [("en", "English"), ("ro", "Română")]
+LOCALE_PATHS = [BASE_DIR / "locale"]
+# the time zone each language's pages show the local time in (the home page)
+FUSURI_ORARE = {"en": "Europe/London", "ro": "Europe/Bucharest"}
 
 TIME_ZONE = "Europe/Bucharest"
 
@@ -268,6 +286,92 @@ LOGIN_SUSPENDARE_MINUTE = 30  # T: for this long, or until its owner opens the l
 # ---------- Lab 8 ----------
 # How many times a visitor can reach a "forbidden" page (403) in one session before it warns, in red
 N_MAX_403 = 5
+
+# ---------- Lab 9: the scheduled tasks (programare.py, docs/lab9.md) ----------
+# The letters are the lab's. The days are Romanian: luni, marti, miercuri, joi, vineri, sambata,
+# duminica. The hours, HH:MM, are the shop's (TIME_ZONE above). For the presentation, lower the
+# times (see docs/lab9.md, "For the presentation").
+
+# Accounts that never confirmed their email (task 3.1): checked every K minutes, deleted once
+# they're older than T minutes. T is the confirmation link's life: past it, the link is dead too.
+NECONFIRMATI_VERIFICARE_MINUTE = 2  # K
+NECONFIRMATI_STERSI_DUPA_MINUTE = CONFIRMARE_EMAIL_ORE * 60  # T
+
+# The newsletter (task 3.2): every Z at O, to the accounts older than X minutes
+NEWSLETTER_ZI = "marti"  # Z
+NEWSLETTER_ORA = "10:00"  # O
+NEWSLETTER_VECHIME_MINUTE = 60  # X
+
+# Our first task (task 3.3): every M minutes, the product admins hear about the instruments that
+# sold in that time and are down to STOC_SCAZUT or fewer, so they can order more
+STOC_VERIFICARE_MINUTE = 30  # M
+STOC_SCAZUT = 2
+
+# Our second task (task 3.3): every Z2 at O2, the invoices older than FACTURI_PASTRATE_ZILE are
+# deleted from temporar-facturi (lab 10), and so are the expired sessions
+CURATENIE_ZI = "duminica"  # Z2
+CURATENIE_ORA = "03:30"  # O2
+FACTURI_PASTRATE_ZILE = 30
+
+# The visits' archive (task 4): on the last day of every ARHIVA_LA_LUNI months (or the
+# second-to-last: "penultima"), at ARHIVA_ORA, the visits older than V days go into a zip in
+# ARHIVA_DOSAR, as JSON, and leave the table. A zip past D kilobytes is closed: the next one starts.
+ARHIVA_ZI = "ultima"  # "ultima" or "penultima"
+ARHIVA_ORA = "23:30"
+ARHIVA_LA_LUNI = 1
+ACCESARI_ARHIVATE_DUPA_ZILE = 30  # V
+ARHIVA_MAX_KB = 1024  # D
+ARHIVA_DOSAR = BASE_DIR / "arhive-accesari"
+
+# Missing details (task 5): every day at DATE_LIPSA_ORA, the accounts still missing a detail of
+# DATE_IMPORTANTE are flagged, at most once every NZL days; the next page they open shows it, once.
+DATE_LIPSA_ORA = "09:00"
+DATE_LIPSA_LA_ZILE = 3  # NZL
+DATE_IMPORTANTE = ["phone", "adresa"]  # "adresa": at least one saved address (the account has no address field of its own)
+
+# ---------- Lab 10: the invoices (facturi.py) ----------
+# One folder per username inside, one PDF per order: factura-<seconds since 1 January 1970>.pdf
+FACTURI_DOSAR = BASE_DIR / "temporar-facturi"
+
+# ---------- Lab 11 ----------
+# Task 1: the cache, in a database table. Make the table once with
+#   python manage.py createcachetable
+# (the tests make it in their own database by themselves).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "cache_resonance",
+        "TIMEOUT": 24 * 3600,  # one day, for whatever doesn't say otherwise
+        "OPTIONS": {"MAX_ENTRIES": 5000},
+    }
+}
+CACHE_MENIU_SECUNDE = 7 * 24 * 3600  # the menu's categories; deleted at once when a category changes
+CACHE_PROFIL_SECUNDE = 5 * 24 * 3600  # the profile page: 5 days, or until the account changes
+CACHE_PER_PAGINA_SECUNDE = 30 * 24 * 3600  # how many instruments per page each visitor chose
+
+# Task 2: the rating requests. Every CERERE_NOTA_LA_LUNI months after a purchase, until the
+# instrument is rated. CERERE_NOTA_DEMO_MINUTE above 0: every that many minutes instead, for the
+# presentation.
+CERERE_NOTA_LA_LUNI = 1
+CERERE_NOTA_DEMO_MINUTE = 0
+
+# Task 3: the addresses the debug context processor gives sql_queries to (with DEBUG on)
+INTERNAL_IPS = ["127.0.0.1", "::1"]
+
+# Task 4: the customer service department's hours, by day (a data file, not code)
+PROGRAM_RELATII_CLIENTI = BASE_DIR / "instruments" / "date" / "relatii_clienti.json"
+
+# Task 6: the exchange rate the prices in euro use: lei for one euro
+CURS_EUR = Decimal("5.09")
+
+# Task 7: how many of the instruments looked at today the "Looked at today" strip shows (at most
+# VIZUALIZARI_PASTRATE: only that many views are kept per account, lab 7)
+VIZ_PROD = 4
+
+# The tests write their invoices and archives elsewhere, like their logs (below), not among the real ones
+if sys.argv[1:2] == ["test"]:
+    FACTURI_DOSAR = BASE_DIR / "logs" / "teste" / "temporar-facturi"
+    ARHIVA_DOSAR = BASE_DIR / "logs" / "teste" / "arhive-accesari"
 
 # ---------- Sign in with Google ----------
 # From Google Auth Platform → Clients (docs/google.md), saved in .env. While they're empty, the

@@ -1,0 +1,16 @@
+{% load static i18n magazin %}
+{# type p: instruments.models.Instrument #}
+{# Lab 11, task 5: the instrument of the day, drawn by the {% produsul_zilei %} tag (templatetags/magazin.py). #}
+{# One a day, chosen at random and kept in the cache until midnight (cache_site.produsul_zilei).            #}
+<aside class="produsul-zilei produsul-zilei-{{ varianta }}" aria-labelledby="produsul-zilei-{{ varianta }}" style="--culoare-categorie: {{ p.category.color }}">
+  <a class="produsul-zilei-imagine" href="{{ p.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+    <img src="{% if p.image %}{{ p.image.url }}{% else %}{% static 'imagini/imagine-indisponibila.svg' %}{% endif %}" alt="" width="400" height="300" loading="lazy">
+  </a>
+  <div class="produsul-zilei-text">
+    <p class="produsul-zilei-insigna" id="produsul-zilei-{{ varianta }}"><i class="fa-solid fa-star" aria-hidden="true"></i> {% translate "Instrument of the day" %}</p>
+    <p class="produsul-zilei-nume"><a href="{{ p.get_absolute_url }}">{{ p.name }}</a></p>
+    <p class="produsul-zilei-detalii"><i class="fa-solid fa-tag" aria-hidden="true"></i> {{ p.category.nume_local }} · {{ p.brand.name }}</p>
+    <p class="produsul-zilei-pret">{% pret_euro %}{% translate "Price" %}: {{ p.price|pret_local }} RON{% endpret_euro %}</p>
+  </div>
+  <a class="buton produsul-zilei-buton" href="{{ p.get_absolute_url }}">{% translate "See it" %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+</aside>

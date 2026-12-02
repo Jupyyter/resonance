@@ -1,0 +1,399 @@
+# Resonance: the Romanian translations (lab 11, task 8).
+# Made with: python manage.py makemessages -l ro --ignore="logs/*" --ignore="media/*" --ignore="date_exemplu/*"
+# then compiled with: python manage.py compilemessages -l ro
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Resonance\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-02 14:43+0200\n"
+"PO-Revision-Date: 2026-12-02 15:00+0200\n"
+"Last-Translator: Resonance\n"
+"Language-Team: Română\n"
+"Language: ro\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?2:1));\n"
+
+#: instruments/context_processors.py:55
+msgid "Monday to Saturday, 10:00 to 19:00"
+msgstr "De luni până sâmbătă, între 10:00 și 19:00"
+
+#: instruments/context_processors.py:67
+#, python-format
+msgid "© %(ani)s %(nume)s. All rights reserved."
+msgstr "© %(ani)s %(nume)s. Toate drepturile rezervate."
+
+#: instruments/context_processors.py:117
+#: instruments/templates/instruments/baza.html:69
+msgid "Server info"
+msgstr "Informații server"
+
+#: instruments/context_processors.py:117
+#: instruments/templates/instruments/baza.html:70
+msgid "Visit log"
+msgstr "Jurnalul accesărilor"
+
+#: instruments/context_processors.py:119
+msgid "Add an instrument"
+msgstr "Adaugă un instrument"
+
+#: instruments/context_processors.py:121
+msgid "Promotions"
+msgstr "Promoții"
+
+#: instruments/context_processors.py:123
+msgid "Contact messages"
+msgstr "Mesaje de contact"
+
+#: instruments/context_processors.py:123
+msgid "Admin"
+msgstr "Administrare"
+
+#: instruments/relatii_clienti.py:52
+#, python-format
+msgid ""
+"You can contact the \"Customer service\" department today until %(ora)s "
+"(Romania time)."
+msgstr ""
+"Puteți contacta azi departamentul \"Relații cu clienții\" până la ora "
+"%(ora)s."
+
+#: instruments/relatii_clienti.py:56
+msgid "The \"Customer service\" department is unavailable at this hour."
+msgstr "Serviciul \"Relații cu Clienții\" este indisponibil la această oră."
+
+#: instruments/templates/instruments/baza.html:24
+msgid "Skip to content"
+msgstr "Sari la conținut"
+
+#: instruments/templates/instruments/baza.html:40
+#, python-format
+msgid ""
+"Musical instruments, checked and set up in our Bucharest workshop since "
+"%(an)s."
+msgstr ""
+"Instrumente muzicale verificate și reglate în atelierul nostru din "
+"București, din %(an)s."
+
+#: instruments/templates/instruments/baza.html:43
+msgid "Visit or call"
+msgstr "Vizitați-ne sau sunați"
+
+#: instruments/templates/instruments/baza.html:58
+#: instruments/templates/instruments/meniu.html:87
+msgid "Your orders"
+msgstr "Comenzile tale"
+
+#: instruments/templates/instruments/baza.html:60
+msgid "Track an order"
+msgstr "Urmărește o comandă"
+
+#: instruments/templates/instruments/baza.html:61
+msgid "Delivery and returns"
+msgstr "Livrare și retururi"
+
+#: instruments/templates/instruments/baza.html:67
+msgid "This site"
+msgstr "Acest site"
+
+#: instruments/templates/instruments/baza.html:79
+msgid "Your IP address:"
+msgstr "Adresa ta IP:"
+
+#: instruments/templates/instruments/baza.html:79
+msgid "unknown"
+msgstr "necunoscută"
+
+#: instruments/templates/instruments/baza.html:84
+msgid "Language"
+msgstr "Limba"
+
+#: instruments/templates/instruments/index.html:10
+msgid "Resonance | Musical instruments, set up before they ship"
+msgstr "Resonance | Instrumente muzicale, reglate înainte de livrare"
+
+#: instruments/templates/instruments/index.html:11
+msgid ""
+"Guitars, basses, keyboards, drums and studio gear, checked and set up in our"
+" Bucharest workshop before they ship."
+msgstr ""
+"Chitări, chitări bas, clape, tobe și echipament de studio, verificate și "
+"reglate în atelierul nostru din București înainte de livrare."
+
+#: instruments/templates/instruments/index.html:24
+msgid "Hide the offer"
+msgstr "Ascunde oferta"
+
+#: instruments/templates/instruments/index.html:31
+msgid "Instruments that arrive ready to play"
+msgstr "Instrumente care sosesc gata de cântat"
+
+#: instruments/templates/instruments/index.html:33
+msgid "Browse the instruments"
+msgstr "Vezi instrumentele"
+
+#: instruments/templates/instruments/index.html:39
+#, python-format
+msgid "Local time in %(oras)s:"
+msgstr "Ora locală în %(oras)s:"
+
+#: instruments/templates/instruments/index.html:42
+#, python-format
+msgid "time zone %(fus)s, %(abreviere)s"
+msgstr "fusul orar %(fus)s, %(abreviere)s"
+
+#: instruments/templates/instruments/index.html:48
+msgid ""
+"Pale sand on a dark square plate, gathered into loops and curving lines"
+msgstr ""
+"Nisip deschis la culoare pe o placă pătrată închisă, adunat în bucle și "
+"linii curbe"
+
+#: instruments/templates/instruments/index.html:49
+msgid ""
+"Sand on a vibrating plate gathers where the plate stays still. Every "
+"resonance draws its own figure."
+msgstr ""
+"Pe o placă ce vibrează, nisipul se adună acolo unde placa stă nemișcată. "
+"Fiecare rezonanță își desenează propria figură."
+
+#: instruments/templates/instruments/index.html:57
+msgid "What we sell"
+msgstr "Ce vindem"
+
+#: instruments/templates/instruments/index.html:65
+#, python-format
+msgid "%(numar)s instrument in the shop"
+msgid_plural "%(numar)s instruments in the shop"
+msgstr[0] "%(numar)s instrument în magazin"
+msgstr[1] "%(numar)s instrumente în magazin"
+msgstr[2] "%(numar)s de instrumente în magazin"
+
+#: instruments/templates/instruments/index.html:73
+msgid "Look and listen before you buy"
+msgstr "Privește și ascultă înainte să cumperi"
+
+#: instruments/templates/instruments/index.html:75
+msgid ""
+"Each product page has a <strong>3D model</strong> of the instrument. Turn it"
+" around, zoom in on the headstock or the controls, and check the finish from"
+" every side."
+msgstr ""
+"Pagina fiecărui produs are un <strong>model 3D</strong> al instrumentului. "
+"Rotește-l, apropie-te de cap sau de butoanele de control și privește "
+"finisajul din toate părțile."
+
+#: instruments/templates/instruments/index.html:76
+msgid ""
+"Next to it are <strong>recordings</strong> of that model, played clean and "
+"through an amplifier, so you can hear it before it arrives."
+msgstr ""
+"Lângă el sunt <strong>înregistrări</strong> cu acel model, cântat curat și "
+"printr-un amplificator, ca să-l auzi înainte să ajungă la tine."
+
+#: instruments/templates/instruments/index.html:81
+msgid "How an order works"
+msgstr "Cum funcționează o comandă"
+
+#: instruments/templates/instruments/index.html:84
+msgid "You order"
+msgstr "Comanzi"
+
+#: instruments/templates/instruments/index.html:85
+msgid ""
+"Pay by card or cash when it arrives, or by bank transfer. The confirmation "
+"reaches your inbox right away."
+msgstr ""
+"Plătești cu cardul, numerar la livrare sau prin transfer bancar. Confirmarea"
+" ajunge imediat în căsuța ta de email."
+
+#: instruments/templates/instruments/index.html:88
+msgid "We set it up"
+msgstr "Îl reglăm"
+
+#: instruments/templates/instruments/index.html:89
+msgid ""
+"The instrument goes through the workshop: strings, neck, action, intonation "
+"and electronics."
+msgstr ""
+"Instrumentul trece prin atelier: corzi, gât, înălțimea corzilor, intonație "
+"și electronică."
+
+#: instruments/templates/instruments/index.html:92
+msgid "It ships in a case"
+msgstr "Pleacă într-o husă"
+
+#: instruments/templates/instruments/index.html:93
+msgid ""
+"Packed in its case or a padded box, with a note listing what we adjusted."
+msgstr ""
+"Ambalat în husa lui sau într-o cutie căptușită, cu o notă despre ce am "
+"reglat."
+
+#: instruments/templates/instruments/index.html:97
+#, python-format
+#| msgid "You have 14 days"
+msgid "You have %(zile)s day"
+msgid_plural "You have %(zile)s days"
+msgstr[0] "Ai %(zile)s zi"
+msgstr[1] "Ai %(zile)s zile"
+msgstr[2] "Ai %(zile)s de zile"
+
+#: instruments/templates/instruments/index.html:98
+#, python-format
+#| msgid ""
+#| "Play it at home. If it isn't right, send it back within 14 days of delivery."
+msgid ""
+"Play it at home. If it isn't right, send it back within %(zile)s day of "
+"delivery, for all your money."
+msgid_plural ""
+"Play it at home. If it isn't right, send it back within %(zile)s days of "
+"delivery, for all your money."
+msgstr[0] ""
+"Cântă la el acasă. Dacă nu e ce îți trebuie, trimite-l înapoi în %(zile)s zi"
+" de la livrare și îți primești toți banii înapoi."
+msgstr[1] ""
+"Cântă la el acasă. Dacă nu e ce îți trebuie, trimite-l înapoi în %(zile)s "
+"zile de la livrare și îți primești toți banii înapoi."
+msgstr[2] ""
+"Cântă la el acasă. Dacă nu e ce îți trebuie, trimite-l înapoi în %(zile)s de"
+" zile de la livrare și îți primești toți banii înapoi."
+
+#: instruments/templates/instruments/meniu.html:8
+msgid "Main menu"
+msgstr "Meniul principal"
+
+#: instruments/templates/instruments/meniu.html:16
+msgid "Menu"
+msgstr "Meniu"
+
+#: instruments/templates/instruments/meniu.html:20
+msgid "Home"
+msgstr "Acasă"
+
+#: instruments/templates/instruments/meniu.html:26
+msgid "Instrument categories"
+msgstr "Instrumente"
+
+#: instruments/templates/instruments/meniu.html:30
+msgid "All instruments"
+msgstr "Toate instrumentele"
+
+#: instruments/templates/instruments/meniu.html:44
+msgid "About"
+msgstr "Despre noi"
+
+#: instruments/templates/instruments/meniu.html:47
+msgid "Our story"
+msgstr "Povestea noastră"
+
+#: instruments/templates/instruments/meniu.html:48
+msgid "The workshop"
+msgstr "Atelierul"
+
+#: instruments/templates/instruments/meniu.html:49
+msgid "Setup and repairs"
+msgstr "Reglaje și reparații"
+
+#: instruments/templates/instruments/meniu.html:50
+msgid "Visit us"
+msgstr "Vizitează-ne"
+
+#: instruments/templates/instruments/meniu.html:51
+msgid "Shop history"
+msgstr "Istoricul magazinului"
+
+#: instruments/templates/instruments/meniu.html:52
+msgid "Questions"
+msgstr "Întrebări"
+
+#: instruments/templates/instruments/meniu.html:56
+msgid "Contact"
+msgstr "Contact"
+
+#: instruments/templates/instruments/meniu.html:65
+msgid "Site"
+msgstr "Site"
+
+#: instruments/templates/instruments/meniu.html:76
+msgid "Cart"
+msgstr "Coș"
+
+#: instruments/templates/instruments/meniu.html:86
+msgid "Your profile"
+msgstr "Profilul tău"
+
+#: instruments/templates/instruments/meniu.html:88
+msgid "Your details, addresses and cards"
+msgstr "Datele, adresele și cardurile tale"
+
+#: instruments/templates/instruments/meniu.html:89
+msgid "Change your password"
+msgstr "Schimbă parola"
+
+#: instruments/templates/instruments/meniu.html:94
+msgid "Log out"
+msgstr "Ieși din cont"
+
+#: instruments/templates/instruments/meniu.html:101
+msgid "Log in"
+msgstr "Intră în cont"
+
+#: instruments/templates/instruments/meniu.html:104
+msgid "Sign up"
+msgstr "Creează cont"
+
+#: instruments/templates/instruments/produs.html:66
+#: instruments/templates/instruments/produsul_zilei.html:13
+msgid "Price"
+msgstr "Preț"
+
+#: instruments/templates/instruments/produsul_zilei.html:10
+msgid "Instrument of the day"
+msgstr "Produsul zilei"
+
+#: instruments/templates/instruments/produsul_zilei.html:15
+msgid "See it"
+msgstr "Vezi-l"
+
+#: instruments/templates/instruments/vazute_azi.html:7
+msgid "You looked at today"
+msgstr "Ai văzut azi"
+
+#: instruments/views.py:31
+msgid ""
+"Resonance is an online shop for musical instruments: electric and acoustic "
+"guitars, basses, keyboards and synthesizers, drums and studio gear. Every "
+"product has its own page with full specifications and an interactive 3D "
+"model you can rotate and zoom, and you can hear how the instrument sounds "
+"right in the browser. Visitors can browse by category, filter and sort by "
+"brand, price and specifications, save favourites and order online, while the"
+" shop's staff manage products, stock and orders from an administration "
+"panel."
+msgstr ""
+"Resonance este un magazin online de instrumente muzicale: chitări electrice "
+"și acustice, chitări bas, clape și sintetizatoare, tobe și echipament de "
+"studio. Fiecare produs are pagina lui, cu toate specificațiile și un model "
+"3D interactiv pe care îl poți roti și mări, iar sunetul instrumentului se "
+"aude direct în browser. Vizitatorii pot căuta pe categorii, pot filtra și "
+"ordona după marcă, preț și specificații, își pot salva favoritele și pot "
+"comanda online, iar personalul magazinului administrează produsele, stocul "
+"și comenzile dintr-un panou de administrare."
+
+#: instruments/views.py:39
+msgid "London"
+msgstr "Londra"
+
+#: instruments/views.py:39
+msgid "Bucharest"
+msgstr "București"
+
+#: templates/admin/base_site.html:5
+msgid "Django site admin"
+msgstr "Administrarea site-ului Resonance"
+
+#: templates/admin/base_site.html:21
+msgid "Django administration"
+msgstr "Administrare Resonance"

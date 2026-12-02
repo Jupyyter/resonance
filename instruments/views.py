@@ -2,29 +2,32 @@ import logging
 from collections import Counter
 from datetime import date
 from functools import wraps
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Avg, Case, Count, Q, Value, When
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlencode
+from django.utils.translation import get_language
+from django.utils.translation import gettext_lazy
 
 from . import accesari as jurnal
-from . import promotii
-from .cos import Cos
+from . import cache_site, promotii
 from .accesari import COLOANE, cate
 from . import contact as mesaje_contact
-from .forms import ContactForm, FiltruInstrumenteForm, InstrumentForm, genereaza_cod
+from .forms import PER_PAGINA, ContactForm, FiltruInstrumenteForm, InstrumentForm, genereaza_cod
 from .grupuri import administreaza_site
 from .interzis import raspuns_403
-from .models import Category, Department, Instrument, MessageType
+from .models import Accesare, Brand, Category, Department, Instrument, MessageType
 
-DESCRIERE = (
+# gettext_lazy: translated when it's shown, in the page's language (lab 11, task 8)
+DESCRIERE = gettext_lazy(
     "Resonance is an online shop for musical instruments: electric and acoustic guitars, basses, "
     "keyboards and synthesizers, drums and studio gear. Every product has its own page with full "
     "specifications and an interactive 3D model you can rotate and zoom, and you can hear how the "
@@ -32,6 +35,8 @@ DESCRIERE = (
     "brand, price and specifications, save favourites and order online, while the shop's staff "
     "manage products, stock and orders from an administration panel."
 )
+# lab 11, task 8: the city each language's time zone is named after on the home page
+ORASE = {"Europe/London": gettext_lazy("London"), "Europe/Bucharest": gettext_lazy("Bucharest")}
 
 # The site's log (lab 7, task 4; settings.LOGGING). "jurnal" above is the visit log of lab 1, and
 # "log" is the /log page's view.
@@ -43,7 +48,18 @@ jurnal_site = logging.getLogger(__name__)
 
 
 def index(request):
-    return render(request, "instruments/index.html", {"descriere": DESCRIERE})
+    """The home page. Lab 11, task 8: in English or Romanian; the local time is the language's
+    country's, London or Bucharest (settings.FUSURI_ORARE), with its time zone."""
+    fus = ZoneInfo(settings.FUSURI_ORARE.get(get_language(), settings.TIME_ZONE))
+    categorii = Category.objects.annotate(numar=Count("instruments")).order_by("display_order", "name")
+    return render(request, "instruments/index.html", {
+        "descriere": DESCRIERE,
+        "categorii": categorii,
+        "acum": timezone.now(),  # index.html shows it in `fus`, with {% timezone %}
+        "fus": fus.key,
+        "oras": ORASE.get(fus.key, fus.key),
+        "zile_retur": settings.RETURN_DAYS,
+    })
 
 
 def doar_administratori_site(view):
@@ -216,6 +232,12 @@ def _listare(request, instrumente, categorie=None):
     Both pages call it with their own starting QuerySet (all instruments, or one category's)
     and render the same template, so the rules live in one place.
     """
+    # Lab 11, task 1: a number per page chosen in the form (it's in the address) goes into the
+    # cache, before the address is tidied (which drops it when it's the default, 6).
+    cerut = request.GET.get("per_pagina", "")
+    if cerut.isdecimal() and int(cerut) in PER_PAGINA:
+        cache_site.salveaza_per_pagina(request, int(cerut))
+
     raspuns = _curata_adresa(request, categorie)
     if raspuns:
         return raspuns
@@ -229,7 +251,11 @@ def _listare(request, instrumente, categorie=None):
     # A form filled in from the address shows what the address says, not the fields' initial values,
     # so the defaults the tidy address leaves out are put back; otherwise a <select> with nothing
     # chosen would show its first option (1 column) while the page shows 3.
-    date_form.setdefault("per_pagina", str(settings.PROD_PER_PAG))
+    # Lab 11, task 1: an address without per_pagina gets the number this visitor chose last, from
+    # the cache; both the form and the pages below use it.
+    if "per_pagina" not in date_form:
+        din_cache = cache_site.per_pagina_din_cache(request)
+        date_form["per_pagina"] = str(din_cache if din_cache in PER_PAGINA else settings.PROD_PER_PAG)
     date_form.setdefault("coloane", str(COLOANE_IMPLICITE))
     if categorie:
         # the address doesn't carry the category (the page's own address says it), but the
@@ -255,14 +281,17 @@ def _listare(request, instrumente, categorie=None):
         form.fields["sort"].widget.attrs["disabled"] = True
 
     # Sorting: ?by=price&sort=d. sort alone sorts by name; by alone sorts ascending.
+    # Lab 10: whatever the order, the unavailable ones (stock 0) come last, in that same order
+    # among themselves. epuizat is 0 for those in stock, 1 for the others, and sorts first.
+    instrumente = instrumente.annotate(epuizat=Case(When(stock=0, then=Value(1)), default=Value(0)))
     dupa, sens = date.get("by") or None, date.get("sort") or None
     if dupa or sens:
         dupa, sens = dupa or "name", sens or "a"
         camp = SORTARI[dupa]
         # "id" as a tie-break: instruments with the same price keep a fixed order between pages
-        instrumente = instrumente.order_by(camp if sens == "a" else "-" + camp, "id")
+        instrumente = instrumente.order_by("epuizat", camp if sens == "a" else "-" + camp, "id")
     else:
-        instrumente = instrumente.order_by("-date_added", "id")  # newest first
+        instrumente = instrumente.order_by("epuizat", "-date_added", "id")  # newest first
 
     # The tags window: always the same list (this page's tags, most common first), each with how
     # many of the instruments shown now have it, which is also how many would stay if you ticked it.
@@ -348,6 +377,20 @@ def categorie(request, nume):
     return _listare(request, _instrumente().filter(category=gasita), categorie=gasita)
 
 
+def brand(request, id):
+    """/branduri/<id>: a brand, and its instruments (the unavailable ones last, like the listing)."""
+    try:
+        gasit = Brand.objects.get(pk=id)
+    except Brand.DoesNotExist:
+        return _negasit(request, "No such brand", f"The shop has no brand number {id}.")
+    instrumente = (
+        _instrumente().filter(brand=gasit)
+        .annotate(epuizat=Case(When(stock=0, then=Value(1)), default=Value(0)))
+        .order_by("epuizat", "name")
+    )
+    return render(request, "instruments/brand.html", {"brand": gasit, "instrumente": instrumente})
+
+
 def produs(request, id):
     """/produse/<id>: one instrument, with all its details (the address get_absolute_url() gives)."""
     try:
@@ -370,10 +413,11 @@ def produs(request, id):
         .exclude(pk=instrument.pk)
         .order_by("?")[: settings.PRODUSE_ASEMANATOARE]
     )
+    nota = instrument.note.aggregate(medie=Avg("valoare"), numar=Count("id"))  # lab 11, task 2
     return render(request, "instruments/produs.html", {
         "instrument": instrument,
         "asemanatoare": asemanatoare,
-        "in_cos": Cos(request).cantitate(instrument),
+        "nota_cumparatori": nota if nota["numar"] else None,
         # from the product page, a tag opens the full listing filtered by it ("solid top" → ?tag=solid+top)
         "taguri": [(tag, reverse("instruments:produse") + "?" + urlencode({"tag": tag})) for tag in instrument.tags],
     })
@@ -506,7 +550,8 @@ def _valori(request, nume):
 
 @doar_administratori_site
 def log(request):
-    """/log: the visits since the server started. The parameters choose what's shown:
+    """/log: the visits in the table (since lab 9 they survive a restart, until the monthly
+    archiving moves the old ones into a zip). The parameters choose what's shown:
 
     iduri=1,3 (or iduri=1&iduri=3)  only these visits, in this order
     dubluri=true                    with iduri: a repeated id is shown every time (default false: once)
@@ -516,7 +561,8 @@ def log(request):
     accesari=detalii                the date and time of every visit
     """
     mesaje = []  # (kind, text) shown at the top: kind "eroare" (bad parameter) or "atentie"
-    selectie = list(jurnal.accesari)
+    toate = jurnal.toate()
+    selectie = None  # the visits shown; None: all of them, read only if a list is needed
 
     # --- iduri and dubluri
     if "iduri" in request.GET:
@@ -533,7 +579,7 @@ def log(request):
         if not dubluri:
             iduri = list(dict.fromkeys(iduri))  # keeps the first of each id, in order
 
-        dupa_id = {a.id: a for a in jurnal.accesari}
+        dupa_id = {a.id: a for a in toate.filter(pk__in=iduri)}
         lipsa = [i for i in dict.fromkeys(iduri) if i not in dupa_id]
         if lipsa:
             mesaje.append(("atentie", f"Nu există accesări cu id-ul: {', '.join(map(str, lipsa))}."))
@@ -541,6 +587,8 @@ def log(request):
 
     # --- ultimele
     mesaj_final = None  # shown at the end of the list, as the lab asks
+    if selectie is None:
+        selectie = list(toate)
     if "ultimele" in request.GET:
         text = request.GET.get("ultimele", "")
         if text.isdecimal():
@@ -556,9 +604,9 @@ def log(request):
     total = date = None
     ce = request.GET.get("accesari")
     if ce == "nr":
-        total = cate(len(jurnal.accesari), "accesare", "accesări")
+        total = cate(toate.count(), "accesare", "accesări")
     elif ce == "detalii":
-        date = [(a.id, a.data_text()) for a in jurnal.accesari]
+        date = [(a.id, a.data_text()) for a in toate]
     elif ce is not None:
         mesaje.append(("eroare", f"accesari poate fi nr sau detalii, nu „{ce}”."))
 
@@ -579,8 +627,32 @@ def log(request):
         if coloane:
             tabel = {
                 "antet": [COLOANE[c][0] for c in coloane],
-                "randuri": [[COLOANE[c][1](a) for c in coloane] for a in selectie],
+                # each row with its visit, for the SQL column (sql=true)
+                "randuri": [([COLOANE[c][1](a) for c in coloane], a) for a in selectie],
             }
+
+    # --- sql (lab 11, task 3): each visit's SQL commands, their time, and how many in all
+    cu_sql = False
+    if "sql" in request.GET:
+        text = request.GET.get("sql", "").lower()
+        if text in ("true", "false"):
+            cu_sql = text == "true"
+        else:
+            mesaje.append(("eroare", f"sql poate fi true sau false, nu „{request.GET.get('sql')}”."))
+    total_sql = aceasta_afisata = None
+    if cu_sql:
+        # the lists are read only now, for the visits shown (toate() leaves the column out)
+        comenzi = dict(Accesare.objects.filter(pk__in={a.pk for a in selectie}).values_list("pk", "sql"))
+        total_sql = 0
+        for a in selectie:
+            if a.pk == request.accesare.pk:
+                # this page's own visit: its list is written when the page is ready, so the template
+                # takes it from the debug context processor's sql_queries, as it is while drawing
+                a.aceasta = True
+                aceasta_afisata = True
+            else:
+                a.comenzi_sql = comenzi.get(a.pk) or []
+                total_sql += len(a.comenzi_sql)
 
     (pagini_min, vizite_min), (pagini_max, vizite_max) = jurnal.pagini_extreme()
     return render(request, "instruments/log.html", {
@@ -597,4 +669,10 @@ def log(request):
         "vizite_min": cate(vizite_min, "accesare", "accesări"),
         "pagini_max": pagini_max,
         "vizite_max": cate(vizite_max, "accesare", "accesări"),
+        "cu_sql": cu_sql,
+        "total_sql": total_sql,  # the other visits'; the template adds this page's own
+        "aceasta_afisata": aceasta_afisata,
+        # this page's SQL so far, collected by AccesariMiddleware: used when sql_queries isn't
+        # there (the debug context processor gives it only with DEBUG on, to INTERNAL_IPS)
+        "sql_aceasta": getattr(request, "sql_colectat", []),
     })

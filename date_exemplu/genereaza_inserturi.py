@@ -143,6 +143,14 @@ def instrument(rnd, folosite):
         "used": f"Second-hand {model} in good playing condition, checked and set up in our workshop.",
         "refurbished": f"Refurbished {model}: repaired and fully checked, with new strings and a fresh setup.",
     }[stare]
+    # lab 12: a second sentence from its own materials and weight, so no two descriptions read the same
+    if materiale:
+        lista = materiale[0] if len(materiale) == 1 else ", ".join(materiale[:-1]) + " and " + materiale[-1]
+        descriere += f" Made with {lista}" + (f", it weighs {greutate} kg." if greutate != "NULL" else ".")
+    elif greutate != "NULL":
+        descriere += f" It weighs {greutate} kg."
+    if stangaci:
+        descriere += " Built for left-handed players."
 
     coloane = {
         "name": text_sql(nume),

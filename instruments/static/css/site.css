@@ -208,7 +208,8 @@ h1 + .sectiune {
   align-items: center;
 }
 .erou h1 {
-  font-size: clamp(var(--pas-5), 8.5vw, var(--pas-6));
+  /* lab 12: on a 320-pixel phone, the smallest step would still be wider than "Instruments" can be */
+  font-size: clamp(2.6rem, 8.5vw, var(--pas-6));
   font-weight: 850;
   line-height: 0.88;
   margin-bottom: 0.35em;
@@ -1280,7 +1281,7 @@ html:has(.dialog-panou[open]) {
 .dialog-panou .mesaje-site {
   margin: 0 1.5rem 0.75rem;
 }
-.dialog-panou :is(.panou-corp, .mesaje-site) p {
+.dialog-panou :is(.panou-corp, .mesaje-site) :is(p, .mesaj-text) {
   margin: 0;
 }
 .dialog-taguri > .errorlist {
@@ -1522,6 +1523,28 @@ html:has(.dialog-panou[open]) {
   color: var(--eroare);
 }
 .stoc-epuizat {
+  color: var(--cerneala-slaba);
+}
+.stoc strong {
+  font-variant-numeric: tabular-nums;
+}
+/* lab 10: stock 0, written in red; the card around it on a grey background */
+.indisponibil {
+  margin-left: 0.35rem;
+  color: var(--eroare);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.card-indisponibil {
+  background: #e2e2e0;
+  border-color: #c9c9c6;
+}
+.card-indisponibil .card-imagine img {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+.card-indisponibil :is(.card-nume a, .pret) {
   color: var(--cerneala-slaba);
 }
 
@@ -1837,9 +1860,21 @@ html:has(.dialog-panou[open]) {
   border-radius: var(--raza);
   line-height: 1.45;
 }
-.mesaj-site p {
+.mesaj-site .mesaj-text {
   margin: 0;
   max-width: none; /* the box is as wide as the page; the text may be too */
+}
+/* a message with a list in it: the empty details on "Your details" (lab 9) */
+.mesaj-text ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}
+.mesaj-text li {
+  margin: 0.1rem 0;
+}
+.mesaj-text a {
+  color: inherit;
+  font-weight: 700;
 }
 .mesaj-site > i {
   flex: none;
@@ -1850,7 +1885,7 @@ html:has(.dialog-panou[open]) {
   font-weight: 800;
   margin-right: 0.3rem;
 }
-.mesaj-site p {
+.mesaj-site .mesaj-text {
   flex: 1;
 }
 /* the × at the end of each message; it needs JavaScript, so it shows only when that runs */
@@ -2302,8 +2337,7 @@ input[type="file"]::file-selector-button:hover {
 .buton-secundar-link,
 .actiuni-profil a,
 .formular-butoane :where(button, a.buton-secundar),
-.dialog-butoane :where(button, a),
-.adauga-in-cos button {
+.dialog-butoane :where(button, a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2326,8 +2360,7 @@ input[type="file"]::file-selector-button:hover {
 .buton-principal:hover,
 .buton-principal-mic:hover,
 .formular-butoane :where(button):hover,
-.dialog-butoane :where(button, a):hover,
-.adauga-in-cos button:hover {
+.dialog-butoane :where(button, a):hover {
   border-color: var(--spuma-inchis);
   background: var(--spuma-inchis);
   color: var(--sidef);
@@ -3102,28 +3135,122 @@ div.cont-proprii {
    Cart and orders
    ===================================================================================== */
 
-/* how many: a field like any other, as wide as a few digits */
-.adauga-in-cos input,
-.cos-cantitate input {
-  width: 5.25rem;
+/* ---------- lab 10: an instrument's cart controls (cos.js, cos_widget.html) ---------- */
+/* the quantity box: small, the number centred. .cos-widget before it: the site's fields take the
+   whole width of their column, with a rule more specific than one class */
+.cos-widget .cos-input {
+  width: 3.5rem;
+  height: 2.5rem;
+  padding: 0 0.25rem;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
-
-/* on the product page, under the stock line */
-.adauga-in-cos {
+/* not in the cart yet: the quantity, and "Add to cart" right beside it (under it only when the
+   card is too narrow for both) */
+.cos-adauga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch; /* the button as tall as the quantity control beside it */
+  gap: 0.5rem;
+}
+.cos-adauga-buton {
+  /* it takes the rest of the row; on a card too narrow for both, the whole row under the control */
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  white-space: nowrap;
+  border: 1px solid var(--palisandru);
+  border-radius: var(--raza);
+  background: var(--palisandru);
+  color: var(--sidef);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cos-adauga-buton:hover {
+  border-color: var(--spuma-inchis);
+  background: var(--spuma-inchis);
+}
+.cos-controale {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem 0.75rem;
-  margin: 0 0 0.6rem;
+  gap: 0.4rem 0.9rem;
 }
-.adauga-in-cos label {
+/* − the number + : one control */
+.cos-pasi {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--palisandru);
+  border-radius: var(--raza);
+  overflow: hidden;
+  background: var(--sidef);
+}
+.cos-pasi .cos-input {
+  border: 0;
+  border-inline: 1px solid var(--linie);
+  border-radius: 0;
+  min-height: 2.5rem;
+  -moz-appearance: textfield;
+}
+.cos-widget .cos-input {
+  -moz-appearance: textfield;
+}
+/* no up and down arrows in the boxes: they're too small for them, and the number stays centred */
+.cos-widget .cos-input::-webkit-inner-spin-button,
+.cos-widget .cos-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.cos-pas {
+  width: 2.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--palisandru);
+  font: inherit;
+  cursor: pointer;
+}
+.cos-pas:hover {
+  background: var(--palisandru);
+  color: var(--sidef);
+}
+/* the mark of an instrument already in the cart, and the card around it */
+.in-cos-marcaj {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.45rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--spuma-inchis);
+  color: var(--sidef);
+  font-size: 0.85rem;
   font-weight: 700;
 }
-.deja-in-cos {
-  margin: 0 0 1.25rem;
+.card.in-cos {
+  box-shadow: 0 0 0 3px var(--spuma-inchis);
+}
+/* more than the stock: the warning under the controls */
+.cos-avertisment {
+  margin: 0.45rem 0 0;
+  color: var(--eroare);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.cos-avertisment:empty {
+  display: none;
+}
+.produs-info .cos-widget {
+  margin: 0.4rem 0 1.25rem;
+}
+.cos-fara-js {
+  margin: 0;
   color: var(--cerneala-slaba);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
 }
 
 /* ---------- the cart page: the lines on the left, the summary on the right ---------- */
@@ -3143,8 +3270,8 @@ div.cont-proprii {
 }
 .cos-rand {
   display: grid;
-  grid-template-columns: 6rem minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "imagine detalii cantitate subtotal scoate";
+  grid-template-columns: 6rem minmax(0, 1fr) auto auto;
+  grid-template-areas: "imagine detalii controale subtotal";
   align-items: center;
   gap: 0.5rem 1.25rem;
   padding: 1rem 0;
@@ -3195,15 +3322,25 @@ div.cont-proprii {
   margin: 0.15rem 0 0;
   font-size: 0.85rem;
 }
-.cos-cantitate {
-  grid-area: cantitate;
+.cos-rand .cos-widget {
+  grid-area: controale;
+}
+.cos-rand > .cos-avertisment {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+/* the order of the lines, above them */
+.cos-ordine {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
+  margin: 0 0 0.9rem;
 }
-.cos-cantitate label {
-  color: var(--cerneala-slaba);
-  font-size: 0.85rem;
+.cos-ordine label {
+  font-weight: 700;
+}
+.cos-ordine select {
+  width: auto;
 }
 .cos-subtotal {
   grid-area: subtotal;
@@ -3213,9 +3350,6 @@ div.cont-proprii {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.cos-scoate {
-  grid-area: scoate;
 }
 .buton-scoate {
   display: inline-flex;
@@ -3466,8 +3600,7 @@ div.cont-proprii {
     grid-template-columns: 5rem minmax(0, 1fr) auto;
     grid-template-areas:
       "imagine detalii detalii"
-      ". cantitate subtotal"
-      ". scoate scoate";
+      ". controale subtotal";
   }
 }
 
@@ -4140,4 +4273,497 @@ div.cont-proprii {
   color: var(--cerneala-slaba);
   font-size: 0.88rem;
   font-weight: 400;
+}
+
+/* ---------- Lab 11 ---------- */
+
+/* Task 4: the customer service line, in the footer. Open: the seafoam dot; closed: grey. */
+.relatii-clienti {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--raza-mica);
+  background: rgb(233 237 236 / 0.08);
+  color: rgb(233 237 236 / 0.85);
+}
+.relatii-clienti.deschis {
+  background: rgb(140 199 182 / 0.16);
+  color: var(--nichel);
+}
+.relatii-clienti .fa-headset {
+  color: var(--spuma);
+}
+.subsol address .fa-solid,
+.subsol li .fa-solid,
+.subsol p > .fa-store {
+  width: 1.1em;
+  margin-right: 0.3rem;
+  color: var(--spuma);
+  text-align: center;
+}
+
+/* Task 8: the language buttons, at the bottom of the footer */
+.limbi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+.limbi span {
+  margin-right: 0.25rem;
+}
+.limbi button {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid rgb(233 237 236 / 0.35);
+  border-radius: var(--raza-mica);
+  background: transparent;
+  color: var(--nichel);
+  font: inherit;
+  cursor: pointer;
+}
+.limbi button:hover {
+  border-color: var(--spuma);
+}
+.limbi button[aria-pressed="true"] {
+  background: var(--spuma);
+  border-color: var(--spuma);
+  color: var(--palisandru);
+  font-weight: 700;
+}
+
+/* Task 8: the home page's local time, and its categories from the database */
+.ora-locala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.45rem;
+  margin-top: 1.5rem;
+  color: var(--cerneala-slaba);
+}
+.ora-locala strong {
+  color: var(--cerneala);
+  font-size: 1.15rem;
+}
+.ora-locala .fa-clock {
+  color: var(--spuma-inchis);
+}
+.categorii h3 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--cerneala);
+  text-decoration: none;
+}
+.categorii h3 a:hover {
+  text-decoration: underline;
+}
+.categorii h3 .icon-categorie {
+  font-size: 0.95rem;
+}
+.categorii li {
+  border-top-color: var(--culoare-categorie, var(--palisandru));
+}
+.categorii .categorii-numar {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--cerneala);
+}
+
+/* Task 5: the instrument of the day. Rosewood with a band of sand, the category's colour on
+   the picture's edge, a gold star: it should be seen before the list. */
+.produsul-zilei {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin: 0 0 2rem;
+  padding: 1rem 1.5rem 1rem 1rem;
+  border-radius: var(--raza);
+  background:
+    radial-gradient(circle at 100% 0, rgb(232 213 169 / 0.28), transparent 45%),
+    var(--palisandru);
+  color: var(--nichel);
+  box-shadow: 0 0.5rem 1.5rem rgb(43 27 33 / 0.18);
+}
+.produsul-zilei-imagine img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--raza-mica);
+  border-bottom: 4px solid var(--culoare-categorie, var(--spuma));
+  background: var(--sidef);
+}
+.produsul-zilei-text p {
+  margin: 0;
+}
+.produsul-zilei-insigna {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--nisip);
+  color: var(--palisandru);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.produsul-zilei-insigna .fa-star {
+  color: #b7801a;
+}
+.produsul-zilei .produsul-zilei-nume {
+  margin: 0.45rem 0 0.2rem;
+  font-family: var(--font-titlu);
+  font-size: var(--pas-2);
+  font-weight: 700;
+  line-height: 1.05;
+}
+.produsul-zilei-nume a {
+  color: var(--sidef);
+  text-decoration: none;
+}
+.produsul-zilei-nume a:hover {
+  text-decoration: underline;
+}
+.produsul-zilei-detalii {
+  color: rgb(233 237 236 / 0.8);
+  font-size: 0.95rem;
+}
+.produsul-zilei .produsul-zilei-pret {
+  margin-top: 0.35rem;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.produsul-zilei .buton.produsul-zilei-buton {
+  background: var(--nisip);
+  border-color: var(--nisip);
+  color: var(--palisandru);
+  white-space: nowrap;
+}
+.produsul-zilei .buton.produsul-zilei-buton:hover {
+  background: var(--sidef);
+  border-color: var(--sidef);
+}
+.produsul-zilei :focus-visible {
+  outline-color: var(--nisip);
+}
+@media (max-width: 40rem) {
+  .produsul-zilei {
+    grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+    padding-right: 1rem;
+  }
+  .produsul-zilei-buton {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Task 6: the price in euro, after the price in lei, only while the pointer is over it (or
+   while it has the keyboard's focus: a phone has no pointer to hover with, a tap focuses it) */
+.pret-ron {
+  border-bottom: 1px dotted currentColor;
+  cursor: help;
+}
+.pret-ron:focus-visible {
+  outline: 2px solid var(--spuma-inchis);
+  outline-offset: 2px;
+}
+.pret-euro {
+  display: none;
+  font-weight: 400;
+  color: var(--cerneala-slaba);
+}
+.produsul-zilei .pret-euro {
+  color: var(--nisip);
+}
+.pret-ron:hover .pret-euro,
+.pret-ron:focus .pret-euro {
+  display: inline;
+}
+
+/* Task 7: what the account looked at today */
+.vazute-azi {
+  margin: 2.5rem 0 0;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-radius: var(--raza);
+  background: var(--sidef);
+  border: 1px solid var(--linie);
+}
+.vazute-azi h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  font-size: var(--pas-1);
+}
+.vazute-azi h2 .fa-solid {
+  color: var(--spuma-inchis);
+}
+.vazute-azi-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: 1rem 1.25rem;
+}
+.vazute-azi-lista a {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--cerneala);
+  text-decoration: none;
+}
+.vazute-azi-lista a:hover .vazute-azi-nume {
+  text-decoration: underline;
+}
+.vazute-azi-lista img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--raza-mica);
+  background: var(--nichel);
+}
+.vazute-azi-nume {
+  font-weight: 700;
+  line-height: 1.25;
+}
+.produs + .produsul-zilei,
+.produs ~ .produsul-zilei {
+  margin-top: 2.5rem;
+}
+
+/* Task 2: the buyers' rating on a product page, and the rating page */
+.nota-cumparatori {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: -0.25rem 0 0.75rem;
+  color: var(--cerneala-slaba);
+}
+.nota-cumparatori .fa-star {
+  color: #c68a14;
+}
+.pagina-nota {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 1.5rem 3rem;
+  align-items: start;
+  max-width: 60rem;
+}
+.nota-imagine img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--raza);
+  border-bottom: 5px solid var(--culoare-categorie, var(--spuma-inchis));
+  background: var(--sidef);
+}
+.nota-corp h1 {
+  margin: 0.5rem 0 0.75rem;
+}
+.stele-nota {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: 0;
+}
+.stele-nota legend {
+  margin-bottom: 0.6rem;
+  font-weight: 700;
+}
+.stele-nota-randuri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.stele-nota input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+/* A star with its number inside: the shape is cut out of a square (clip-path), the number sits
+   in the middle. Grey, then gold up to the one chosen. */
+.stea {
+  display: inline-grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  padding-top: 0.35rem;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  background: var(--linie);
+  color: var(--cerneala);
+  font-weight: 800;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background-color 0.12s, transform 0.12s;
+}
+.stele-nota label.stea:hover {
+  transform: scale(1.08);
+}
+.stele-nota:has(input:focus-visible) .stele-nota-randuri {
+  outline: 2px solid var(--spuma-inchis);
+  outline-offset: 4px;
+  border-radius: var(--raza-mica);
+}
+.stele-nota-randuri:has(#nota-1:checked) label:nth-of-type(-n + 1),
+.stele-nota-randuri:has(#nota-2:checked) label:nth-of-type(-n + 2),
+.stele-nota-randuri:has(#nota-3:checked) label:nth-of-type(-n + 3),
+.stele-nota-randuri:has(#nota-4:checked) label:nth-of-type(-n + 4),
+.stele-nota-randuri:has(#nota-5:checked) label:nth-of-type(-n + 5),
+.stele-date .stea.plina {
+  background: #e0a526;
+}
+.stele-nota-randuri input:checked + label {
+  color: var(--palisandru);
+  transform: scale(1.12);
+}
+.stele-capete {
+  display: flex;
+  justify-content: space-between;
+  max-width: 19.5rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--cerneala-slaba);
+}
+.stele-date {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+}
+.stele-date .stea {
+  cursor: default;
+}
+.nota-detaliu {
+  margin-top: 1rem;
+  color: var(--cerneala-slaba);
+  font-size: 0.9rem;
+}
+@media (max-width: 40rem) {
+  .pagina-nota {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nota-imagine {
+    max-width: 18rem;
+  }
+}
+
+/* Task 3: each visit's SQL commands, on /log?sql=true */
+.jurnal-sql {
+  grid-column: 1 / -1;
+  margin: 0.4rem 0 0.2rem;
+  font-size: 0.9rem;
+}
+.jurnal-sql summary {
+  cursor: pointer;
+  color: var(--spuma-inchis);
+}
+.jurnal-sql ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.75rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.jurnal-sql code {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+.jurnal-sql-durata {
+  margin-left: 0.4rem;
+  color: var(--cerneala-slaba);
+  white-space: nowrap;
+}
+.jurnal-sql-total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 1rem 0 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--raza-mica);
+  background: var(--sidef);
+  border: 1px solid var(--linie);
+}
+.tabel-jurnal .jurnal-sql {
+  margin: 0;
+  min-width: 18rem;
+}
+.vazute-azi + .produsul-zilei {
+  margin-top: 2rem;
+}
+.jurnal .jurnal-sql li {
+  display: list-item;
+  padding: 0.15rem 0;
+  border: 0;
+}
+.jurnal li:has(> .jurnal-sql[open]) {
+  align-items: start;
+}
+
+/* ---------- Lab 12: small screens and large text ---------- */
+/* a file field on a small phone: its button and "No file chosen" may be wider than the column */
+.camp-imagine {
+  grid-template-columns: minmax(0, 1fr);
+}
+input[type="file"] {
+  width: 100%;
+  min-width: 0;
+}
+/* a folder's path on the contact messages' page breaks instead of widening the page */
+.continut code {
+  overflow-wrap: anywhere;
+}
+/* the instrument of the day on a narrow phone: the picture above, the text under it */
+@media (max-width: 26rem) {
+  .produsul-zilei {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .produsul-zilei-imagine {
+    max-width: 12rem;
+  }
+}
+.produsul-zilei-insigna {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+/* an email address in the footer, with the text made very large on a phone: it breaks, not the page */
+.subsol address a,
+.subsol-jos p {
+  overflow-wrap: anywhere;
+}
+/* a heading's single long word, with very large text on a phone: hyphenated instead of widening the page */
+h1,
+h2 {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+/* a product's specifications on a narrow screen (or with very large text): each name above its value */
+@media (max-width: 30rem) {
+  .specificatii {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+  .specificatii dd {
+    margin-bottom: 0.55rem;
+  }
+}
+.paginare {
+  flex-wrap: wrap;
+}
+.erou + .produsul-zilei {
+  margin-top: 2.5rem;
+}
+/* a card's price stays on one line, the stock note beside it wraps instead */
+.card-pret-stoc .pret {
+  white-space: nowrap;
+}
+/* on a product's page the column is wide: the control and the button stay a compact pair */
+.produs-info .cos-adauga {
+  max-width: 24rem;
 }

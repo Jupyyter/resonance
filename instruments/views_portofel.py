@@ -20,7 +20,7 @@ from django.views.decorators.http import require_POST
 
 from . import plati
 from .forms import AdresaForm
-from .views_conturi import CHEIE_ADRESA, din_panou, inapoi_la, spre_detalii
+from .views_conturi import CHEIE_ADRESA, _salveaza_in_sesiune, din_panou, inapoi_la, spre_detalii
 from .views_cos import spre_stripe
 
 jurnal = logging.getLogger(__name__)
@@ -28,6 +28,13 @@ jurnal = logging.getLogger(__name__)
 
 # ---------- addresses ----------
 
+
+
+def _inapoi_la_adrese(request):
+    """Back to the addresses, after one changed. The profile page shows the default one from the
+    session's copy of the account (views_conturi.date_sesiune), so that copy is made again first."""
+    _salveaza_in_sesiune(request, request.user)
+    return redirect(inapoi_la(request, "adrese"))
 
 @login_required
 def adresa(request, id=None):
@@ -52,7 +59,7 @@ def adresa(request, id=None):
             noua.is_default = True
         noua.save()
     messages.success(request, f"Saved: {noua.label}.", extra_tags="adrese")
-    return redirect(inapoi_la(request, "adrese"))
+    return _inapoi_la_adrese(request)
 
 
 @login_required
@@ -64,7 +71,7 @@ def adresa_implicita(request, id):
         aleasa.is_default = True
         aleasa.save(update_fields=["is_default"])
     messages.success(request, f"{aleasa.label} is chosen first at checkout now.", extra_tags="adrese")
-    return redirect(inapoi_la(request, "adrese"))
+    return _inapoi_la_adrese(request)
 
 
 @login_required
@@ -77,7 +84,7 @@ def sterge_adresa(request, id):
         urmatoarea.is_default = True
         urmatoarea.save(update_fields=["is_default"])
     messages.info(request, f"Deleted: {aleasa.label}.", extra_tags="adrese")
-    return redirect(inapoi_la(request, "adrese"))
+    return _inapoi_la_adrese(request)
 
 
 # ---------- cards ----------

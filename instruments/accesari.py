@@ -1,11 +1,11 @@
-"""The site's visit log: the Accesare class (lab 1) and what the /log page needs (lab 2).
+"""The site's visit log: what a visit can do (lab 1), and what the /log page needs (lab 2).
 
-Visits are kept in the `accesari` list, in memory, so they disappear when the server restarts
-(a database comes in lab 3). They're recorded by AccesariMiddleware (middleware.py), once per
-request to one of the shop's pages, so the views don't have to remember to do it.
+The visits themselves are the Accesare model (models.py), in the database since lab 9: they
+survive a restart. They're recorded by AccesariMiddleware (middleware.py), once per request to
+one of the shop's pages, so the views don't have to remember to do it. Once they're older than
+settings.ACCESARI_ARHIVATE_DUPA_ZILE, the monthly task moves them into a zip (programare.py).
 """
 from collections import Counter
-from itertools import count
 from urllib.parse import urlsplit
 
 from django.urls import URLPattern, reverse
@@ -15,30 +15,24 @@ from django.utils.html import format_html
 from .dates import FORMAT_DATA, FORMAT_ORA, formateaza_data
 
 
-class Accesare:
-    """One visit to a page of the site."""
+class MetodeAccesare:
+    """What a visit knows how to do: the Accesare model (models.py) inherits all of this.
 
-    # A counter shared by the whole class: next() gives 1, 2, 3 ... one number per new visit.
-    _urmatorul_id = count(1)
-
-    def __init__(self, ip_client, url, parametri=None):
-        self.id = next(Accesare._urmatorul_id)
-        self.ip_client = ip_client
-        self.url = url  # the full address, query string included
-        # Not "parametri={}" in the line above: a {} written there is created ONCE and then shared
-        # by every Accesare made without parameters, so changing one would change them all.
-        self.parametri = parametri if parametri is not None else {}
-        self.data = timezone.localtime()  # a datetime: this moment, in the shop's time zone
+    Lab 1 had Accesare as a plain class, its visits in a list in memory, lost at every restart.
+    Since lab 9 it's a model: every visit is a row of the instruments_accesare table, kept until
+    the monthly archiving (programare.arhiveaza_accesari) moves the old ones into a zip file.
+    """
 
     @classmethod
     def din_cerere(cls, request):
-        """Records a visit from a Django request: creates it, keeps it and prints it."""
-        accesare = cls(
+        """Records a visit from a Django request: creates it, saves it and prints it."""
+        utilizator = getattr(request, "user", None)
+        accesare = cls.objects.create(
             ip_client=getattr(request, "ip_client", None),  # set by IpMiddleware
             url=request.build_absolute_uri(),
             parametri=dict(request.GET.lists()),  # {"a": ["1", "2"]}: a name can appear several times
+            utilizator=utilizator if utilizator is not None and utilizator.is_authenticated else None,
         )
-        accesari.append(accesare)
         print(accesare, end="\n\n")  # shows in the terminal where "runserver" is running
         return accesare
 
@@ -73,7 +67,7 @@ class Accesare:
 
     def data_text(self):
         """Date and time of the visit, as text: "Joi, 19 Noiembrie 2026, 14:03:51"."""
-        return formateaza_data(self.data, f"{FORMAT_DATA}, {FORMAT_ORA}")
+        return formateaza_data(timezone.localtime(self.data), f"{FORMAT_DATA}, {FORMAT_ORA}")
 
     def calculeaza_data(self, ce="", format=FORMAT_DATA):
         """The HTML of the "Data și ora" section, for the moment of this visit.
@@ -85,8 +79,9 @@ class Accesare:
         format_html escapes the text it inserts and marks the result as safe HTML, so a template
         can show it as it is (a plain string with tags in it would be escaped by the template).
         """
-        zi = formateaza_data(self.data, format)
-        ora = formateaza_data(self.data, FORMAT_ORA)
+        moment = timezone.localtime(self.data)  # saved in UTC, shown in the shop's time zone
+        zi = formateaza_data(moment, format)
+        ora = formateaza_data(moment, FORMAT_ORA)
         if ce == "zi":
             text = zi
         elif ce == "timp":
@@ -107,8 +102,12 @@ class Accesare:
         return "\n".join(f"{camp}: {valoare}" for camp, valoare in campuri.items())
 
 
-# Every visit since the server started, oldest first.
-accesari = []
+def toate():
+    """Every visit still in the table, oldest first (the archived ones are in the zip files)."""
+    from .models import Accesare  # here: models.py imports this module
+
+    # lab 11: without each visit's SQL commands (a long list), read only where they're shown
+    return Accesare.objects.order_by("id").defer("sql")
 
 
 def pagina_din_cale(cale):
@@ -121,7 +120,7 @@ def pagina_din_cale(cale):
 
 def gaseste(id_accesare):
     """The visit with this id, or None."""
-    return next((a for a in accesari if a.id == id_accesare), None)
+    return toate().filter(pk=id_accesare).first()
 
 
 def pagini_fara_parametri():
@@ -146,7 +145,8 @@ def pagini_extreme():
     so each side is a list.
     """
     vizite = Counter({pagina: 0 for pagina in pagini_fara_parametri()})
-    vizite.update(a.pagina() for a in accesari)
+    # only the url column is read: a page is worked out from it, like Accesare.pagina() does
+    vizite.update(pagina_din_cale(urlsplit(url).path) for url in toate().values_list("url", flat=True))
     if not vizite:
         return ([], 0), ([], 0)
     minim, maxim = min(vizite.values()), max(vizite.values())

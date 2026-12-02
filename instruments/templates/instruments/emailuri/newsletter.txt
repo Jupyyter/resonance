@@ -1,0 +1,23 @@
+{% autoescape off %}Newsletter no. {{ numar }}
+
+Hello {{ utilizator.first_name|default:utilizator.username }}, here's the shop this week.
+{% if al_saptamanii %}
+INSTRUMENT OF THE WEEK
+{{ al_saptamanii.nume }} ({{ al_saptamanii.categorie }}), {{ al_saptamanii.pret }}
+{{ al_saptamanii.link }}
+{% endif %}{% if noi %}
+NEW IN THE SHOP
+{% for i in noi %}- {{ i.nume }}, {{ i.pret }}: {{ i.link }}
+{% endfor %}{% endif %}{% if alese %}
+{% if categorie %}PICKED FOR YOU, FROM {{ categorie|upper }}{% else %}OUR CUSTOMERS' FAVOURITES{% endif %}
+{% for i in alese %}- {{ i.nume }}, {{ i.pret }}: {{ i.link }}
+{% endfor %}{% endif %}{% if ultimele %}
+THE LAST FEW
+{% for i in ultimele %}- {{ i.nume }}, {{ i.pret }}: only {{ i.stoc }} left. {{ i.link }}
+{% endfor %}{% endif %}
+Every instrument: {{ link_produse }}
+
+--
+{{ companie.name }}, {{ companie.address }}
+You get this newsletter because you have an account at {{ companie.name }}.
+{% endautoescape %}

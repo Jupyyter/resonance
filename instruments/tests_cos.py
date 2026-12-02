@@ -1,8 +1,10 @@
 """The cart and checkout, for guests and accounts. Run with the others:  python manage.py test instruments
 
-The test client keeps its own session, like a browser: what one request puts in the cart, the
-next one finds there.
+Lab 10: the cart is in the browser (localStorage, static/js/cos.js), where these tests can't go.
+Here, self.local stands for it, and adauga() sends it to the server the way "Cumpără" does
+(/cos/cumpara); from there on the order is made from the session's copy, as before.
 """
+import json
 import uuid
 
 from django.contrib.auth import get_user_model
@@ -40,8 +42,18 @@ class CosTest(TestCase):
             street="Strada Lăpușneanu 12", city="Iași", county="Iași", is_default=True,
         )
 
-    def adauga(self, instrument, cantitate=1, **altele):
-        return self.client.post(f"/cos/adauga/{instrument.pk}", {"cantitate": cantitate, **altele})
+    def setUp(self):
+        self.local = {}  # the browser's cart: {"<id>": quantity}
+
+    def cumpara(self, produse):
+        """"Cumpără": the browser's cart, as cos.js sends it."""
+        corp = {"produse": {id: {"cantitate": cantitate, "pret": 1} for id, cantitate in produse.items()}}
+        return self.client.post("/cos/cumpara", json.dumps(corp), content_type="application/json")
+
+    def adauga(self, instrument, cantitate=1):
+        """Adds to the browser's cart, then sends it with "Cumpără", ready for the checkout."""
+        self.local[str(instrument.pk)] = self.local.get(str(instrument.pk), 0) + cantitate
+        return self.cumpara(self.local)
 
     def in_cos(self):
         return self.client.session.get("cos", {})
@@ -50,71 +62,102 @@ class CosTest(TestCase):
         """Checkout, past its last look at the order (confirmat=da: the window's button)."""
         return self.client.post("/cos/comanda", {"livrare": "curier", "plata": "cash_on_delivery", "confirmat": "da", **alegeri})
 
-    # ---------- filling the cart ----------
+    # ---------- lab 10: the cart in the browser, "Cumpără" ----------
 
-    def test_adauga_si_inapoi_la_produs(self):
-        raspuns = self.adauga(self.strat, 2, next=f"/produse/{self.strat.pk}")
-        self.assertRedirects(raspuns, f"/produse/{self.strat.pk}", fetch_redirect_response=False)
-        self.assertEqual(self.in_cos(), {str(self.strat.pk): 2})
-        pagina = self.client.get(f"/produse/{self.strat.pk}").content.decode()
-        self.assertIn("Added to your cart: 2 × Stratocaster.", pagina)
-        self.assertIn('<span class="numar-cos">2', pagina)  # the number next to "Cart"
-        self.assertIn("2 in your cart.", pagina)
+    def test_cumpara_trimite_cosul(self):
+        raspuns = self.cumpara({str(self.strat.pk): 2, str(self.tele.pk): 1})
+        self.assertEqual(raspuns.json(), {"ok": True, "redirect": "/cos/comanda"})
+        self.assertEqual(self.in_cos(), {str(self.strat.pk): 2, str(self.tele.pk): 1})
+        # the browser's price is never used: the order has the shop's
+        self.comanda(**OASPETE)
+        self.assertEqual(Order.objects.get().total(), 2 * 4599 + 3999)
 
-    def test_nu_trece_de_stoc(self):
-        self.adauga(self.strat, 2)
-        self.adauga(self.strat, 5)
+    def test_cumpara_nu_trece_de_stoc(self):
+        self.cumpara({str(self.strat.pk): 7})
         self.assertEqual(self.in_cos(), {str(self.strat.pk): 3})
-        self.assertContains(self.client.get("/cos_virtual"), "all of them are in your cart now")
+        self.assertContains(self.client.get("/cos/comanda"), "Only 3 of the Stratocaster left")
 
-    def test_epuizat_sau_inexistent(self):
-        self.adauga(self.epuizat)
+    def test_cumpara_epuizat_sau_inexistent(self):
+        raspuns = self.cumpara({str(self.epuizat.pk): 1, "9999": 1})
+        self.assertFalse(raspuns.json()["ok"])
+        self.assertIn("None of these can be bought", raspuns.json()["mesaj"])
         self.assertEqual(self.in_cos(), {})
-        self.assertEqual(self.client.post("/cos/adauga/9999").status_code, 404)
 
-    def test_doar_post(self):
-        for adresa in (f"/cos/adauga/{self.strat.pk}", f"/cos/modifica/{self.strat.pk}", f"/cos/scoate/{self.strat.pk}"):
-            with self.subTest(adresa):
-                self.assertEqual(self.client.get(adresa).status_code, 405)
+    def test_cumpara_doar_post_si_json(self):
+        self.assertEqual(self.client.get("/cos/cumpara").status_code, 405)
+        raspuns = self.client.post("/cos/cumpara", "nu e json", content_type="application/json")
+        self.assertEqual(raspuns.status_code, 400)
 
-    def test_next_spre_alt_site_e_ignorat(self):
-        raspuns = self.adauga(self.strat, next="https://evil.example/")
-        self.assertRedirects(raspuns, f"/produse/{self.strat.pk}", fetch_redirect_response=False)
+    def test_cumpara_inlocuieste_cosul_trimis_inainte(self):
+        self.cumpara({str(self.strat.pk): 2})
+        self.cumpara({str(self.tele.pk): 1})
+        self.assertEqual(self.in_cos(), {str(self.tele.pk): 1})
 
-    def test_modifica_si_scoate(self):
-        self.adauga(self.strat, 1)
-        self.adauga(self.tele, 1)
-        self.client.post(f"/cos/modifica/{self.strat.pk}", {"cantitate": 3})
-        self.assertEqual(self.in_cos()[str(self.strat.pk)], 3)
-        self.client.post(f"/cos/modifica/{self.strat.pk}", {"cantitate": 0})  # 0 takes it out
-        self.client.post(f"/cos/scoate/{self.tele.pk}")
-        self.assertEqual(self.in_cos(), {})
+    def test_datele_produselor(self):
+        date_ = self.client.get(f"/cos/date?id={self.strat.pk}&id={self.epuizat.pk}&id=9999&id=abc").json()["produse"]
+        self.assertEqual(date_[str(self.strat.pk)], {
+            "nume": "Stratocaster", "pret": "4599.00", "stoc": 3, "url": f"/produse/{self.strat.pk}",
+            "imagine": "", "categorie": "Guitars",
+        })
+        self.assertEqual(date_[str(self.epuizat.pk)]["stoc"], 0)
+        self.assertNotIn("9999", date_)
 
     def test_pagina_cosului(self):
-        self.assertContains(self.client.get("/cos_virtual"), "Your cart is empty.")
+        pagina = self.client.get("/cos_virtual")
+        # drawn by cos.js from the browser's cart; the server sends the frame and "Cumpără"
+        self.assertContains(pagina, "data-cos-pagina")
+        self.assertContains(pagina, 'action="/cos/cumpara" data-cos-cumpara')
+        self.assertContains(pagina, "Buy</button>")
+        self.assertContains(pagina, '<option value="pret-a">Price, lowest first</option>', html=True)
+        self.assertEqual(pagina.context["de_restaurat"], {})
+
+    def test_comanda_neterminata_se_intoarce_in_cos(self):
+        # "Cumpără", then back to the cart without ordering: it goes back to the browser's cart
         self.adauga(self.strat, 2)
-        self.adauga(self.tele, 1)
-        pagina = self.client.get("/cos_virtual").content.decode()
-        self.assertIn("Stratocaster", pagina)
-        self.assertIn("9,198 lei", pagina)  # 2 × 4,599
-        self.assertIn("13,197 lei", pagina)  # the total
-        self.assertIn("3 instruments", pagina)
-        self.assertIn("Go to checkout", pagina)
+        pagina = self.client.get("/cos_virtual")
+        self.assertEqual(pagina.context["de_restaurat"][str(self.strat.pk)]["cantitate"], 2)
+        self.assertContains(pagina, 'id="cos-de-restaurat"')
+        self.assertEqual(self.in_cos(), {})  # the browser's cart is the cart again
 
     def test_stocul_scazut_intre_timp(self):
         self.adauga(self.strat, 3)
         self.adauga(self.tele, 1)
         Instrument.objects.filter(pk=self.strat.pk).update(stock=1)
         Instrument.objects.filter(pk=self.tele.pk).update(stock=0)
-        pagina = self.client.get("/cos_virtual").content.decode()
-        self.assertIn("Only 1 of the Stratocaster left now", pagina)
-        self.assertIn("The Telecaster sold out since you added it", pagina)
-        self.assertEqual(self.in_cos(), {str(self.strat.pk): 1})
+        pagina = self.client.get("/cos_virtual")
+        self.assertContains(pagina, "Only 1 of the Stratocaster left now")
+        self.assertContains(pagina, "The Telecaster sold out since you added it")
+        self.assertEqual(list(pagina.context["de_restaurat"]), [str(self.strat.pk)])
+        self.assertEqual(pagina.context["de_restaurat"][str(self.strat.pk)]["cantitate"], 1)
 
     def test_cosul_ramane_dupa_login(self):
         self.adauga(self.strat, 2)
         self.client.post("/login", {"username": "ana", "password": "parola-lunga-123"})
         self.assertEqual(self.in_cos(), {str(self.strat.pk): 2})
+
+    def test_controalele_pe_paginile_produselor(self):
+        # lab 10: the cart's controls are drawn by cos.js inside this box, from its data-*
+        pagina = self.client.get(f"/produse/{self.strat.pk}")
+        self.assertContains(pagina, f'data-id="{self.strat.pk}" data-nume="Stratocaster" data-pret="4599.00"')
+        self.assertContains(pagina, 'data-stoc="3"')
+        self.assertContains(pagina, "Stock: <strong>3</strong>")
+        # unavailable: no controls, "Unavailable" in red, and a grey card on the listing
+        pagina = self.client.get(f"/produse/{self.epuizat.pk}")
+        self.assertNotContains(pagina, "data-cos-produs")
+        self.assertContains(pagina, '<span class="indisponibil">Unavailable</span>')
+        self.assertContains(self.client.get("/produse"), "card-indisponibil")
+
+    def test_indisponibilele_la_final_in_orice_ordine(self):
+        def ordinea(adresa):
+            return [i.name for i in self.client.get(adresa).context["pagina"]]
+
+        # newest first, by name, by price, either way: the Jazzmaster (stock 0) is always last
+        for adresa in ("/produse", "/produse?by=name", "/produse?by=name&sort=d", "/produse?by=price&sort=d"):
+            with self.subTest(adresa):
+                self.assertEqual(ordinea(adresa)[-1], "Jazzmaster")
+        self.assertEqual(ordinea("/produse?by=name"), ["Stratocaster", "Telecaster", "Jazzmaster"])
+        self.assertEqual(ordinea("/produse?by=price&sort=d"), ["Stratocaster", "Telecaster", "Jazzmaster"])
+        self.assertEqual(ordinea("/produse?by=price"), ["Telecaster", "Stratocaster", "Jazzmaster"])
 
     # ---------- checkout: a guest ----------
 
@@ -139,8 +182,10 @@ class CosTest(TestCase):
         self.assertEqual((self.strat.stock, self.tele.stock), (1, 0))
         self.assertEqual(self.in_cos(), {})
 
-        # the confirmation, in HTML and text, with the order's own link and the offer of an account
-        self.assertEqual(len(mail.outbox), 1)
+        # the confirmation, in HTML and text, with the order's own link and the offer of an account;
+        # then (lab 10) the invoice, with its PDF, kept in temporar-facturi/oaspeti for a guest
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(mail.outbox[1].subject, f"Your invoice for order {comanda.pk}")
         email = mail.outbox[0]
         self.assertEqual((email.to, email.subject), (["maria@example.com"], f"Order {comanda.pk} is confirmed"))
         self.assertIn(f"/comanda/{comanda.cod}", email.body)
@@ -455,7 +500,8 @@ class AdreseTest(TestCase):
         # its message shows under the addresses' title, not at the top of the page
         pagina = self.client.get("/profil/date")
         self.assertEqual([str(m) for m in pagina.context["mesaje_adrese"]], ["Saved: Studio."])
-        self.assertEqual(pagina.context["mesaje_sus"], [])
+        # at the top, only lab 9's list of the details left empty, if any
+        self.assertEqual([m for m in pagina.context["mesaje_sus"] if "date-lipsa" not in m.tags], [])
 
     def test_adresa_cu_greseli(self):
         # back to /profil/date (the address in the browser doesn't change), with the window open at the
@@ -521,7 +567,8 @@ class AdreseTest(TestCase):
         self.assertContains(pagina, 'action="/profil/date"')
         # in the account's form and in every small form (each window, Make it the default, Delete)
         text = pagina.content.decode()
-        self.assertEqual(text.count('<input type="hidden" name="next" value="/cos/comanda">'), text.count('method="post"') - 1)  # all but Log out
+        # all but Log out and the footer's language buttons (lab 11), which come back to this page itself
+        self.assertEqual(text.count('<input type="hidden" name="next" value="/cos/comanda">'), text.count('method="post"') - 2)
         # an address on another site isn't kept
         raspuns = self.client.post(f"/profil/adrese/{self.birou.pk}/implicita", {"next": "https://rau.example/"})
         self.assertRedirects(raspuns, "/profil/date#adrese", fetch_redirect_response=False)

@@ -1,0 +1,12 @@
+{% autoescape off %}How is your {{ instrument.nume }}, {{ utilizator.first_name|default:utilizator.username }}?
+
+You bought it on {{ cumparat|date:"j F Y" }}. Now that you've played it for a while, how many stars would you give it? Open the link with your rating:
+{% for numar, link in stele %}
+{{ numar }} star{{ numar|pluralize }}: {{ link }}{% endfor %}
+
+One rating per instrument: once it's in, these emails stop.
+
+--
+{{ companie.name }}, {{ companie.address }}
+You get this email because you bought the {{ instrument.nume }} at {{ companie.name }}. It comes once a month until you rate it.
+{% endautoescape %}

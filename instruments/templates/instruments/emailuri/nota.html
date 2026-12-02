@@ -1,0 +1,37 @@
+{% extends "instruments/emailuri/baza.html" %}
+{# Lab 11, task 2: the monthly rating request (taskuri.cere_nota). Five stars, each a link to the  #}
+{# same page with its own number: /nota/<key>?nota=1 ... ?nota=5. A mail app keeps only the styles  #}
+{# written on each tag, so they're all inline. Each star is the ★ character, large and gold; its   #}
+{# number is a second line pulled up over it (a negative margin), so it sits inside the star.      #}
+
+{% block subiect %}How is your {{ instrument.nume }}?{% endblock %}
+{% block rezumat %}One click: how many stars would you give the {{ instrument.nume }}?{% endblock %}
+
+{% block continut %}
+<h1 style="margin:0 0 12px;font-size:26px;line-height:1.2;">How is your {{ instrument.nume }}, {{ utilizator.first_name|default:utilizator.username }}?</h1>
+<p style="margin:0 0 6px;font-size:16px;line-height:1.5;">You bought it on {{ cumparat|date:"j F Y" }}. Now that you've played it for a while, how many stars would you give it?</p>
+<p style="margin:0 0 18px;font-size:16px;line-height:1.5;">Your rating helps other musicians choose, and tells our workshop what to keep doing.</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 6px;">
+  <tr>
+    {% for numar, link in stele %}
+      <td align="center" style="padding:0 5px;">
+        <a href="{{ link }}" title="{{ numar }} out of 5" style="display:block;width:58px;text-decoration:none;color:#2b1b21;">
+          <span style="display:block;height:60px;font-family:Arial,Helvetica,sans-serif;font-size:62px;line-height:60px;color:#e0a526;">&#9733;</span>
+          <span style="display:block;height:24px;margin-top:-40px;margin-bottom:16px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;font-weight:700;color:#2b1b21;">{{ numar }}</span>
+        </a>
+      </td>
+    {% endfor %}
+  </tr>
+  <tr>
+    <td colspan="2" style="padding:2px 5px 0;font-size:13px;color:#5e4f55;">Not good</td>
+    <td></td>
+    <td colspan="2" align="right" style="padding:2px 5px 0;font-size:13px;color:#5e4f55;">Excellent</td>
+  </tr>
+</table>
+
+<p style="margin:22px 0 0;font-size:14px;line-height:1.5;color:#5e4f55;">The star you click opens a page on our site with your rating, ready to send. One rating per instrument: once it's in, these emails stop.</p>
+<p style="margin:8px 0 0;font-size:14px;line-height:1.5;"><a href="{{ instrument.link }}" style="color:#2d6b5d;font-weight:700;">The {{ instrument.nume }} in the shop</a></p>
+{% endblock %}
+
+{% block de_ce %}You get this email because you bought the {{ instrument.nume }} at {{ companie.name }}. It comes once a month until you rate it.{% endblock %}

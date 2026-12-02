@@ -77,7 +77,9 @@ class LivrareTest(TestCase):
 
     def test_pas_cu_pas(self):
         comanda = self.comanda()
-        self.assertEqual(self.subiecte(), [f"Order {comanda.pk} is confirmed"])
+        # lab 10: the invoice follows the confirmation, in its own email, with the PDF
+        self.assertEqual(self.subiecte(), [f"Order {comanda.pk} is confirmed", f"Your invoice for order {comanda.pk}"])
+        self.assertEqual(mail.outbox[1].attachments[0].mimetype, "application/pdf")
         self.assertEqual(list(comanda.events.values_list("step", flat=True)), ["confirmata"])
 
         livrare.avanseaza(comanda, self.la(comanda, 6))
@@ -101,7 +103,9 @@ class LivrareTest(TestCase):
         comanda = self.comanda()
         livrare.avanseaza(comanda, self.la(comanda, 50))
         self.assertEqual(comanda.status, "delivered")
-        self.assertEqual(self.subiecte(), [f"Order {comanda.pk} is confirmed", f"Order {comanda.pk} was delivered"])
+        self.assertEqual(self.subiecte(), [
+            f"Order {comanda.pk} is confirmed", f"Your invoice for order {comanda.pk}", f"Order {comanda.pk} was delivered",
+        ])
         # each step at its own moment, not all at the moment of catching up
         momente = list(comanda.events.values_list("happened_at", flat=True))
         self.assertEqual(momente, sorted(momente))
@@ -113,7 +117,7 @@ class LivrareTest(TestCase):
         livrare.avanseaza(comanda, acum)
         livrare.avanseaza(comanda, acum)
         self.assertEqual(comanda.events.count(), 4)
-        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(len(mail.outbox), 3)  # confirmed, its invoice, the step it reached
 
     def test_ridicare_din_magazin(self):
         comanda = plaseaza_comanda(cos_cu(self.chitara), email="ana@example.com", nume="Ana Pop", telefon="0721 000 000",

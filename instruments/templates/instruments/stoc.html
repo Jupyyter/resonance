@@ -1,9 +1,10 @@
 {# type instrument: instruments.models.Instrument #}
-{# The stock line, for the listing and the product page. limited_stock and out_of_stock are in models.py. #}
+{# The stock line, for the listing, the category pages and the product page. Lab 10: the stock as a #}
+{# number; at 0, "Unavailable" in red (the card around it goes grey: .card-indisponibil).            #}
 {% if instrument.out_of_stock %}
-  <p class="stoc stoc-epuizat">Sold out</p>
+  <p class="stoc stoc-epuizat">Stock: <strong>0</strong> <span class="indisponibil">Unavailable</span></p>
 {% elif instrument.limited_stock %}
-  <p class="stoc stoc-limitat"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Only {{ instrument.stock }} left</p>
+  <p class="stoc stoc-limitat"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Stock: <strong>{{ instrument.stock }}</strong>, only a few left</p>
 {% else %}
-  <p class="stoc">In stock</p>
+  <p class="stoc">Stock: <strong>{{ instrument.stock }}</strong></p>
 {% endif %}

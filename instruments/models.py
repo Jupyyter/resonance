@@ -25,7 +25,9 @@ from django.db.models import F, Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import get_random_string
+from django.utils.translation import get_language
 
+from .accesari import MetodeAccesare
 from .icoane import ALEGERI as ICOANE_CATEGORII
 from .validatori import (
     e_romania,
@@ -52,6 +54,9 @@ class Category(models.Model):
         },
     )
     description = models.TextField()
+    # lab 11, task 8: the same two in Romanian, for the pages shown in Romanian; empty: the English one
+    name_ro = models.CharField("name in Romanian", max_length=50, blank=True)
+    description_ro = models.TextField("description in Romanian", blank=True)
     color = models.CharField(
         max_length=7,
         default="#2D6B5D",
@@ -86,6 +91,15 @@ class Category(models.Model):
     def get_absolute_url(self):
         """The category's own page: /categorii/<name>."""
         return reverse("instruments:categorie", args=[self.name])
+
+    # lab 11, task 8: the name and description in the page's language ({{ c.nume_local }})
+    @property
+    def nume_local(self):
+        return self.name_ro if get_language() == "ro" and self.name_ro else self.name
+
+    @property
+    def descriere_locala(self):
+        return self.description_ro if get_language() == "ro" and self.description_ro else self.description
 
 
 class Brand(models.Model):
@@ -123,6 +137,10 @@ class Brand(models.Model):
 
     def __str__(self):
         return self.name
+
+    def get_absolute_url(self):
+        """The brand's own page: /branduri/<id> (lab 9: a page for each model in the sitemap)."""
+        return reverse("instruments:brand", args=[self.id])
 
 
 class Distributor(models.Model):
@@ -578,6 +596,12 @@ class User(AbstractUser):
     # A blocked account can't log in at all, until a moderator unblocks it. data_blocarii is set
     # by save(), never typed: the moment it was blocked, or empty when it isn't.
     blocat = models.BooleanField("blocked", default=False, help_text="A blocked account can't log in. It's told by email.")
+    # Lab 9, task 5: the daily task (taskuri.marcheaza_date_lipsa) sets the flag when the account
+    # is missing an important detail (settings.DATE_IMPORTANTE) and NZL days have passed since the
+    # last notice; the next page the user opens shows the message and lowers it
+    # (middleware.DateLipsaMiddleware). The date is when it was last set: the NZL days count from it.
+    date_lipsa_de_aratat = models.BooleanField("missing details to show", default=False, editable=False)
+    date_lipsa_anuntate_la = models.DateTimeField("missing details last shown", null=True, blank=True, editable=False)
     data_blocarii = models.DateTimeField("blocked on", null=True, blank=True, editable=False)
 
     class Meta:
@@ -1166,3 +1190,61 @@ class IncercareLogare(models.Model):
 
     def __str__(self):
         return f"{self.username} from {self.ip or 'an unknown address'}"
+
+
+class Accesare(MetodeAccesare, models.Model):
+    """One visit to a page of the shop (lab 1's Accesare class, a model since lab 9).
+
+    Recorded by AccesariMiddleware, shown by /log and /accesare<id>. Its methods (the page, the
+    parameters, the date as text) are in accesari.MetodeAccesare. Visits older than
+    settings.ACCESARI_ARHIVATE_DUPA_ZILE are moved into a zip once a month, as JSON
+    (programare.arhiveaza_accesari), and deleted from here."""
+
+    ip_client = models.GenericIPAddressField("client's IP", null=True, blank=True)
+    url = models.TextField(help_text="The full address, with the query string.")
+    parametri = models.JSONField(default=dict, blank=True, help_text='The query string\'s values: {"a": ["1", "2"]}.')
+    data = models.DateTimeField("when", default=timezone.now, db_index=True)
+    # who was logged in, if anyone: the line between this table and the users in the second
+    # diagram. SET_NULL: deleting an account keeps its visits, without the name
+    utilizator = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="accesari",
+    )
+    # lab 11, task 3: every SQL command the page needed, in order: [{"sql": "SELECT ...", "durata": 0.42}],
+    # the time in milliseconds. Written by AccesariMiddleware once the page is ready.
+    sql = models.JSONField("SQL commands", default=list, blank=True)
+
+    class Meta:
+        verbose_name = "visit"
+        verbose_name_plural = "visits"
+        ordering = ["id"]
+
+
+class Nota(models.Model):
+    """Lab 11, task 2: the rating (1 to 5) an account gave an instrument it bought, from the link
+    in the monthly email (note.py). One per account and instrument, however many times it was
+    bought; once it's given, the emails about that instrument stop."""
+
+    utilizator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="note")
+    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, related_name="note")
+    valoare = models.PositiveSmallIntegerField("rating", help_text="1 to 5 stars.")
+    data = models.DateTimeField("given on", default=timezone.now)
+
+    class Meta:
+        verbose_name = "rating"
+        verbose_name_plural = "ratings"
+        ordering = ["-data"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["utilizator", "instrument"],
+                name="nota_o_data_pe_instrument",
+                violation_error_message="This account has already rated this instrument.",
+            ),
+            models.CheckConstraint(
+                condition=Q(valoare__gte=1, valoare__lte=5),
+                name="nota_intre_1_si_5",
+                violation_error_message="A rating is 1 to 5 stars.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.utilizator} gave {self.instrument} {self.valoare}/5"

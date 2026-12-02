@@ -190,6 +190,15 @@ def avanseaza(comanda, acum=None):
     cu_email = [p for p in noi if p.email]
     if cu_email:
         getattr(emailuri, cu_email[-1].email)(c)
+    if any(p.cheie == "confirmata" for p in noi):
+        # lab 10: the invoice, once, when the order is confirmed (whichever email went with it)
+        from .facturi import trimite_factura  # here: facturi imports emailuri, like this module
+
+        try:
+            trimite_factura(c)
+        except Exception:
+            # ERROR: the order is fine, only its invoice is missing; someone should make it again
+            jurnal.exception("Couldn't make or send the invoice of order %s.", c.pk)
     comanda.refresh_from_db()
     return noi
 

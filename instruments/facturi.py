@@ -1,0 +1,229 @@
+"""Lab 10, task 3: the invoice, a PDF made on the server, emailed to the customer and kept on disk.
+
+It's made once per order, when the order is confirmed (livrare.avanseaza, at the "confirmata" step):
+for cash on delivery as soon as it's placed, for a card once Stripe says it's paid. It's drawn with
+reportlab (pip install reportlab), which writes PDFs from Python without a browser; "platypus" is
+its layout part: paragraphs and tables that flow onto pages by themselves.
+
+The file goes into settings.FACTURI_DOSAR (temporar-facturi), in a folder named after the
+account's username ("oaspeti" for an order without an account), as factura-<seconds since
+1 January 1970>.pdf. The weekly clean-up (taskuri.curatenie) deletes the old ones: each is in
+its email, and can be made again from its order.
+
+The fonts are DejaVu Sans (fonturi/, free to share, licence next to them): the PDF's own fonts
+have no ă, ș or ț, which Romanian names and addresses need.
+"""
+import io
+import logging
+import time
+from pathlib import Path
+
+from django.conf import settings
+from django.utils import timezone
+from django.utils.html import escape
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_RIGHT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from . import emailuri
+
+jurnal = logging.getLogger(__name__)
+
+FONTURI = Path(__file__).resolve().parent / "fonturi"
+
+# The shop's colours (the site's CSS): rosewood, the gold of the logo, green, the page's grey
+PALISANDRU = colors.HexColor("#2b1b21")
+AURIU = colors.HexColor("#e8d5a9")
+VERDE = colors.HexColor("#2d6b5d")
+GRI = colors.HexColor("#5e4f55")
+FUNDAL = colors.HexColor("#f3f5f4")
+LINIE = colors.HexColor("#cdd4d2")
+
+
+def _fonturi():
+    """Registers the two fonts once (reportlab keeps them for the whole process)."""
+    if "DejaVu" not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(TTFont("DejaVu", FONTURI / "DejaVuSans.ttf"))
+        pdfmetrics.registerFont(TTFont("DejaVu-Bold", FONTURI / "DejaVuSans-Bold.ttf"))
+        # <b> inside a paragraph switches to the bold one
+        pdfmetrics.registerFontFamily("DejaVu", normal="DejaVu", bold="DejaVu-Bold", italic="DejaVu", boldItalic="DejaVu-Bold")
+
+
+def _stiluri():
+    baza = ParagraphStyle("baza", fontName="DejaVu", fontSize=9, leading=12, textColor=PALISANDRU)
+    return {
+        "baza": baza,
+        "mic": ParagraphStyle("mic", parent=baza, fontSize=7.5, leading=10, textColor=GRI),
+        "titlu": ParagraphStyle("titlu", parent=baza, fontName="DejaVu-Bold", fontSize=22, leading=26, textColor=AURIU),
+        "antet": ParagraphStyle("antet", parent=baza, fontSize=9, textColor=AURIU),
+        "eticheta": ParagraphStyle("eticheta", parent=baza, fontName="DejaVu-Bold", fontSize=8, textColor=VERDE),
+        "cap": ParagraphStyle("cap", parent=baza, fontName="DejaVu-Bold", textColor=colors.white),
+        "dreapta": ParagraphStyle("dreapta", parent=baza, alignment=TA_RIGHT),
+        "total": ParagraphStyle("total", parent=baza, fontName="DejaVu-Bold", fontSize=12, leading=15, alignment=TA_RIGHT),
+    }
+
+
+def _lei(suma):
+    return emailuri.lei(suma)
+
+
+def _p(text, stil):
+    """A paragraph from plain text: escaped, since a paragraph reads a few HTML-like tags."""
+    return Paragraph(escape(text).replace("\n", "<br/>"), stil)
+
+
+def _descriere_produs(instrument, s):
+    """Every descriptive detail the instruments' table has, with its own page's link, underlined."""
+    link = emailuri.adresa_completa(instrument.get_absolute_url())
+    detalii = [
+        ("Category", instrument.category.name),
+        ("Brand", f"{instrument.brand.name}, {instrument.brand.country}"),
+        ("Condition", instrument.get_condition_display()),
+        ("Materials", ", ".join(instrument.materials) if instrument.materials else ""),
+        ("Weight", f"{instrument.weight_kg:g} kg" if instrument.weight_kg else ""),
+        ("Left-handed", "yes" if instrument.left_handed else "no"),
+        ("Tags", ", ".join(instrument.tags) if instrument.tags else ""),
+        ("Supplied by", instrument.distributor.name if instrument.distributor else ""),
+    ]
+    randuri = " · ".join(f"<b>{escape(n)}:</b> {escape(v)}" for n, v in detalii if v)
+    return [
+        Paragraph(f'<b><a href="{escape(link)}" color="#2d6b5d"><u>{escape(instrument.name)}</u></a></b>', s["baza"]),
+        Paragraph(randuri, s["mic"]),
+        _p(instrument.description, s["mic"]),
+        Paragraph(f'<a href="{escape(link)}" color="#2d6b5d"><u>{escape(link)}</u></a>', s["mic"]),
+    ]
+
+
+def pdf_factura(comanda):
+    """The invoice of an order, as the PDF's bytes."""
+    _fonturi()
+    s = _stiluri()
+    comanda = type(comanda).objects.select_related("user").prefetch_related(
+        "items__instrument__category", "items__instrument__brand", "items__instrument__distributor",
+    ).get(pk=comanda.pk)
+    utilizator = comanda.user
+    plasata = timezone.localtime(comanda.placed_at)
+    admin = settings.ADMINS[0] if settings.ADMINS else settings.COMPANY_INFO["email"]
+    latime = A4[0] - 30 * mm
+
+    elemente = []
+    # the band at the top: the shop and the invoice's number, light on rosewood
+    antet = Table([[
+        [_p(settings.COMPANY_INFO["name"], s["titlu"]), _p(f"{settings.COMPANY_INFO['address']}\n{settings.COMPANY_INFO['phone']}", s["antet"])],
+        [_p("INVOICE", ParagraphStyle("f", parent=s["titlu"], alignment=TA_RIGHT)),
+         _p(f"no. {comanda.pk}\n{plasata:%d.%m.%Y, %H:%M}", ParagraphStyle("fa", parent=s["antet"], alignment=TA_RIGHT))],
+    ]], colWidths=[latime * 0.6, latime * 0.4])
+    antet.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), PALISANDRU),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 12), ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
+        ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+    ]))
+    elemente += [antet, Spacer(1, 8 * mm)]
+
+    # who bought, when, and where to write in case of trouble
+    nume = " ".join(x for x in (utilizator.first_name, utilizator.last_name) if x) if utilizator else ""
+    client = [
+        ("Name", nume or comanda.full_name or "—"),
+        ("Username", utilizator.username if utilizator else "ordered without an account"),
+        ("Email", comanda.email),
+        ("Phone", comanda.phone or (utilizator.phone if utilizator else "") or "—"),
+        ("Delivery", comanda.delivery_address if comanda.by_courier else "collected from the shop"),
+    ]
+    detalii_comanda = [
+        ("Order date", f"{plasata:%d.%m.%Y, %H:%M}"),
+        ("Order", f"no. {comanda.pk}"),
+        ("Payment", comanda.get_payment_method_display()),
+        ("Questions or problems", admin),
+    ]
+    bloc = Table([[
+        [_p("BILLED TO", s["eticheta"])] + [Paragraph(f"<b>{escape(n)}:</b> {escape(v)}".replace("\n", "<br/>"), s["baza"]) for n, v in client],
+        [_p("ORDER", s["eticheta"])] + [Paragraph(f"<b>{escape(n)}:</b> {escape(v)}", s["baza"]) for n, v in detalii_comanda],
+    ]], colWidths=[latime * 0.55, latime * 0.45])
+    bloc.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), FUNDAL),
+        ("BOX", (0, 0), (-1, -1), 0.6, LINIE),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+    ]))
+    elemente += [bloc, Spacer(1, 7 * mm)]
+
+    # the instruments: every detail, the quantity, the unit price and the price for that quantity
+    randuri = [[_p(t, s["cap"]) for t in ("#", "Instrument", "Qty", "Unit price", "Total")]]
+    numar = 0
+    total = 0
+    for index, rand in enumerate(comanda.items.all(), start=1):
+        suma = rand.unit_price * rand.quantity
+        numar += rand.quantity
+        total += suma
+        randuri.append([
+            _p(str(index), s["baza"]),
+            _descriere_produs(rand.instrument, s),
+            _p(str(rand.quantity), s["dreapta"]),
+            _p(_lei(rand.unit_price), s["dreapta"]),
+            Paragraph(f"<b>{escape(_lei(suma))}</b>", s["dreapta"]),
+        ])
+    tabel = Table(randuri, colWidths=[8 * mm, latime - 8 * mm - 14 * mm - 2 * 26 * mm, 14 * mm, 26 * mm, 26 * mm], repeatRows=1)
+    stil = [
+        ("BACKGROUND", (0, 0), (-1, 0), VERDE),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LINEBELOW", (0, 0), (-1, -1), 0.5, LINIE),
+        ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]
+    stil += [("BACKGROUND", (0, i), (-1, i), FUNDAL) for i in range(2, len(randuri), 2)]  # every other line
+    tabel.setStyle(TableStyle(stil))
+    elemente += [tabel, Spacer(1, 5 * mm)]
+
+    # the totals: how many, and the price, underlined twice like on paper
+    totaluri = Table([
+        [_p("Instruments bought", s["dreapta"]), _p(str(numar), s["dreapta"])],
+        [Paragraph("<b>Total to pay</b>", s["total"]), Paragraph(f"<b>{escape(_lei(total))}</b>", s["total"])],
+    ], colWidths=[latime - 40 * mm, 40 * mm])
+    totaluri.setStyle(TableStyle([
+        ("LINEABOVE", (0, 1), (-1, 1), 1, PALISANDRU),
+        ("LINEBELOW", (1, 1), (1, 1), 2, VERDE),
+        ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("BACKGROUND", (0, 1), (-1, 1), AURIU),
+    ]))
+    elemente += [totaluri, Spacer(1, 8 * mm)]
+    elemente.append(_p(
+        f"Prices include VAT. Delivery is free. Something wrong with this order? Write to the site's "
+        f"administrator at {admin}, with the order's number, {comanda.pk}.", s["mic"]))
+
+    memorie = io.BytesIO()
+    SimpleDocTemplate(
+        memorie, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm, topMargin=15 * mm, bottomMargin=15 * mm,
+        title=f"Invoice {comanda.pk}", author=settings.COMPANY_INFO["name"],
+    ).build(elemente)
+    return memorie.getvalue()
+
+
+def salveaza(comanda, continut):
+    """Writes the PDF in temporar-facturi/<username>/factura-<timestamp>.pdf. Returns the path."""
+    dosar = Path(settings.FACTURI_DOSAR) / (comanda.user.username if comanda.user_id else "oaspeti")
+    dosar.mkdir(parents=True, exist_ok=True)
+    secunde = int(time.time())  # seconds since 1 January 1970, as the lab asks
+    while (dosar / f"factura-{secunde}.pdf").exists():  # two invoices in the same second: the next free one
+        secunde += 1
+    cale = dosar / f"factura-{secunde}.pdf"
+    cale.write_bytes(continut)
+    return cale
+
+
+def trimite_factura(comanda):
+    """Makes the order's invoice, keeps it on disk and emails it to the customer. Returns its path."""
+    continut = pdf_factura(comanda)
+    cale = salveaza(comanda, continut)
+    emailuri.trimite(
+        comanda.email, f"Your invoice for order {comanda.pk}", "factura",
+        {"comanda": comanda, "link": emailuri.adresa_completa(comanda.link_secret())},
+        atasamente=[(cale.name, continut, "application/pdf")],
+    )
+    jurnal.info("Invoice for order %s: %s", comanda.pk, cale)
+    return cale

@@ -4,6 +4,7 @@ These tests never reach Stripe: plati._client() is replaced (patch) by a stand-i
 like Stripe's sandbox would. What they check is what this site asks of Stripe (the parameters),
 and what it does with each answer: paid, not paid yet, refused, expired, Stripe not answering.
 """
+import json
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
@@ -81,7 +82,9 @@ class PlataTest(TestCase):
     # ---------- helpers ----------
 
     def in_cos(self):
-        self.client.post(f"/cos/adauga/{self.chitara.pk}", {"cantitate": 1})
+        """The guitar in the browser's cart, sent with "Cumpără" (lab 10: the cart is in localStorage)."""
+        self.client.post("/cos/cumpara", json.dumps({"produse": {str(self.chitara.pk): {"cantitate": 1}}}),
+                         content_type="application/json")
 
     def oaspete_cu_cardul(self):
         """A guest orders with a new card; returns the answer (towards Stripe's page) and the order."""
@@ -163,12 +166,13 @@ class PlataTest(TestCase):
         self.assertEqual((comanda.status, comanda.stripe_payment, comanda.card), ("processing", "pi_1", "Visa •••• 4242"))
         self.assertEqual(comanda.receipt_url, "https://pay.stripe.com/receipts/pi_1")
         self.assertIsNotNone(comanda.paid_at)
-        self.assertEqual([m.subject for m in mail.outbox], [f"Order {comanda.pk} is confirmed"])
+        # the confirmation, then (lab 10) the invoice: an order paid by card gets it once it's paid
+        self.assertEqual([m.subject for m in mail.outbox], [f"Order {comanda.pk} is confirmed", f"Your invoice for order {comanda.pk}"])
         self.assertIn("You paid 4,599.90 lei by card (Visa •••• 4242).", mail.outbox[0].body)
         self.assertEqual(mail.outbox[0].to, ["maria@example.com"])
-        # coming back twice (a reload) confirms it once
+        # coming back twice (a reload) confirms it once: one confirmation, one invoice (lab 10)
         self.client.get(f"/comanda/{comanda.cod}/platita")
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)
 
     def test_intoarcere_fara_plata(self):
         """Arriving at the address proves nothing: Stripe says it isn't paid, so it isn't."""
@@ -255,7 +259,7 @@ class PlataTest(TestCase):
         self.assertRedirects(self.client.get(raspuns["Location"]), f"/profil/comenzi/{comanda.pk}", fetch_redirect_response=False)
         comanda.refresh_from_db()
         self.assertEqual((comanda.status, comanda.stripe_payment, comanda.card), ("processing", "pi_2", "Visa •••• 4242"))
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)  # confirmed, and its invoice (lab 10)
         self.assertFalse(self.client.session.get("cos"))
 
     def test_banca_cere_confirmare(self):
@@ -322,7 +326,7 @@ class PlataTest(TestCase):
             self.assertEqual(raspuns.status_code, 200)
         comanda.refresh_from_db()
         self.assertEqual(comanda.status, "processing")
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)  # confirmed once, and its invoice (lab 10)
 
     @override_settings(STRIPE_WEBHOOK_SECRET="")
     def test_webhook_neconfigurat(self):
@@ -393,7 +397,8 @@ class PlataTest(TestCase):
         self.assertRedirects(inapoi, "/profil/date#carduri", fetch_redirect_response=False)
         pagina = self.client.get("/profil/date")
         self.assertEqual([str(m) for m in pagina.context["mesaje_carduri"]], ["Your card is saved. It's offered first at checkout."])
-        self.assertEqual(pagina.context["mesaje_sus"], [])
+        # at the top, only lab 9's list of the details left empty, if any
+        self.assertEqual([m for m in pagina.context["mesaje_sus"] if "date-lipsa" not in m.tags], [])
         # changed their mind on Stripe's page: back at the cards, no message
         self.assertRedirects(self.client.get("/profil/date?card=renuntat"), "/profil/date#carduri", fetch_redirect_response=False)
         self.assertEqual(self.client.get("/profil/date").context["mesaje_carduri"], [])

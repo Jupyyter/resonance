@@ -1,0 +1,26 @@
+{% extends "instruments/baza.html" %}
+{# type brand: instruments.models.Brand #}
+{# type instrumente: QuerySet[instruments.models.Instrument] #}
+{# Lab 9: a brand's own page (/branduri/<id>), in the sitemap with the instruments and categories. #}
+
+{% block titlu %}{{ brand.name }} | Resonance{% endblock %}
+{% block descriere %}{{ brand.name }} instruments at Resonance: {{ instrumente|length }} in the shop, checked in our Bucharest workshop.{% endblock %}
+
+{% block continut %}
+<nav class="firimituri" aria-label="You are here"><a href="{% url 'instruments:produse' %}">Instruments</a></nav>
+<h1>{{ brand.name }}</h1>
+<p class="introducere">
+  From {{ brand.country }}{% if brand.founded_year %}, making instruments since {{ brand.founded_year }}{% endif %}.
+  {% if brand.website %}<a href="{{ brand.website }}" rel="noopener">Their website</a>.{% endif %}
+</p>
+
+{% if instrumente %}
+  <p class="numarare">{{ instrumente|length }} instrument{{ instrumente|length|pluralize }} in the shop.
+    <a href="{% url 'instruments:produse' %}?brand={{ brand.id }}">Filter and sort them with the others</a>.</p>
+  <ul class="grila-produse coloane-3">
+    {% for i in instrumente %}{% include "instruments/card_instrument.html" %}{% endfor %}
+  </ul>
+{% else %}
+  <p class="gol">There are no {{ brand.name }} instruments in the shop right now.</p>
+{% endif %}
+{% endblock %}
