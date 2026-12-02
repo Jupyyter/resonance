@@ -6,7 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titlu %}Resonance{% endblock %}</title>
   <meta name="description" content="{% block descriere %}Guitars, basses, keyboards, drums and studio gear, checked and set up in our Bucharest workshop before they ship.{% endblock %}">
+  {# before anything is drawn: the page knows JavaScript runs, so what needs it can show (.cu-js) #}
+  <script>document.documentElement.classList.add("cu-js");</script>
   <link rel="icon" href="{% static 'imagini/favicon.svg' %}" type="image/svg+xml">
+  {# what one page needs early, before its body is read (the product page: its 3D model) #}
+  {% block inainte %}{% endblock %}
   <link rel="preload" href="{% static 'fonturi/big-shoulders-display-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'fonturi/karla-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   {# Font Awesome's free solid icons, served from static/ like the fonts: the category icons use them #}
@@ -22,7 +26,7 @@
     {% include "instruments/meniu.html" %}
   </header>
 
-  <main id="continut" class="continut">
+  <main id="continut" class="continut" tabindex="-1">
     {# messages from the messages framework, shown once on the next page that's displayed #}
     {% block mesaje %}{% include "instruments/mesaje_site.html" %}{% endblock %}
     {% block continut %}{% endblock %}
@@ -44,12 +48,22 @@
         <p>{{ companie.opening_hours }}</p>
       </section>
       <section>
-        <h2>This site</h2>
+        <h2>Your orders</h2>
         <ul>
-          <li><a href="{% url 'instruments:info' %}">Server info</a></li>
-          <li><a href="{% url 'instruments:log' %}">Visit log</a></li>
+          <li><a href="{% url 'instruments:urmarire' %}">Track an order</a></li>
+          <li><a href="{% url 'instruments:faq' %}">Delivery and returns</a></li>
         </ul>
       </section>
+      {# lab 8: only the site's administrators may open these two pages, so only they see the links #}
+      {% if vede_jurnalul %}
+        <section>
+          <h2>This site</h2>
+          <ul>
+            <li><a href="{% url 'instruments:info' %}">Server info</a></li>
+            <li><a href="{% url 'instruments:log' %}">Visit log</a></li>
+          </ul>
+        </section>
+      {% endif %}
     </div>
     <div class="subsol-jos">
       {# copyright comes from the "companie" context processor, like the details above #}
@@ -58,6 +72,7 @@
       <p>Your IP address: {{ request.ip_client|default:"unknown" }}</p>
     </div>
   </footer>
+  <script src="{% static 'js/site.js' %}" defer></script>
   {% block scripturi %}{% endblock %}
 </body>
 </html>

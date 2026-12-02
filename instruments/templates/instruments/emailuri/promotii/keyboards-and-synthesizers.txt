@@ -1,0 +1,20 @@
+{% comment %}Lab 7, task 2: the promotion email for keyboards and synthesizers. Plain text: send_mass_mail() can't send HTML. Its variables: subiect (the subject), data_expirare (when it ends), nume_promotie, mesaj, nume_client, instrumente (the ones of this category the person looked at), link, link_dezabonare.{% endcomment %}{% autoescape off %}{{ subiect }}
+
+Hello {{ nume_client }},
+
+{{ mesaj }}
+
+You've been looking at keyboards and synthesizers lately{% if instrumente %}: {{ instrumente|join:", " }}{% endif %}.
+
+Every keyboard we send is switched on and played in our workshop first: each key, the pedals and the outputs are checked, and the latest firmware is installed, so it's ready for the stage or the studio the day it arrives.
+
+See the keyboards and synthesizers: {{ link }}
+
+{{ nume_promotie }} lasts until {{ data_expirare }}.
+
+{{ companie.name }}, {{ companie.address }}
+{{ companie.phone }}, {{ companie.email }}
+
+You get this email because you looked at keyboards and synthesizers on our site, and your account takes offers.
+To stop them: {{ link_dezabonare }}
+{% endautoescape %}

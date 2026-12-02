@@ -1,0 +1,42 @@
+{% extends "instruments/emailuri/baza.html" %}
+{# Lab 7, task 1: the welcome email of an account made with the sign-up form. It greets the person, #}
+{# names them (given name, family name, username) and carries the link that confirms the email:   #}
+{# /confirma_mail/<cod>. The logo is the picture in the header (baza.html), sent inside the email. #}
+{# type utilizator: instruments.models.User #}
+{# type link: str #}
+{# type ore: int #}
+
+{% block subiect %}Welcome to {{ companie.name }}{% endblock %}
+{% block rezumat %}Confirm your email address, and your account is ready to use.{% endblock %}
+
+{% block continut %}
+<h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;">Welcome to {{ companie.name }}{% if utilizator.first_name %}, {{ utilizator.first_name }}{% endif %}!</h1>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.55;">We're glad you're here. Your account is made; one step is left: confirm that this email address is yours, so the order updates and receipts reach you.</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0;font-size:15px;line-height:1.5;border-top:1px solid #cdd4d2;width:100%;">
+  <tr>
+    <td style="padding:8px 16px 8px 0;border-bottom:1px solid #e9edec;color:#5e4f55;width:130px;">Username</td>
+    <td style="padding:8px 0;border-bottom:1px solid #e9edec;font-weight:700;">{{ utilizator.username }}</td>
+  </tr>
+  <tr>
+    <td style="padding:8px 16px 8px 0;border-bottom:1px solid #e9edec;color:#5e4f55;">Given name</td>
+    <td style="padding:8px 0;border-bottom:1px solid #e9edec;">{{ utilizator.first_name|default:"not given yet" }}</td>
+  </tr>
+  <tr>
+    <td style="padding:8px 16px 8px 0;border-bottom:1px solid #e9edec;color:#5e4f55;">Family name</td>
+    <td style="padding:8px 0;border-bottom:1px solid #e9edec;">{{ utilizator.last_name|default:"not given yet" }}</td>
+  </tr>
+</table>
+
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;">
+  <tr>
+    <td style="background:#2b1b21;border-radius:12px;">
+      <a href="{{ link }}" style="display:inline-block;padding:12px 26px;color:#fbfcfb;font-weight:700;font-size:16px;text-decoration:none;">Confirm my email</a>
+    </td>
+  </tr>
+</table>
+<p style="margin:12px 0 0;font-size:14px;line-height:1.55;color:#5e4f55;">Or open this link: <a href="{{ link }}" style="color:#2d6b5d;word-break:break-all;">{{ link }}</a></p>
+<p style="margin:12px 0 0;font-size:14px;line-height:1.55;color:#5e4f55;">It works for {{ ore }} hours. Until you open it, the account can't log in; if it runs out, the login page sends a new one.</p>
+{% endblock %}
+
+{% block de_ce %}You get this email because someone signed up at {{ companie.name }} with this address. If it wasn't you, ignore it: without the link, the account can't be used.{% endblock %}

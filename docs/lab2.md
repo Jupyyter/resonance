@@ -88,6 +88,8 @@ Pages:
 - **Server info** (`/info`): the server's date and time, or only the date or time (`?data=zi`, `?data=timp`).
 - **Visit log** (`/log`): every page visit since the server started, with options for choosing and showing them, plus the least and most visited pages. Each visit has its own page, `/accesare<id>`.
 
+Since lab 8, these pages are for the group Administratori_site only (docs/lab8.md); everyone else gets the 403 page, and doesn't see their links.
+
 Every page shares the same header and footer. The header holds the menu: Home, Instrument categories (submenu: all instruments, then each category; added in lab 4), About (submenu: three links to sections of the About page, setup and repairs, shop history, questions), Contact, Site (submenu: server info, visit log) and Cart. On phones the menu folds behind a Menu button.
 
 The footer shows the copyright line, the company's details and the visitor's IP address. The details come from a dictionary in `settings.py` with the name, founding year, phone number and address of the main shop, plus two characteristics of our choice: the **email address** and the **opening hours**.

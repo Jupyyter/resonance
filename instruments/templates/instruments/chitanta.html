@@ -1,0 +1,69 @@
+{% extends "instruments/baza.html" %}
+{# type comanda: instruments.models.Order #}
+{# The receipt: a page made to be printed, or saved as PDF from the print window. #}
+
+{% block titlu %}Receipt for order {{ comanda.pk }} | Resonance{% endblock %}
+
+{% block continut %}
+<nav class="firimituri ascuns-la-tiparire" aria-label="You are here">
+  <a href="{{ comanda.get_absolute_url }}">Order {{ comanda.pk }}</a>
+</nav>
+<article class="chitanta">
+  <header class="chitanta-antet">
+    <div>
+      <p class="chitanta-firma">{{ companie.name }}</p>
+      <p>{{ companie.address }}<br>{{ companie.phone }}<br>{{ companie.email }}</p>
+    </div>
+    <div class="chitanta-numar">
+      <h1>Receipt</h1>
+      <p>Order {{ comanda.pk }}<br>Placed {{ comanda.placed_at|date:"j F Y, H:i" }}<br>Paid {{ comanda.paid_at|date:"j F Y, H:i" }}</p>
+    </div>
+  </header>
+
+  <div class="chitanta-parti">
+    <section>
+      <h2>Customer</h2>
+      <p>{{ comanda.full_name }}<br>{{ comanda.email }}{% if comanda.phone %}<br>{{ comanda.phone }}{% endif %}</p>
+    </section>
+    <section>
+      <h2>{% if comanda.by_courier %}Delivered to{% else %}Collected from{% endif %}</h2>
+      <p>{% if comanda.by_courier %}{{ comanda.delivery_address|linebreaksbr }}{% else %}{{ companie.address }}{% endif %}</p>
+    </section>
+  </div>
+
+  <table class="tabel">
+    <thead>
+      <tr><th scope="col">Instrument</th><th scope="col" class="numar">Price each</th><th scope="col" class="numar">Quantity</th><th scope="col" class="numar">Amount</th></tr>
+    </thead>
+    <tbody>
+      {% for rand in comanda.items.all %}
+        <tr>
+          <th scope="row">{{ rand.instrument.name }}</th>
+          <td class="numar">{{ rand.unit_price|floatformat:"-2g" }} lei</td>
+          <td class="numar">{{ rand.quantity }}</td>
+          <td class="numar">{{ rand.subtotal|floatformat:"-2g" }} lei</td>
+        </tr>
+      {% endfor %}
+      <tr><th scope="row" colspan="3">Delivery</th><td class="numar">0 lei</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><th scope="row" colspan="3">Total paid, VAT included</th><td class="numar">{{ comanda.total|floatformat:"-2g" }} lei</td></tr>
+    </tfoot>
+  </table>
+
+  <p>Paid {% if comanda.payment_method == "card" %}by card{% if comanda.card %}, {{ comanda.card }}{% endif %}{% else %}in cash, to the courier{% endif %}.
+    {% if comanda.status == "refunded" %}<strong>Refunded in full on {{ comanda.refunded_at|date:"j F Y" }}.</strong>{% endif %}</p>
+  <p class="cos-nota">This is a receipt for your records, not a tax invoice. Printed {{ acum|date:"j F Y, H:i" }}.</p>
+</article>
+{# the button needs JavaScript (window.print), so the script shows it; without it, the browser's own Print works #}
+<p class="ascuns-la-tiparire"><button type="button" class="buton-mic" data-tipareste hidden>Print or save as PDF</button></p>
+{% endblock %}
+
+{% block scripturi %}
+<script>
+  document.querySelectorAll("[data-tipareste]").forEach(function (buton) {
+    buton.hidden = false;
+    buton.addEventListener("click", function () { window.print(); });
+  });
+</script>
+{% endblock %}

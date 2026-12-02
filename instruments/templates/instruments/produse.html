@@ -1,5 +1,8 @@
 {% extends "instruments/baza.html" %}
 {% load static icoane %}
+{# type categorie: instruments.models.Category #}
+{# type form: instruments.forms.FiltruInstrumenteForm #}
+{# type pagina: django.core.paginator.Page[instruments.models.Instrument] #}
 {# One template for two pages: every instrument (/produse) and one category's (/categorii/<name>). #}
 {# The view sends "categorie" only for a category page.                                              #}
 
@@ -22,109 +25,164 @@
   <h1>All instruments</h1>
   <p class="introducere">Every instrument in the shop. Each one goes through the workshop before it ships.</p>
 {% endif %}
-{% if user.is_staff %}<p class="actiune-staff"><a href="{% url 'instruments:adauga_instrument' %}">Add an instrument</a></p>{% endif %}
+{% if perms.instruments.add_instrument %}<p class="actiune-staff"><a href="{% url 'instruments:adauga_instrument' %}">Add an instrument</a></p>{% endif %}
 
 {# ---------- Everything below is replaced when the filters change (filtre.js asks for only this part) ---------- #}
+{# one list in the search bar: its name above, the list in the strip, its errors under it #}
+{% partialdef segment-lista %}
+  <div class="segment segment-lista segment-{{ camp.name }}{% if camp.errors %} camp-cu-eroare{% endif %}">
+    {{ camp.label_tag }}
+    <div class="segment-valoare">{{ camp }}</div>
+    {{ camp.errors }}
+  </div>
+{% endpartialdef %}
+
 {% partialdef vitrina inline %}
 <div class="vitrina" id="vitrina">
-  <aside class="panou-filtre" aria-label="Filters">
-    {# on phones the panel folds behind this button, like the menu (a checkbox, no JavaScript) #}
-    <input type="checkbox" id="comutator-filtre" class="comutator-filtre">
-    <label for="comutator-filtre" class="buton-filtre">
-      <i class="fa-solid fa-sliders" aria-hidden="true"></i> Filters{% if numar_filtre %} ({{ numar_filtre }}){% endif %}
-    </label>
+  {# A FiltruInstrumenteForm (forms.py), as one bar above the results: the most used filters in a  #}
+  {# row, then the tools (tags, more filters, how the list is shown). novalidate: the server checks  #}
+  {# the values and explains, in our own words, instead of the browser's built-in bubbles.          #}
+  <form class="filtre" method="get" action="{{ request.path }}" novalidate aria-label="Filters">
+    {{ form.non_field_errors }}
 
-    {# A FiltruInstrumenteForm (forms.py). novalidate: the server checks the values and explains, #}
-    {# in our own words, instead of the browser's built-in bubbles.                                #}
-    <form class="filtre" method="get" action="{{ request.path }}" novalidate>
-      {{ form.non_field_errors }}
+    {# two switches without JavaScript: the filters on phones, and the "More filters" panel. #}
+    {# No name, so they're never sent with the form.                                          #}
+    <input type="checkbox" id="comutator-filtre" class="comutator"{% if form.errors %} checked{% endif %}>
+    <input type="checkbox" id="comutator-detalii" class="comutator"{% if detalii_deschise %} checked{% endif %}>
 
-      <fieldset>
-        <legend>Find</legend>
-        {% include "instruments/camp.html" with camp=form.nume %}
-        <div class="interval">
-          {% include "instruments/camp.html" with camp=form.pret_min %}
-          {% include "instruments/camp.html" with camp=form.pret_max %}
+    {# The bar: each filter's name above it, the boxes side by side in one strip. Every box keeps its width; #}
+    {# a choice too long for it ends in "...".                                                              #}
+    <div class="bara-cautare">
+      <div class="segment segment-nume{% if form.nume.errors %} camp-cu-eroare{% endif %}">
+        {{ form.nume.label_tag }}
+        <div class="segment-valoare">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          {{ form.nume }}
         </div>
-        {% if categorie %}
-          {# hidden, read-only, set to this page's category; the server checks it wasn't changed #}
-          {{ form.categorie }}
-        {% else %}
-          {% include "instruments/camp.html" with camp=form.categorie %}
-        {% endif %}
-        {% include "instruments/camp.html" with camp=form.brand %}
-        {% include "instruments/camp.html" with camp=form.stare %}
-      </fieldset>
+        {{ form.nume.errors }}
+      </div>
 
-      {% if taguri_principale %}
-        <fieldset>
-          <legend>Tags</legend>
-          <p class="ajutor-filtru">Tick as many as you like. Instruments must have all of them; the numbers show how many would stay.</p>
-          {{ form.tag.errors }}
-          <div class="optiuni-taguri">
-            {% for tag, numar, bifat in taguri_principale %}
-              <label class="optiune-tag{% if not numar %} fara-rezultate{% endif %}"><input type="checkbox" name="tag" value="{{ tag }}"{% if bifat %} checked{% endif %}>{{ tag }} <span class="numar">{{ numar }}</span></label>
-            {% endfor %}
-          </div>
-          {% if taguri_restul %}
-            {# its ticked boxes are sent with the form even while it's closed #}
-            <details class="mai-multe-taguri"{% if restul_deschis %} open{% endif %}>
-              <summary>{{ taguri_restul|length }} more tags</summary>
-              <div class="optiuni-taguri">
-                {% for tag, numar, bifat in taguri_restul %}
-                  <label class="optiune-tag{% if not numar %} fara-rezultate{% endif %}"><input type="checkbox" name="tag" value="{{ tag }}"{% if bifat %} checked{% endif %}>{{ tag }} <span class="numar">{{ numar }}</span></label>
-                {% endfor %}
-              </div>
-            </details>
-          {% endif %}
-        </fieldset>
+      <div class="segment segment-pret{% if form.pret_min.errors or form.pret_max.errors %} camp-cu-eroare{% endif %}" role="group" aria-labelledby="eticheta-pret">
+        <span class="eticheta" id="eticheta-pret">Price, lei</span>
+        <div class="segment-valoare">
+          <label class="vizual-ascuns" for="{{ form.pret_min.id_for_label }}">Price from</label>
+          {{ form.pret_min }}
+          <span class="liniuta" aria-hidden="true">&ndash;</span>
+          <label class="vizual-ascuns" for="{{ form.pret_max.id_for_label }}">Price to</label>
+          {{ form.pret_max }}
+        </div>
+        {{ form.pret_min.errors }}{{ form.pret_max.errors }}
+      </div>
+
+      {% if categorie %}
+        {# hidden, read-only, set to this page's category; the server checks it wasn't changed #}
+        {{ form.categorie }}
+      {% else %}
+        {% with camp=form.categorie %}{% partial segment-lista %}{% endwith %}
       {% endif %}
+      {% with camp=form.brand %}{% partial segment-lista %}{% endwith %}
+      {% with camp=form.stare %}{% partial segment-lista %}{% endwith %}
+    </div>
 
-      <details class="mai-multe-filtre"{% if detalii_deschise %} open{% endif %}>
-        <summary>More filters</summary>
-        {% include "instruments/camp.html" with camp=form.descriere %}
-        {% include "instruments/camp.html" with camp=form.stoc %}
-        {% include "instruments/camp.html" with camp=form.stangaci %}
-        {% include "instruments/camp.html" with camp=form.material %}
-        {% include "instruments/camp.html" with camp=form.greutate_max %}
-        <div class="interval">
-          {% include "instruments/camp.html" with camp=form.adaugat_de_la %}
-          {% include "instruments/camp.html" with camp=form.adaugat_pana_la %}
-        </div>
-        {% include "instruments/camp.html" with camp=form.distribuitor %}
-        {% include "instruments/camp.html" with camp=form.serviciu %}
-        {% include "instruments/camp.html" with camp=form.cu_imagine %}
-      </details>
+    <div class="filtre-butoane">
+      <button type="submit">Apply filters</button>
+    </div>
 
-      <fieldset class="filtre-afisare">
-        <legend>Show</legend>
-        {% include "instruments/camp.html" with camp=form.by %}
-        {% include "instruments/camp.html" with camp=form.sort %}
-        {% include "instruments/camp.html" with camp=form.per_pagina %}
-        {% include "instruments/camp.html" with camp=form.coloane %}
-      </fieldset>
-
-      {# what the page showed before this submit: the view compares, and warns if paging changed #}
-      <input type="hidden" name="per_pagina_anterior" value="{{ per_pagina }}">
-      <input type="hidden" name="pagina_curenta" value="{{ pagina.number }}">
-
-      <div class="filtre-butoane">
-        <button type="submit">Apply filters</button>
+    <div class="unelte">
+      <div class="unelte-filtre">
+        <label for="comutator-filtre" class="buton-unealta buton-filtre">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i> Filters
+          {% if numar_filtre_fara_taguri %}<span class="insigna"><span class="vizual-ascuns">, </span>{{ numar_filtre_fara_taguri }}<span class="vizual-ascuns"> in use</span></span>{% endif %}
+        </label>
+        {# command="show-modal": the browser opens the window by itself; filtre.js does it in older browsers #}
+        <button type="button" class="buton-unealta" commandfor="alege-taguri" command="show-modal" data-deschide-taguri{% if form.tag.errors %} aria-invalid="true"{% endif %}>
+          <i class="fa-solid fa-tags" aria-hidden="true"></i> Tags
+          {% if taguri_active %}<span class="insigna"><span class="vizual-ascuns">, </span>{{ taguri_active|length }}<span class="vizual-ascuns"> ticked</span></span>{% endif %}
+        </button>
+        <label for="comutator-detalii" class="buton-unealta buton-detalii">
+          More filters
+          {% if numar_detalii %}<span class="insigna"><span class="vizual-ascuns">, </span>{{ numar_detalii }}<span class="vizual-ascuns"> in use</span></span>{% endif %}
+          <i class="fa-solid fa-chevron-down sageata" aria-hidden="true"></i>
+        </label>
         <a class="link-reset" href="{{ request.path }}?resetat=1" data-filtru data-confirma="confirma-reset">Reset</a>
       </div>
-    </form>
 
-    <dialog id="confirma-reset" class="dialog" aria-labelledby="titlu-reset">
-      <form method="dialog">
-        <h2 id="titlu-reset">Clear every filter?</h2>
-        <p>The filters you've set will be lost, and the list goes back to every instrument{% if categorie %} in {{ categorie.name }}{% endif %}.</p>
-        <div class="dialog-butoane">
-          <button value="nu" class="buton-secundar" autofocus>Keep my filters</button>
-          <button value="da">Clear filters</button>
+      <div class="unelte-afisare">
+        {# one small list with its label; the partial is drawn here for each of the four fields #}
+        {% partialdef afisare %}
+          <div class="afisare{% if camp.errors %} camp-cu-eroare{% endif %}">{{ camp.label_tag }}{{ camp }}{{ camp.errors }}</div>
+        {% endpartialdef %}
+        {% with camp=form.by %}{% partial afisare %}{% endwith %}
+        {% with camp=form.sort %}{% partial afisare %}{% endwith %}
+        {% with camp=form.per_pagina %}{% partial afisare %}{% endwith %}
+        {% with camp=form.coloane %}{% partial afisare %}{% endwith %}
+      </div>
+    </div>
+
+    <div class="filtre-detalii">
+      {% include "instruments/camp.html" with camp=form.descriere %}
+      {% include "instruments/camp.html" with camp=form.material %}
+      {% include "instruments/camp.html" with camp=form.stoc %}
+      {% include "instruments/camp.html" with camp=form.stangaci %}
+      {% include "instruments/camp.html" with camp=form.greutate_max %}
+      {% include "instruments/camp.html" with camp=form.distribuitor %}
+      {% include "instruments/camp.html" with camp=form.serviciu %}
+      {# the two ticks share one cell, one under the other #}
+      <div class="filtre-bife">
+        {% include "instruments/camp.html" with camp=form.cu_imagine %}
+        {% include "instruments/camp.html" with camp=form.cu_model_3d %}
+      </div>
+      {% include "instruments/camp.html" with camp=form.adaugat_de_la %}
+      {% include "instruments/camp.html" with camp=form.adaugat_pana_la %}
+      {% include "instruments/camp.html" with camp=form.finisaj_3d %}
+      {% include "instruments/camp.html" with camp=form.credit_3d %}
+    </div>
+
+    {# what the page showed before this submit: the view compares, and warns if paging changed #}
+    <input type="hidden" name="per_pagina_anterior" value="{{ per_pagina }}">
+    <input type="hidden" name="pagina_curenta" value="{{ pagina.number }}">
+
+    {# The tags, in a window over the page. Its boxes belong to the form like any other field:  #}
+    {# "Show ... instruments" sends it; closing the window any other way sends it too (filtre.js). #}
+    <dialog id="alege-taguri" class="dialog dialog-taguri" aria-labelledby="titlu-taguri" closedby="any">
+      <div class="dialog-antet">
+        <h2 id="titlu-taguri">Tags</h2>
+        <button type="button" class="dialog-inchide" commandfor="alege-taguri" command="close" aria-label="Close">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p class="dialog-ajutor">Tick as many as you like: an instrument must have every tag you tick. The number next to a tag is how many instruments would stay.</p>
+      {{ form.tag.errors }}
+      {% if taguri_filtru %}
+        <div class="optiuni-taguri">
+          {% for tag, numar, bifat in taguri_filtru %}
+            <label class="optiune-tag{% if not numar %} fara-rezultate{% endif %}">
+              <input type="checkbox" name="tag" value="{{ tag }}"{% if bifat %} checked{% endif %}{% if forloop.first %} autofocus{% endif %}>
+              <i class="fa-solid fa-check bifa" aria-hidden="true"></i>{{ tag }} <span class="numar">{{ numar }}</span>
+            </label>
+          {% endfor %}
         </div>
-      </form>
+      {% else %}
+        <p>No instrument {% if categorie %}in {{ categorie.name }} {% endif %}has tags yet.</p>
+      {% endif %}
+      <div class="dialog-butoane">
+        <button type="button" class="buton-secundar" data-debifeaza hidden>Untick all</button>
+        <button type="submit" data-arata>Show {{ pagina.paginator.count }} instrument{{ pagina.paginator.count|pluralize }}</button>
+      </div>
+      {{ taguri_instrumente|json_script:"taguri-instrumente" }}
     </dialog>
-  </aside>
+  </form>
+
+  <dialog id="confirma-reset" class="dialog" aria-labelledby="titlu-reset">
+    <form method="dialog">
+      <h2 id="titlu-reset">Clear every filter?</h2>
+      <p>The filters you've set will be lost, and the list goes back to every instrument{% if categorie %} in {{ categorie.name }}{% endif %}.</p>
+      <div class="dialog-butoane">
+        <button value="nu" class="buton-secundar" autofocus>Keep my filters</button>
+        <button value="da">Clear filters</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="rezultate" aria-live="polite">
     {% include "instruments/mesaje_site.html" %}
@@ -164,12 +222,13 @@
             <a class="card-imagine" href="{{ i.get_absolute_url }}" tabindex="-1" aria-hidden="true">
               <img src="{% if i.image %}{{ i.image.url }}{% else %}{% static 'imagini/imagine-indisponibila.svg' %}{% endif %}"
                    alt="" width="400" height="300" loading="lazy">
+              {% if i.model_3d %}<span class="insigna-3d">3D</span>{% endif %}
             </a>
             <div class="card-corp">
               <a class="categorie-link" href="{{ i.category.get_absolute_url }}">
                 <span class="icon-categorie" aria-hidden="true">{% icoana i.category.icon %}</span>{{ i.category.name }}
               </a>
-              <h2 class="card-nume"><a href="{{ i.get_absolute_url }}">{{ i.name }}</a></h2>
+              <h2 class="card-nume"><a href="{{ i.get_absolute_url }}">{{ i.name }}{% if i.model_3d %}<span class="vizual-ascuns">, with a 3D model</span>{% endif %}</a></h2>
               <dl class="card-specificatii">
                 <dt>Brand</dt><dd>{{ i.brand.name }}</dd>
                 <dt>Condition</dt><dd>{{ i.get_condition_display }}</dd>
@@ -194,7 +253,7 @@
       {% partial paginare %}
     {% else %}
       <p class="gol">
-        {% if numar_filtre %}No instruments match all these filters. Change or remove one of them in the panel.
+        {% if numar_filtre %}No instruments match all these filters. Change or remove one of them above.
         {% else %}There are no instruments {% if categorie %}in this category {% endif %}yet.{% endif %}
       </p>
     {% endif %}

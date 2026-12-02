@@ -1,0 +1,13 @@
+{% autoescape off %}{# a plain-text email: no HTML escaping #}Hello {{ utilizator.first_name|default:utilizator.username }},
+
+Your refund for order {{ comanda.pk }} is done: {{ comanda.total|floatformat:"-2g" }} lei are on their way back to the card you paid with. Banks take 5 to 10 working days to show it on your statement.
+
+{% for rand in comanda.items.all %}{{ rand.quantity }} × {{ rand.instrument.name }}: {{ rand.subtotal|floatformat:"-2g" }} lei
+{% endfor %}
+{% if inca_in_magazin %}The order was stopped before it shipped, so there's nothing to send back.{% else %}It had already shipped, so please send it back in its case to {{ companie.address }}, with the order number, {{ comanda.pk }}, on the parcel.{% endif %}
+
+The order's page: {{ adresa_pagina }}
+
+Resonance
+{{ companie.phone }}, {{ companie.email }}
+{% endautoescape %}

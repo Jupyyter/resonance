@@ -1,47 +1,74 @@
 {% extends "instruments/baza.html" %}
+{# type form: instruments.forms.InregistrareForm #}
 
 {% block titlu %}Sign up | Resonance{% endblock %}
 
 {% block continut %}
 <h1>Sign up</h1>
-<p class="introducere">An account keeps your delivery address, your orders and your wish list in one place. Fields marked with * are required.</p>
+<p class="introducere">An account keeps your orders, your delivery addresses and your saved cards in one place, so the next checkout takes a click. A username, your email and a password are all it needs.</p>
+{% if cod_comanda %}
+  <p class="nota-cont">Use the email address you ordered with, and the order you came from joins your account, with any other you placed as a guest.</p>
+{% endif %}
 
 {# novalidate: the server checks every field and answers with its own messages #}
-<form class="formular" method="post" novalidate>
+<form class="formular formular-cont" method="post" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}
-  <fieldset>
+  {% if cod_comanda %}<input type="hidden" name="comanda" value="{{ cod_comanda }}">{% endif %}
+  <fieldset class="cont-proprii">
     <legend>Your account</legend>
-    {% include "instruments/camp.html" with camp=form.username %}
-    <div class="rand-doua">
+    <div class="rand">
+      {% include "instruments/camp.html" with camp=form.username %}
+      {% include "instruments/camp.html" with camp=form.email %}
+    </div>
+    <div class="rand">
       {% include "instruments/camp.html" with camp=form.password1 %}
       {% include "instruments/camp.html" with camp=form.password2 %}
     </div>
   </fieldset>
-  <fieldset>
-    <legend>About you</legend>
-    <div class="rand-doua">
-      {% include "instruments/camp.html" with camp=form.first_name %}
-      {% include "instruments/camp.html" with camp=form.last_name %}
+  {% include "instruments/butoane_conectare.html" with verb="Sign up" %}
+
+  {# Every other field of the account (lab 6: the sign-up form has them all), optional and folded #}
+  {# into one line. Checkout asks for a name, phone and address when an order needs them. It opens #}
+  {# by itself when one of its fields was filled in or has an error, so nothing typed is hidden.   #}
+  <details class="mai-mult-acum"{% if form.detalii_deschise %} open{% endif %}>
+    <summary>
+      <span class="mai-mult-titlu">Add more now <span class="optional">(optional)</span></span>
+      <span class="mai-mult-ajutor">Your name, phone and address, and what you play. Checkout asks for what an order needs anyway.</span>
+    </summary>
+    <div class="mai-mult-campuri">
+      <fieldset>
+        <legend class="vizual-ascuns">About you</legend>
+        <div class="rand">
+          {% include "instruments/camp.html" with camp=form.first_name %}
+          {% include "instruments/camp.html" with camp=form.last_name %}
+          {% include "instruments/camp.html" with camp=form.phone %}
+          {% include "instruments/camp.html" with camp=form.date_of_birth %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend class="vizual-ascuns">Your address</legend>
+        <div class="rand">
+          {% include "instruments/camp.html" with camp=form.street %}
+          {% include "instruments/camp.html" with camp=form.city %}
+          {% include "instruments/camp.html" with camp=form.county %}
+          {% include "instruments/camp.html" with camp=form.country %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend class="vizual-ascuns">What you play</legend>
+        <div class="rand">
+          {% include "instruments/camp.html" with camp=form.level %}
+          {% include "instruments/camp.html" with camp=form.favorite_category %}
+          {% include "instruments/camp.html" with camp=form.primeste_oferte clasa="camp-lat" %}
+        </div>
+      </fieldset>
     </div>
-    <div class="rand-doua">
-      {% include "instruments/camp.html" with camp=form.email %}
-      {% include "instruments/camp.html" with camp=form.phone %}
-    </div>
-  </fieldset>
-  <fieldset>
-    <legend>Delivery address</legend>
-    {% include "instruments/camp.html" with camp=form.street %}
-    <div class="rand-doua">
-      {% include "instruments/camp.html" with camp=form.city %}
-      {% include "instruments/camp.html" with camp=form.county %}
-    </div>
-    {% include "instruments/camp.html" with camp=form.country %}
-  </fieldset>
-  {% include "instruments/campuri_profil.html" %}
+  </details>
+
   <div class="formular-butoane">
     <button type="submit">Create my account</button>
-    <p class="formular-alternativa">Already have one? <a href="{% url 'instruments:login' %}">Log in</a></p>
+    <p>Already have one? <a href="{% url 'instruments:login' %}">Log in</a></p>
   </div>
 </form>
 {% endblock %}

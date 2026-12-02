@@ -1,0 +1,69 @@
+{% extends "instruments/baza.html" %}
+{% load static icoane %}
+{# type randuri: list[instruments.cos.Rand] #}
+{# type total: decimal.Decimal #}
+{# type numar: int #}
+
+{% block titlu %}Your cart | Resonance{% endblock %}
+
+{% block continut %}
+<h1>Your cart</h1>
+
+{% if randuri %}
+<div class="cos">
+  <ul class="cos-randuri">
+    {% for r in randuri %}
+      {% with i=r.instrument %}
+      <li class="cos-rand" style="--culoare-categorie: {{ i.category.color }}">
+        <a class="cos-imagine" href="{{ i.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+          {% if i.image %}<img src="{{ i.image.url }}" alt="" width="96" height="72">{% else %}{% icoana i.category.icon %}{% endif %}
+        </a>
+        <div class="cos-detalii">
+          <h2 class="cos-nume"><a href="{{ i.get_absolute_url }}">{{ i.name }}</a></h2>
+          <p class="cos-pret-unitar">{{ i.price|floatformat:"-2g" }} lei each</p>
+          {% include "instruments/stoc.html" with instrument=i %}
+        </div>
+        {# Each line has its own small forms: one POST changes one thing. #}
+        <form class="cos-cantitate" method="post" action="{% url 'instruments:cos_modifica' i.id %}">
+          {% csrf_token %}
+          <label for="cantitate-{{ i.id }}">Quantity</label>
+          <input type="number" id="cantitate-{{ i.id }}" name="cantitate" value="{{ r.cantitate }}" min="0" max="{{ i.stock }}" inputmode="numeric">
+          {# with JavaScript, cos.js sends the form as soon as the number changes and hides this button #}
+          <button type="submit" class="buton-mic">Update</button>
+        </form>
+        <p class="cos-subtotal">{{ r.subtotal|floatformat:"-2g" }} lei</p>
+        <form class="cos-scoate" method="post" action="{% url 'instruments:cos_scoate' i.id %}">
+          {% csrf_token %}
+          <button type="submit" class="buton-scoate"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Remove<span class="vizual-ascuns"> the {{ i.name }}</span></button>
+        </form>
+      </li>
+      {% endwith %}
+    {% endfor %}
+  </ul>
+
+  <aside class="fisa cos-sumar" aria-labelledby="titlu-sumar">
+    <h2 id="titlu-sumar">Summary</h2>
+    <dl>
+      <dt>{{ numar }} instrument{{ numar|pluralize }}</dt><dd>{{ total|floatformat:"-2g" }} lei</dd>
+      <dt>Delivery</dt><dd>Free</dd>
+      <dt class="cos-total">Total</dt><dd class="cos-total">{{ total|floatformat:"-2g" }} lei</dd>
+    </dl>
+    <p class="cos-nota">Prices include VAT.</p>
+    <a class="buton-principal" href="{% url 'instruments:cos_comanda' %}">Go to checkout</a>
+    {% if not user.is_authenticated %}
+      <p class="cos-nota">No account needed. With one, your addresses and cards are filled in for you: <a href="{% url 'instruments:login' %}?next={% url 'instruments:cos_comanda' %}">log in</a>, and your cart comes along.</p>
+    {% endif %}
+    <p class="cos-nota"><a href="{% url 'instruments:produse' %}">Keep shopping</a></p>
+  </aside>
+</div>
+{% else %}
+<section class="cos-gol">
+  <p class="introducere">Your cart is empty.</p>
+  <p>Every instrument goes through our workshop before it ships. <a href="{% url 'instruments:produse' %}">See the instruments</a>.</p>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripturi %}
+{% if randuri %}<script src="{% static 'js/cos.js' %}" defer></script>{% endif %}
+{% endblock %}

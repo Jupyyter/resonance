@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   gap: 2rem;
-  min-height: 4rem;
+  min-height: var(--inaltime-meniu);
 }
 
 .marca {
@@ -65,7 +65,7 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  height: 4rem;
+  height: var(--inaltime-meniu);
   padding: 0 0.9rem;
   color: var(--sidef);
   font-weight: 600;
@@ -78,12 +78,16 @@
   color: var(--spuma);
 }
 
-/* The current section gets a pearl dot under it, like the inlay that marks a fret. */
+/* The current section gets a pearl dot under it, like the inlay that marks a fret. Every entry's
+   dot is at the same height, near the bar's lower edge: low enough to clear the Sign up box. */
+.meniu-lista {
+  --punct-jos: 0.3rem;
+}
 .meniu-lista > li > a.activ::after {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: 0.6rem;
+  bottom: var(--punct-jos);
   width: 7px;
   height: 7px;
   margin-left: -3.5px;
@@ -117,7 +121,7 @@
   min-width: 15rem;
   /* Background image 2: a faint Chladni figure in the corner of every submenu. */
   background: var(--palisandru-deschis) url("../imagini/model-meniu.svg") no-repeat right -3rem bottom -4.5rem / 13rem;
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 var(--raza) var(--raza);
   box-shadow: 0 1.25rem 2rem -1rem rgb(0 0 0 / 0.55);
   opacity: 0;
   visibility: hidden;
@@ -135,7 +139,7 @@
 .submeniu a {
   display: block;
   padding: 0.55rem 0.8rem;
-  border-radius: 5px;
+  border-radius: var(--raza-mica);
   color: var(--sidef);
   text-decoration: none;
 }
@@ -165,9 +169,10 @@
     align-items: center;
     gap: 0.6rem;
     margin-left: auto;
-    padding: 0.45rem 0.95rem;
+    min-height: var(--inaltime-mica);
+    padding: 0 0.95rem;
     border: 1px solid rgb(251 252 251 / 0.35);
-    border-radius: 999px;
+    border-radius: var(--raza-mica);
     color: var(--sidef);
     font-weight: 600;
     cursor: pointer;
@@ -273,7 +278,7 @@
   width: 100%;
   padding: 0.55rem 0.8rem;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--raza-mica);
   background: none;
   color: var(--sidef);
   font: inherit;
@@ -285,28 +290,53 @@
   background: rgb(140 199 182 / 0.14);
   color: var(--spuma);
 }
-/* Sign up: the one outlined entry, since it's where a new visitor starts */
+/* Sign up: the one outlined entry, since it's where a new visitor starts. A small button, centred
+   in the bar; on its own page its dot sits under the box, level with every other entry's dot. */
 .meniu-lista > li:has(> .link-inregistrare) {
   display: flex;
   align-items: center;
 }
 .meniu-lista > li > a.link-inregistrare {
-  height: auto;
-  padding: 0.4rem 0.95rem;
+  --cutie: 2.1rem;
+  height: var(--cutie);
+  padding: 0 0.95rem;
   border: 1px solid rgb(251 252 251 / 0.5);
-  border-radius: 999px;
+  border-radius: var(--raza-mica);
 }
 .meniu-lista > li > a.link-inregistrare:hover {
   border-color: var(--spuma);
 }
+.meniu-lista > li > a.link-inregistrare.activ::after {
+  /* measured from the box's lower edge (inside its 1px border) down to the dot's place in the bar */
+  bottom: calc(var(--punct-jos) - (var(--inaltime-meniu) - var(--cutie)) / 2 - 1px);
+}
 @media (max-width: 60rem) {
   .meniu-lista > li > a.link-inregistrare {
+    height: auto;
     padding: 0.7rem 0;
     border: 0;
     border-radius: 0;
+  }
+  .meniu-lista > li > a.link-inregistrare.activ::after {
+    bottom: auto;
   }
   .buton-iesire {
     padding: 0.45rem 0.6rem;
     color: rgb(251 252 251 / 0.85);
   }
+}
+
+/* how many instruments are in the cart, next to "Cart" */
+.numar-cos {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--spuma);
+  color: var(--palisandru);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
 }

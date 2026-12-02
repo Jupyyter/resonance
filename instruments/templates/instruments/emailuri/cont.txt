@@ -1,0 +1,14 @@
+{% autoescape off %}{{ titlu }}
+
+Hello {{ utilizator.first_name|default:utilizator.username }},
+
+{% for p in paragrafe %}{{ p }}
+
+{% endfor %}{% if buton %}{{ buton }}: {{ link }}
+{% endif %}{% if nota %}
+{{ nota }}
+{% endif %}
+--
+{{ companie.name }}, {{ companie.address }}
+{{ companie.phone }}, {{ companie.email }}
+{% endautoescape %}

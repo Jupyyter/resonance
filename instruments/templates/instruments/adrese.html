@@ -1,0 +1,46 @@
+{# type adrese: list[dict] #}
+{# type adresa_noua: dict #}
+{# The saved addresses, on "Your details". Each one's Change opens its window (adresa.html), #}
+{# already in the page and filled in; without JavaScript the link asks for the page with it open. #}
+{# Every action comes back here, with its message under the title.                            #}
+<section class="parte-cont" id="adrese" aria-labelledby="titlu-adrese">
+  <h2 id="titlu-adrese">Saved addresses</h2>
+  <p class="ajutor-grup">At checkout, pick one instead of typing it. The default one is chosen first.</p>
+  {% include "instruments/mesaje_site.html" with messages=mesaje_adrese %}
+
+  {% if adrese %}
+    <ul class="lista-adrese">
+      {% for d in adrese %}
+        {% with a=d.adresa %}
+        <li class="fisa adresa-salvata">
+          <h3>{{ a.label }}{% if a.is_default %} <span class="stare stare-delivered">Default</span>{% endif %}</h3>
+          <p class="adresa">{{ a.text|linebreaksbr }}</p>
+          <div class="adresa-actiuni">
+            <a href="{% url 'instruments:date_cont' %}?adresa={{ a.pk }}{% if cu_next %}&amp;{{ cu_next }}{% endif %}" data-deschide="{{ d.id }}">Change<span class="vizual-ascuns"> {{ a.label }}</span></a>
+            {% if not a.is_default %}
+              <form method="post" action="{% url 'instruments:adresa_implicita' a.pk %}">
+                {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                <button type="submit" class="buton-link">Make it the default</button>
+              </form>
+            {% endif %}
+            <form method="post" action="{% url 'instruments:sterge_adresa' a.pk %}">
+              {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+              <button type="submit" class="buton-link">Delete<span class="vizual-ascuns"> {{ a.label }}</span></button>
+            </form>
+          </div>
+        </li>
+        {% endwith %}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No saved addresses yet. The one you type at checkout can be kept here too.</p>
+  {% endif %}
+  <p class="parte-cont-butoane">
+    <a class="buton" href="{% url 'instruments:date_cont' %}?adresa=noua{% if cu_next %}&amp;{{ cu_next }}{% endif %}" data-deschide="{{ adresa_noua.id }}">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> Add an address
+    </a>
+  </p>
+
+  {% for d in adrese %}{% include "instruments/adresa.html" %}{% endfor %}
+  {% include "instruments/adresa.html" with d=adresa_noua %}
+</section>

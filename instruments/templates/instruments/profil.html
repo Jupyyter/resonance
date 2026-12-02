@@ -1,4 +1,5 @@
 {% extends "instruments/baza.html" %}
+{# type expira: datetime.datetime #}
 
 {% block titlu %}Your profile | Resonance{% endblock %}
 
@@ -12,10 +13,10 @@
   <section class="fisa">
     <h2>Your account</h2>
     <dl>
-      <dt>Name</dt><dd>{{ u.first_name }} {{ u.last_name }}</dd>
+      <dt>Name</dt><dd>{% if u.first_name or u.last_name %}{{ u.first_name }} {{ u.last_name }}{% else %}—{% endif %}</dd>
       <dt>Email</dt><dd>{{ u.email }}</dd>
       <dt>Phone</dt><dd>{{ u.phone|default:"—" }}</dd>
-      <dt>Delivery address</dt>
+      <dt>Address</dt>
       <dd>{% if u.street %}{{ u.street }}<br>{{ u.city }}, {{ u.county }}<br>{{ u.country }}{% else %}—{% endif %}</dd>
       <dt>Member since</dt><dd>{{ u.date_joined }}</dd>
     </dl>
@@ -28,7 +29,6 @@
         <dt>Plays</dt><dd>{{ p.level|default:"—" }}</dd>
         <dt>Likes most</dt><dd>{{ p.favorite_category|default:"—" }}</dd>
         <dt>Born</dt><dd>{{ p.date_of_birth|default:"—" }}</dd>
-        {% if p.bio %}<dt>About</dt><dd class="despre-utilizator">{{ p.bio|linebreaksbr }}</dd>{% endif %}
       </dl>
     {% else %}
       <p class="fisa-goala">You haven't filled in your profile. Tell us what you play and we can suggest instruments that suit you.</p>
@@ -38,7 +38,9 @@
 </div>
 
 <ul class="actiuni-profil">
-  <li><a href="{% url 'instruments:date_cont' %}"><i class="fa-solid fa-pen" aria-hidden="true"></i>Change your details</a></li>
+  <li><a href="{% url 'instruments:comenzi' %}"><i class="fa-solid fa-box" aria-hidden="true"></i>Your orders</a></li>
+  {# the saved addresses and cards are on that page too, under the account's form #}
+  <li><a href="{% url 'instruments:date_cont' %}"><i class="fa-solid fa-pen" aria-hidden="true"></i>Your details, addresses and cards</a></li>
   <li><a href="{% url 'instruments:parola' %}"><i class="fa-solid fa-key" aria-hidden="true"></i>Change your password</a></li>
 </ul>
 <p class="nota-sesiune">These details were saved in your session at {{ cont.salvat_la }}.</p>

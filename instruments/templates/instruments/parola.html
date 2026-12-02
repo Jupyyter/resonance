@@ -1,21 +1,23 @@
 {% extends "instruments/baza.html" %}
+{# type form: instruments.forms.ParolaForm #}
 
 {% block titlu %}Change your password | Resonance{% endblock %}
 
 {% block continut %}
-<div class="pagina-ingusta">
-  <nav class="firimituri" aria-label="You are here"><a href="{% url 'instruments:profil' %}">Your profile</a></nav>
-  <h1>Change your password</h1>
-  <form class="formular" method="post" novalidate>
-    {% csrf_token %}
-    {{ form.non_field_errors }}
-    {% include "instruments/camp.html" with camp=form.old_password %}
+<nav class="firimituri" aria-label="You are here"><a href="{% url 'instruments:profil' %}">Your profile</a></nav>
+<h1>{% if parola_noua %}Set a password{% else %}Change your password{% endif %}</h1>
+{% if parola_noua %}<p class="introducere">You log in with Google. With a password you can also log in with your username, <strong>{{ user.username }}</strong>.</p>{% endif %}
+<form class="formular" method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="rand">
+    {% if not parola_noua %}{% include "instruments/camp.html" with camp=form.old_password %}{% endif %}
     {% include "instruments/camp.html" with camp=form.new_password1 %}
     {% include "instruments/camp.html" with camp=form.new_password2 %}
-    <div class="formular-butoane">
-      <button type="submit">Change my password</button>
-      <a class="buton-secundar" href="{% url 'instruments:profil' %}">Cancel</a>
-    </div>
-  </form>
-</div>
+  </div>
+  <div class="formular-butoane">
+    <button type="submit">{% if parola_noua %}Set my password{% else %}Change my password{% endif %}</button>
+    <a class="buton-secundar" href="{% url 'instruments:profil' %}">Cancel</a>
+  </div>
+</form>
 {% endblock %}

@@ -1,0 +1,16 @@
+{% extends "instruments/baza.html" %}
+{# type utilizator: instruments.models.User #}
+{# Lab 7: the link at the end of a promotion's email (views_promotii.dezabonare). #}
+
+{% block titlu %}Offers by email | Resonance{% endblock %}
+
+{% block continut %}
+{% if utilizator %}
+  <h1>No more offers by email</h1>
+  <p class="introducere">The account {{ utilizator.username }} won't get our promotions any more. Order emails still come, as before.</p>
+  <p>Changed your mind? Tick "Email me offers" on <a href="{% url 'instruments:date_cont' %}">Your details</a>.</p>
+{% else %}
+  <h1>This link doesn't work</h1>
+  <p class="introducere">Only part of it may have been copied. To stop the offers, untick "Email me offers" on <a href="{% url 'instruments:date_cont' %}">Your details</a>.</p>
+{% endif %}
+{% endblock %}

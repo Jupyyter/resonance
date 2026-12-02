@@ -4,6 +4,21 @@
 {% block titlu %}Resonance | Musical instruments, set up before they ship{% endblock %}
 
 {% block continut %}
+{% if user.is_authenticated %}
+  {# Lab 8, task 3: the offer banner, for logged-in accounts only. It starts hidden; oferta.js shows #}
+  {# it three times in ten. Clicking it sends this form: the permission, then the offer's page.    #}
+  <form class="banner-oferta" method="post" action="{% url 'instruments:primeste_oferta' %}" hidden data-banner-oferta>
+    {% csrf_token %}
+    <button type="submit" class="banner-oferta-buton" lang="ro">
+      <span class="banner-oferta-procent" aria-hidden="true">50%</span>
+      <span class="banner-oferta-text">Ofertă reducere 50%</span>
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="banner-oferta-inchide" aria-label="Hide the offer" data-inchide-oferta>
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </form>
+{% endif %}
 <section class="erou">
   <div class="erou-text">
     <h1>Instruments that arrive ready to play</h1>
@@ -60,7 +75,7 @@
   <ol class="pasi">
     <li>
       <h3>You order</h3>
-      <p>Pay online by card or on delivery. We confirm by email the same day.</p>
+      <p>Pay by card or cash when it arrives, or by bank transfer. The confirmation reaches your inbox right away.</p>
     </li>
     <li>
       <h3>We set it up</h3>
@@ -76,4 +91,8 @@
     </li>
   </ol>
 </section>
+{% endblock %}
+
+{% block scripturi %}
+{% if user.is_authenticated %}<script src="{% static 'js/oferta.js' %}" defer></script>{% endif %}
 {% endblock %}

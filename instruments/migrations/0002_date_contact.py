@@ -44,5 +44,5 @@ def sterge(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [("instruments", "0001_initial")]
-    # the second function undoes the first, so "migrate instruments 0004" can go back
+    # the second function undoes the first, so "migrate instruments 0001" can go back
     operations = [migrations.RunPython(adauga, sterge)]

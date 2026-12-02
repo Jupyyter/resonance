@@ -1,0 +1,19 @@
+{% autoescape off %}Welcome to {{ companie.name }}{% if utilizator.first_name %}, {{ utilizator.first_name }}{% endif %}!
+
+We're glad you're here. Your account is made; one step is left: confirm that this email address is yours, so the order updates and receipts reach you.
+
+Username: {{ utilizator.username }}
+Given name: {{ utilizator.first_name|default:"not given yet" }}
+Family name: {{ utilizator.last_name|default:"not given yet" }}
+
+Confirm your email by opening this link:
+{{ link }}
+
+It works for {{ ore }} hours. Until you open it, the account can't log in; if it runs out, the login page sends a new one.
+
+If you didn't sign up, ignore this email: without the link, the account can't be used.
+
+--
+{{ companie.name }}, {{ companie.address }}
+{{ companie.phone }}, {{ companie.email }}
+{% endautoescape %}

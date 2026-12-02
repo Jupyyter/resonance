@@ -4,9 +4,11 @@ A validator is a function that receives a value and raises ValidationError if it
 A form field runs the ones in its validators=[...] list, in that order, after its own checks,
 and only when the value isn't empty. Written once here, each is used on several fields.
 """
+import json
 import re
 import unicodedata
 from datetime import date
+from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
@@ -176,3 +178,87 @@ def data_nasterii_plauzibila(nascut):
         raise ValidationError("That date is in the future.", code="in_viitor")
     if nascut.year < 1900:
         raise ValidationError("Check the year: it's before 1900.", code="prea_vechi")
+
+
+# ---------- 3D models (the Instrument's model_3d field) ----------
+
+MARIME_MAXIMA_MODEL = 20 * 1024 * 1024  # 20 MB: past that, the product page takes too long to load
+
+
+def model_glb(fisier):
+    """A real glTF binary file (.glb), and not too big.
+
+    The extension alone proves nothing: anyone can rename a file. Every .glb starts with the
+    4 bytes "glTF", then its version as a number: 2 for every glTF made today.
+    """
+    if getattr(fisier, "_committed", True):
+        # already saved earlier and checked then; _committed is False only for a new upload
+        return
+    if fisier.size > MARIME_MAXIMA_MODEL:
+        raise ValidationError(
+            "This model is %(mb).0f MB; the most a product page can load quickly is 20 MB. "
+            "docs/model3d.md says how to make a model smaller.",
+            params={"mb": fisier.size / 1024 / 1024},
+        )
+    fisier.seek(0)
+    antet = fisier.read(8)
+    fisier.seek(0)  # back to the start, so saving it copies the whole file
+    if antet[:4] != b"glTF" or int.from_bytes(antet[4:8], "little") != 2:
+        raise ValidationError(
+            "This isn't a glTF 2 binary file (.glb). Export the model as .glb (glTF binary) and upload that."
+        )
+
+
+def finisaje_glb(fisier):
+    """The finishes stored in a .glb, in order: the names in its KHR_materials_variants list.
+    [] for a model with a single look, or a file that can't be read.
+    fisier: the model_3d field of an instrument, or the path of a file on disk."""
+    try:
+        if isinstance(fisier, (str, Path)):
+            with open(fisier, "rb") as f:
+                return _finisaje(f)
+        if getattr(fisier, "_committed", True):  # saved already: read it from storage, then close it
+            with fisier.storage.open(fisier.name, "rb") as f:
+                return _finisaje(f)
+        try:  # a new upload, not saved yet: read it, then rewind it, so saving copies all of it
+            return _finisaje(fisier)
+        finally:
+            fisier.seek(0)
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def _finisaje(f):
+    """After the 12-byte header comes the JSON part: its length (4 bytes), its type "JSON" (4 bytes),
+    then the text. Only that part is read, never the points and triangles after it."""
+    f.seek(12)
+    lungime = int.from_bytes(f.read(4), "little")
+    if f.read(4) != b"JSON":
+        return []
+    gltf = json.loads(f.read(lungime))
+    variante = gltf.get("extensions", {}).get("KHR_materials_variants", {}).get("variants", [])
+    return [v["name"] for v in variante if isinstance(v, dict) and "name" in v]
+
+
+# ---------- Refunds by bank transfer ----------
+
+
+def iban_curat(text):
+    """An IBAN as banks store it: no spaces, capital letters. "ro49 aaaa 1b31..." → "RO49AAAA1B31..."."""
+    return re.sub(r"\s+", "", text or "").upper()
+
+
+def iban_valid(text):
+    """An IBAN, checked the way banks check it: the country, the length (24 for Romania), and the
+    two check digits. Move the first four characters to the end, turn each letter into a number
+    (A=10 ... Z=35), and the whole number divided by 97 leaves 1. A typo almost never passes."""
+    iban = iban_curat(text)
+    if not re.fullmatch(r"[A-Z]{2}[0-9]{2}[A-Z0-9]+", iban):
+        raise ValidationError("Write the IBAN as it is on your bank statement, like RO49 AAAA 1B31 0075 9384 0000.", code="iban_forma")
+    if iban.startswith("RO") and len(iban) != 24:
+        raise ValidationError("A Romanian IBAN has 24 characters; this one has %(n)s.", code="iban_lungime", params={"n": len(iban)})
+    if not 15 <= len(iban) <= 34:
+        raise ValidationError("An IBAN has between 15 and 34 characters; this one has %(n)s.", code="iban_lungime", params={"n": len(iban)})
+    cifre = "".join(str(int(c, 36)) for c in iban[4:] + iban[:4])
+    if int(cifre) % 97 != 1:
+        raise ValidationError("This IBAN has a typo somewhere: its check digits don't match. Copy it from your bank's app.", code="iban_control")

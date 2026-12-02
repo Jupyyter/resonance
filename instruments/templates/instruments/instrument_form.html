@@ -1,4 +1,5 @@
 {% extends "instruments/baza.html" %}
+{# type form: instruments.forms.InstrumentForm #}
 
 {% block titlu %}Add an instrument | Resonance{% endblock %}
 
@@ -12,21 +13,21 @@
   <fieldset>
     <legend>The instrument</legend>
     {% include "instruments/camp.html" with camp=form.name %}
-    {% include "instruments/camp.html" with camp=form.description %}
-    <div class="rand-doua">
+    <div class="rand">
       {% include "instruments/camp.html" with camp=form.category %}
       {% include "instruments/camp.html" with camp=form.brand %}
     </div>
+    {% include "instruments/camp.html" with camp=form.description %}
     {% include "instruments/camp.html" with camp=form.tags %}
   </fieldset>
   <fieldset>
     <legend>Stock and price</legend>
-    <div class="rand-doua">
+    <div class="rand">
       {% include "instruments/camp.html" with camp=form.condition %}
       {% include "instruments/camp.html" with camp=form.stock %}
     </div>
     {% include "instruments/camp.html" with camp=form.distributor %}
-    <div class="rand-doua">
+    <div class="rand">
       {% include "instruments/camp.html" with camp=form.pret_achizitie %}
       {% include "instruments/camp.html" with camp=form.adaos %}
     </div>

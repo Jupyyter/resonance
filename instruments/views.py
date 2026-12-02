@@ -1,5 +1,7 @@
+import logging
 from collections import Counter
 from datetime import date
+from functools import wraps
 
 from django.conf import settings
 from django.contrib import messages
@@ -13,9 +15,13 @@ from django.utils import timezone
 from django.utils.http import urlencode
 
 from . import accesari as jurnal
+from . import promotii
+from .cos import Cos
 from .accesari import COLOANE, cate
 from . import contact as mesaje_contact
 from .forms import ContactForm, FiltruInstrumenteForm, InstrumentForm, genereaza_cod
+from .grupuri import administreaza_site
+from .interzis import raspuns_403
 from .models import Category, Department, Instrument, MessageType
 
 DESCRIERE = (
@@ -27,6 +33,10 @@ DESCRIERE = (
     "manage products, stock and orders from an administration panel."
 )
 
+# The site's log (lab 7, task 4; settings.LOGGING). "jurnal" above is the visit log of lab 1, and
+# "log" is the /log page's view.
+jurnal_site = logging.getLogger(__name__)
+
 # Every view below gets its visit already recorded, as request.accesare (AccesariMiddleware).
 # render() fills a template with a context dict and returns the HttpResponse. The context
 # processors in settings add more to every template: companie, sectiune_activa, request ...
@@ -36,6 +46,20 @@ def index(request):
     return render(request, "instruments/index.html", {"descriere": DESCRIERE})
 
 
+def doar_administratori_site(view):
+    """Lab 8: /info, /log and a visit's page are for the group Administratori_site only (grupuri.py).
+    Anyone else, logged in or not, gets the 403 page."""
+
+    @wraps(view)
+    def verificat(request, *args, **kwargs):
+        if not administreaza_site(request.user):
+            return raspuns_403(request, mesaj_personalizat="Doar administratorii site-ului pot vedea această pagină.")
+        return view(request, *args, **kwargs)
+
+    return verificat
+
+
+@doar_administratori_site
 def info(request):
     ce = request.GET.get("data", "")  # /info?data=zi or /info?data=timp
     return render(request, "instruments/info.html", {"sectiune_data": request.accesare.calculeaza_data(ce)})
@@ -168,6 +192,9 @@ def _filtreaza(instrumente, date, categorie):
         "adaugat_de_la": lambda v: Q(date_added__date__gte=v),
         "adaugat_pana_la": lambda v: Q(date_added__date__lte=v),
         "cu_imagine": lambda v: ~Q(image="") & Q(image__isnull=False),
+        "cu_model_3d": lambda v: ~Q(model_3d=""),  # the column holds the file's path, "" when there's none
+        "finisaj_3d": lambda v: Q(model_3d_variant=v),
+        "credit_3d": lambda v: Q(model_3d_credit__icontains=v),
         "tag": lambda v: Q(tags__contains=v),  # all the ticked tags
     }
     if not categorie:
@@ -196,6 +223,8 @@ def _listare(request, instrumente, categorie=None):
     toate = instrumente
     taguri_pagina = _numara_taguri(toate)
     materiale = sorted({m for lista in toate.values_list("materials", flat=True) for m in lista})
+    # the finishes the page's 3D models are shown in; distinct(): each once, from the database
+    finisaje = toate.exclude(model_3d_variant="").order_by("model_3d_variant").values_list("model_3d_variant", flat=True).distinct()
     date_form = request.GET.copy()
     # A form filled in from the address shows what the address says, not the fields' initial values,
     # so the defaults the tidy address leaves out are put back; otherwise a <select> with nothing
@@ -211,14 +240,19 @@ def _listare(request, instrumente, categorie=None):
         categorie=categorie,
         taguri=sorted(taguri_pagina, key=lambda t: (-taguri_pagina[t], t)),
         materiale=materiale,
+        finisaje=finisaje,
     )
     form.is_valid()  # fills form.cleaned_data with the fields that passed, form.errors with the rest
     date = form.cleaned_data
     if form.errors:
-        messages.error(request, "Some filters couldn't be used. The filter panel says why, next to each one.")
+        messages.error(request, "Some filters couldn't be used. The filters above say why, next to each one.")
 
     instrumente, aplicate = _filtreaza(toate, date, categorie)
     active = date.get("tag", [])
+    if not date.get("by") and not request.GET.get("sort"):
+        # newest first: ascending or descending means nothing, so the Order list is switched off
+        # (and hidden); a list that's switched off isn't sent with the form either
+        form.fields["sort"].widget.attrs["disabled"] = True
 
     # Sorting: ?by=price&sort=d. sort alone sorts by name; by alone sorts ascending.
     dupa, sens = date.get("by") or None, date.get("sort") or None
@@ -230,11 +264,18 @@ def _listare(request, instrumente, categorie=None):
     else:
         instrumente = instrumente.order_by("-date_added", "id")  # newest first
 
-    # The panel's tags: always the same list (this page's tags, most common first), each with how
+    # The tags window: always the same list (this page's tags, most common first), each with how
     # many of the instruments shown now have it, which is also how many would stay if you ticked it.
     acum = _numara_taguri(instrumente) if aplicate else taguri_pagina
     taguri_filtru = [(tag, acum.get(tag, 0), tag in active) for tag, _ in form.fields["tag"].choices]
-    restul = taguri_filtru[12:]
+    # The tags of the instruments that pass every filter except the tags: with them, the window's
+    # script recounts as you tick, without asking the server ("Show 4 instruments").
+    fara_taguri_aplicate = [c for c in aplicate if c != "tag"]
+    if fara_taguri_aplicate:
+        de_bifat, _ = _filtreaza(toate, {**date, "tag": []}, categorie)
+    else:
+        de_bifat = toate
+    taguri_instrumente = list(de_bifat.values_list("tags", flat=True))
 
     # Pagination, on the sorted and filtered QuerySet. get_page() turns a missing, wrong or
     # too large ?page= into the first or last page instead of an error.
@@ -244,6 +285,8 @@ def _listare(request, instrumente, categorie=None):
 
     if aplicate:
         etichete = ", ".join(str(form.fields[c].label).lower() for c in aplicate)
+        # DEBUG (lab 7, task 4): what a listing was asked for, while following a filter that misbehaves
+        jurnal_site.debug("Listing %s filtered by %s: %d of %d instruments.", request.path, etichete, paginator.count, toate.count())
         # only shown while developing (settings: MESSAGE_LEVEL is DEBUG when DEBUG is on)
         messages.debug(request, f"Filters applied: {etichete}. {paginator.count} of {toate.count()} instruments match.")
         if not paginator.count:
@@ -263,12 +306,13 @@ def _listare(request, instrumente, categorie=None):
         "pagina": pagina,
         "taguri_active": taguri_active,
         "fara_taguri": _adresa(request, tag=None, page=None),
-        "taguri_principale": taguri_filtru[:12],
-        "taguri_restul": restul,
-        "restul_deschis": any(bifat for _, _, bifat in restul),
-        # "More filters" starts open when one of its fields is in use or has an error
-        "detalii_deschise": any(c in aplicate or c in form.errors for c in CAMPURI_DETALII),
+        "taguri_filtru": taguri_filtru,
+        "taguri_instrumente": taguri_instrumente,
+        # "More filters" starts open when one of its fields has an error; its button counts the ones in use
+        "detalii_deschise": any(c in form.errors for c in CAMPURI_DETALII),
+        "numar_detalii": sum(c in aplicate for c in CAMPURI_DETALII),
         "numar_filtre": len(aplicate),
+        "numar_filtre_fara_taguri": len(fara_taguri_aplicate),  # the phone's Filters button; Tags counts its own
         "per_pagina": per_pagina,
         "coloane": date.get("coloane") or COLOANE_IMPLICITE,
         "stoc_min": settings.STOC_MIN,
@@ -280,9 +324,9 @@ def _listare(request, instrumente, categorie=None):
     return render(request, "instruments/produse.html", context)
 
 
-# The less used filters, grouped in the panel under "More filters"
+# The less used filters, under "More filters" below the search bar
 CAMPURI_DETALII = ["descriere", "distribuitor", "serviciu", "stoc", "stangaci", "greutate_max", "material",
-                   "adaugat_de_la", "adaugat_pana_la", "cu_imagine"]
+                   "adaugat_de_la", "adaugat_pana_la", "cu_imagine", "cu_model_3d", "finisaj_3d", "credit_3d"]
 
 
 def _instrumente():
@@ -318,6 +362,8 @@ def produs(request, id):
             "Instrument not found",
             f"There's no instrument number {id} in the shop. It may have been sold and taken off the site.",
         )
+    if request.user.is_authenticated:
+        promotii.inregistreaza_vizualizare(request.user, instrument)  # lab 7: each account's last N
     # order_by("?") lets the database pick them at random
     asemanatoare = (
         Instrument.objects.filter(category=instrument.category)
@@ -327,6 +373,7 @@ def produs(request, id):
     return render(request, "instruments/produs.html", {
         "instrument": instrument,
         "asemanatoare": asemanatoare,
+        "in_cos": Cos(request).cantitate(instrument),
         # from the product page, a tag opens the full listing filtered by it ("solid top" → ?tag=solid+top)
         "taguri": [(tag, reverse("instruments:produse") + "?" + urlencode({"tag": tag})) for tag in instrument.tags],
     })
@@ -341,7 +388,7 @@ def contact(request):
     """/contact: the contact form. A valid message is saved as a JSON file (contact.py), not in the database."""
     if request.method == "POST":
         # request.FILES: the uploaded images arrive apart from the text fields
-        form = ContactForm(request.POST, request.FILES)
+        form = ContactForm(request.POST, request.FILES, utilizator=request.user)
         if form.is_valid():
             cale = mesaje_contact.salveaza(form.cleaned_data, request.ip_client)
             tip, departament = form.cleaned_data["tip_mesaj"], form.cleaned_data["departament"]
@@ -355,13 +402,9 @@ def contact(request):
             return redirect("instruments:contact")
         messages.error(request, "The message wasn't sent. The notes next to the fields say what to change.")
     else:
-        form = ContactForm(initial={"cod_cerere": genereaza_cod()})
+        # logged in: what the account has is filled in and locked (forms.din_cont)
+        form = ContactForm(initial={"cod_cerere": genereaza_cod()}, utilizator=request.user)
     return render(request, "instruments/contact.html", {"form": form, "departamente_pe_tip": form.departamente_pe_tip()})
-
-
-# Not built yet: shows in_lucru.html for now.
-def cos_virtual(request):
-    return render(request, "instruments/in_lucru.html", {"pagina": "Cart"})
 
 
 # ---------- The saved contact messages (lab 5) ----------
@@ -418,9 +461,13 @@ def mesaje(request, departament, an, luna=None, zi=None):
 # ---------- Adding an instrument (lab 5) ----------
 
 
-@staff_member_required
 def adauga_instrument(request):
-    """/produse/adauga: a ModelForm for a new instrument, whose price is worked out from two inputs."""
+    """/produse/adauga: a ModelForm for a new instrument, whose price is worked out from two inputs.
+
+    Lab 8: only for accounts with the permission to add instruments (the group
+    Administratori_produse has it); anyone else gets the 403 page with its own title and text."""
+    if not request.user.has_perm("instruments.add_instrument"):
+        return raspuns_403(request, "Eroare adaugare produse", "Nu ai voie să adaugi instrumente muzicale.")
     if request.method == "POST":
         form = InstrumentForm(request.POST)
         if form.is_valid():
@@ -438,6 +485,7 @@ def adauga_instrument(request):
     return render(request, "instruments/instrument_form.html", {"form": form})
 
 
+@doar_administratori_site
 def accesare(request, id):
     """/accesare<id>: one visit in detail. `id` arrives as text, because it comes from the URL."""
     id_cerut = int(id)
@@ -456,6 +504,7 @@ def _valori(request, nume):
     return [bucata.strip() for valoare in request.GET.getlist(nume) for bucata in valoare.split(",") if bucata.strip()]
 
 
+@doar_administratori_site
 def log(request):
     """/log: the visits since the server started. The parameters choose what's shown:
 

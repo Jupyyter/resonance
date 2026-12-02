@@ -87,3 +87,19 @@ body {
 #site-name img {
   border-radius: 5px;
 }
+
+/* Lab 8: a blocked user's row in the list of users, in grey (admin.UserAdmin.blocare marks it) */
+#result_list tbody tr:has(.utilizator-blocat) > :is(td, th) {
+  background: #dcdedd;
+  color: #6b6f6e;
+}
+#result_list tbody tr:has(.utilizator-blocat) a {
+  color: #4f5453;
+}
+.utilizator-blocat {
+  font-weight: 700;
+}
+html[data-theme="dark"] #result_list tbody tr:has(.utilizator-blocat) > :is(td, th) {
+  background: #3a3d3c;
+  color: #a5aaa8;
+}

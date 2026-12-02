@@ -1,4 +1,5 @@
 {% load static icoane %}
+{# type categorii_meniu: list[instruments.models.Category] #}
 {# The main menu, included by baza.html. Every address comes from {% url %}, by the page's name. #}
 {# sectiune_activa comes from the "meniu" context processor: it marks where the visitor is.      #}
 <nav class="meniu" aria-label="Main menu">
@@ -48,15 +49,21 @@
     <li>
       <a href="{% url 'instruments:contact' %}"{% if sectiune_activa == "contact" %} class="activ" aria-current="true"{% endif %}>Contact</a>
     </li>
-    <li class="are-submeniu">
-      <a href="{% url 'instruments:log' %}"{% if sectiune_activa == "site" %} class="activ" aria-current="true"{% endif %}>Site</a>
-      <ul class="submeniu">
-        <li><a href="{% url 'instruments:info' %}">Server info</a></li>
-        <li><a href="{% url 'instruments:log' %}">Visit log</a></li>
-      </ul>
-    </li>
+    {# Lab 8: the staff's pages, each one only for those allowed to open it (context_processors.pagini_staff). #}
+    {# Visitors and customers don't see this entry at all.                                                 #}
+    {% if pagini_staff %}
+      <li class="are-submeniu">
+        <a href="{{ pagini_staff.0.1 }}"{% if sectiune_activa == "site" %} class="activ" aria-current="true"{% endif %}>Site</a>
+        <ul class="submeniu">
+          {% for nume, adresa in pagini_staff %}<li><a href="{{ adresa }}">{{ nume }}</a></li>{% endfor %}
+        </ul>
+      </li>
+    {% endif %}
     <li class="meniu-cos">
-      <a href="{% url 'instruments:cos_virtual' %}"{% if sectiune_activa == "cos" %} class="activ" aria-current="true"{% endif %}>Cart</a>
+      {# numar_cos: from the "cos" context processor, how many instruments are in the cart #}
+      <a href="{% url 'instruments:cos_virtual' %}"{% if sectiune_activa == "cos" %} class="activ" aria-current="true"{% endif %}>
+        Cart{% if numar_cos %} <span class="numar-cos">{{ numar_cos }}<span class="vizual-ascuns"> instrument{{ numar_cos|pluralize }}</span></span>{% endif %}
+      </a>
     </li>
     {# Lab 6: the account. user comes from the "auth" context processor: the logged-in user, or an anonymous one. #}
     {% if user.is_authenticated %}
@@ -66,7 +73,8 @@
         </a>
         <ul class="submeniu">
           <li><a href="{% url 'instruments:profil' %}">Your profile</a></li>
-          <li><a href="{% url 'instruments:date_cont' %}">Change your details</a></li>
+          <li><a href="{% url 'instruments:comenzi' %}">Your orders</a></li>
+          <li><a href="{% url 'instruments:date_cont' %}">Your details, addresses and cards</a></li>
           <li><a href="{% url 'instruments:parola' %}">Change your password</a></li>
           <li>
             {# Logging out changes something, so it's a form sent with POST, with its CSRF token. #}

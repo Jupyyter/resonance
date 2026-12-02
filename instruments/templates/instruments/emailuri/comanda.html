@@ -1,0 +1,67 @@
+{% extends "instruments/emailuri/baza.html" %}
+{# type comanda: instruments.models.Order #}
+{# type titlu: str #}
+{# type paragrafe: list[str] #}
+{# type buton: str #}
+{# type link: str #}
+{# type cu_detalii: bool #}
+{# type link_cont: str #}
+
+{% block subiect %}{{ titlu }}{% endblock %}
+{% block rezumat %}{{ paragrafe.0 }}{% endblock %}
+
+{% block continut %}
+<p style="margin:0 0 4px;font-size:13px;color:#5e4f55;">Order {{ comanda.pk }}</p>
+<h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;">{{ titlu }}</h1>
+{% for p in paragrafe %}
+  <p style="margin:0 0 12px;font-size:16px;line-height:1.55;">{{ p }}</p>
+{% endfor %}
+
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;">
+  <tr>
+    <td style="background:#2b1b21;border-radius:12px;">
+      <a href="{{ link }}" style="display:inline-block;padding:12px 26px;color:#fbfcfb;font-weight:700;font-size:16px;text-decoration:none;">{{ buton }}</a>
+    </td>
+  </tr>
+</table>
+
+{% if cu_detalii %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:26px;border-top:1px solid #cdd4d2;font-size:15px;">
+    {% for rand in comanda.items.all %}
+      <tr>
+        <td style="padding:10px 0;border-bottom:1px solid #e9edec;">{% if rand.quantity > 1 %}{{ rand.quantity }} × {% endif %}{{ rand.instrument.name }}</td>
+        <td align="right" style="padding:10px 0;border-bottom:1px solid #e9edec;white-space:nowrap;">{{ rand.subtotal|floatformat:"-2g" }} lei</td>
+      </tr>
+    {% endfor %}
+    <tr>
+      <td style="padding:10px 0;color:#5e4f55;">Delivery</td>
+      <td align="right" style="padding:10px 0;color:#5e4f55;">Free</td>
+    </tr>
+    <tr>
+      <td style="padding:6px 0;font-weight:700;font-size:17px;">Total, VAT included</td>
+      <td align="right" style="padding:6px 0;font-weight:700;font-size:17px;white-space:nowrap;">{{ comanda.total|floatformat:"-2g" }} lei</td>
+    </tr>
+  </table>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;font-size:14px;line-height:1.55;">
+    <tr>
+      <td valign="top" width="50%" style="padding-right:12px;">
+        <strong>{% if comanda.by_courier %}Delivering to{% else %}Collect it from{% endif %}</strong><br>
+        {% if comanda.by_courier %}{{ comanda.delivery_address|linebreaksbr }}{% else %}{{ companie.address }}{% endif %}
+      </td>
+      <td valign="top" width="50%">
+        <strong>Payment</strong><br>
+        {% if comanda.paid_at and comanda.card %}{{ comanda.card }}
+        {% elif comanda.paid_at %}{{ comanda.get_payment_method_display }}, paid
+        {% else %}{{ comanda.get_payment_method_display }}{% endif %}
+      </td>
+    </tr>
+  </table>
+{% endif %}
+
+{% if link_cont %}
+  <p style="margin:26px 0 0;padding:14px 16px;background:#e9edec;border-radius:6px;font-size:14px;line-height:1.5;">
+    You ordered without an account. <a href="{{ link_cont }}" style="color:#2d6b5d;">Create one with this email</a> and this order joins it, with your next ones, your addresses and your cards in one place.
+  </p>
+{% endif %}
+{% endblock %}

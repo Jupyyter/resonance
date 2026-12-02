@@ -4,21 +4,44 @@ Django's auth app does the hard parts: login() remembers the user in the session
 forgets everything in it, and the password forms check and hash passwords. These views put the
 site's forms and pages around them.
 """
+import logging
+import uuid
+
+import stripe
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import PasswordResetConfirmView, PasswordResetDoneView, PasswordResetView
+from django.core.exceptions import NON_FIELD_ERRORS
 from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils import dateformat, timezone
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 
-from .forms import DateContForm, InregistrareForm, LoginForm, ParolaForm
-from .models import Profile
+from . import emailuri, plati, securitate
+from .comenzi import leaga_de_cont
+from .forms import (
+    AdresaForm,
+    DateContForm,
+    InregistrareForm,
+    LoginForm,
+    ParolaForm,
+    ParolaNouaForm,
+    ParolaUitataForm,
+    email_ascuns,
+)
+from .models import Address, Order, Profile, User
+from .validatori import e_romania
+
+jurnal = logging.getLogger(__name__)
 
 # The key of the user's details in the session
 CHEIE_SESIUNE = "cont"
+# The account whose confirmation email this browser may ask for again (lab 7): set at sign-up, and
+# at a login with the right password but the email not confirmed yet
+CHEIE_DE_CONFIRMAT = "de_confirmat"
 
 
 def _data(zi):
@@ -53,7 +76,6 @@ def date_sesiune(utilizator):
             "date_of_birth": _data(profil.date_of_birth),
             "level": profil.get_level_display(),
             "favorite_category": profil.favorite_category.name if profil.favorite_category else "",
-            "bio": profil.bio,
         },
         "salvat_la": timezone.localtime().strftime("%H:%M"),
     }
@@ -67,17 +89,118 @@ def _salveaza_in_sesiune(request, utilizator):
 def inregistrare(request):
     if request.user.is_authenticated:
         return redirect("instruments:profil")
+    # ?comanda=<code>: from a guest order's email ("create an account and this order joins it")
+    cod = request.POST.get("comanda") or request.GET.get("comanda", "")
     if request.method == "POST":
         form = InregistrareForm(request.POST)
         if form.is_valid():
-            utilizator = form.save()  # the user's row, and the profile's only if it was filled in
-            messages.success(request, f"Your account is ready, {utilizator.first_name}. Log in to start.")
-            # the login form opens with the username already typed in
-            return redirect(f"{reverse('instruments:login')}?{urlencode({'username': utilizator.username})}")
+            utilizator = form.save()  # the user's row (waiting for its email to be confirmed), and the profile's if filled in
+            _prima_adresa(utilizator)
+            # INFO (lab 7, task 4): a new account
+            jurnal.info("New account %s (%s), waiting for its email to be confirmed.", utilizator.username, utilizator.email)
+            trimis = emailuri.confirmare_email(utilizator)  # lab 7: the welcome email, with the link
+            request.session[CHEIE_DE_CONFIRMAT] = utilizator.pk  # the next page can send it again
+            if cod and (numar := leaga_de_cont(utilizator, cod)):
+                messages.success(request, f"Your {'order is' if numar == 1 else f'{numar} orders are'} in your account already.")
+            if not trimis:
+                messages.error(request, "The welcome email couldn't be sent just now. Try again with the button below in a minute.")
+            return redirect("instruments:inregistrare_trimis")
+        if form.has_error("username", "admin"):
+            # lab 7: someone tried to sign up as "admin". Refused by the form; the admins are told.
+            securitate.inregistrare_admin(request, form.data.get("email", "").strip())
         messages.error(request, "The account wasn't created. The notes next to the fields say what to change.")
     else:
-        form = InregistrareForm()
-    return render(request, "instruments/inregistrare.html", {"form": form})
+        comanda = Order.objects.filter(cod=cod, user__isnull=True).first() if _e_cod(cod) else None
+        form = InregistrareForm(initial={"email": comanda.email} if comanda else None)
+    return render(request, "instruments/inregistrare.html", {"form": form, "cod_comanda": cod if _e_cod(cod) else ""})
+
+
+def _de_confirmat(request):
+    """The account this browser just made, or tried to log in to, while its email isn't confirmed."""
+    pk = request.session.get(CHEIE_DE_CONFIRMAT)
+    return User.objects.filter(pk=pk, email_confirmat=False).first() if pk else None
+
+
+def inregistrare_trimis(request):
+    """After sign-up: "check your email", with a button to send the link again."""
+    utilizator = _de_confirmat(request)
+    if utilizator is None:
+        return redirect("instruments:login")
+    return render(request, "instruments/inregistrare_trimis.html", {
+        "utilizator": utilizator, "email": utilizator.email, "ore": settings.CONFIRMARE_EMAIL_ORE,
+    })
+
+
+def confirma_mail(request, cod):
+    """/confirma_mail/<cod>: the link of the welcome email (lab 7). The page says what happened:
+    confirmed now, confirmed already (the link opened again), the link too old, or no such link."""
+    utilizator = User.objects.filter(cod=cod).first()
+    if utilizator is None:
+        stare = "necunoscut"
+    elif utilizator.email_confirmat:
+        stare = "deja"
+    elif utilizator.cod_expirat:
+        stare = "expirat"
+    else:
+        utilizator.email_confirmat = True
+        utilizator.save(update_fields=["email_confirmat"])
+        stare = "confirmat"
+        # INFO (lab 7, task 4): the account can be used now
+        jurnal.info("Account %s confirmed its email.", utilizator.username)
+        # Opened in the browser that signed up a moment ago (it knew the password): logged in, so
+        # "Go to your profile" goes straight there. From anywhere else, the profile asks to log in.
+        if request.session.get(CHEIE_DE_CONFIRMAT) == utilizator.pk and not request.user.is_authenticated and not utilizator.blocat:
+            login(request, utilizator, backend="django.contrib.auth.backends.ModelBackend")
+            request.session.set_expiry(0)
+            _salveaza_in_sesiune(request, utilizator)
+    return render(request, "instruments/confirma_mail.html", {
+        "stare": stare, "utilizator": utilizator, "cod": cod, "ore": settings.CONFIRMARE_EMAIL_ORE,
+    }, status=404 if stare == "necunoscut" else 200)
+
+
+@require_POST
+def retrimite_confirmarea(request):
+    """Sends the welcome email again: for the account this browser signed up or logged in with, or
+    for the code of a link that ran out (its page has the button). A code that ran out is replaced;
+    one still valid is sent again as it is."""
+    cod = request.POST.get("cod", "")
+    utilizator = User.objects.filter(cod=cod, email_confirmat=False).first() if cod else _de_confirmat(request)
+    if utilizator is None:
+        messages.info(request, "That account's email is confirmed already, or the link is unknown. Log in.")
+        return redirect("instruments:login")
+    if utilizator.cod_expirat:
+        utilizator.cod_nou()
+        utilizator.save(update_fields=["cod", "cod_generat_la"])
+    if emailuri.confirmare_email(utilizator):
+        messages.success(request, f"We've sent the link again, to {email_ascuns(utilizator.email)}. "
+                                  "It can take a minute; check the spam folder too.")
+    else:
+        messages.error(request, "The email couldn't be sent just now. Try again in a minute.")
+    request.session[CHEIE_DE_CONFIRMAT] = utilizator.pk
+    return redirect("instruments:inregistrare_trimis")
+
+
+def _e_cod(text):
+    try:
+        uuid.UUID(str(text))
+        return True
+    except ValueError:
+        return False
+
+
+def _prima_adresa(utilizator):
+    """The address typed at sign-up becomes the account's first saved address, for checkout."""
+    if utilizator.street and utilizator.city and e_romania(utilizator.country):
+        Address.objects.create(
+            user=utilizator,
+            label="Home",
+            full_name=utilizator.get_full_name() or utilizator.username,
+            phone=utilizator.phone,
+            street=utilizator.street,
+            city=utilizator.city,
+            county=utilizator.county,
+            is_default=True,
+        )
 
 
 def autentificare(request):
@@ -85,10 +208,20 @@ def autentificare(request):
         return redirect("instruments:profil")
     # where to go after logging in: a page that asked for it (?next=/profil), or the profile
     urmatoarea = request.POST.get("next") or request.GET.get("next", "")
+    context = {"next": urmatoarea}
     if request.method == "POST":
+        username = request.POST.get("username", "")
+        # Lab 7: a suspended account isn't even checked: its password is what's being guessed
+        suspendat = securitate.cont_suspendat(username)
+        if suspendat is not None:
+            form = LoginForm(request, initial={"username": username})
+            context.update(form=form, suspendat=suspendat)
+            return render(request, "instruments/login.html", context)
+
         form = LoginForm(request, data=request.POST)
         if form.is_valid():
             utilizator = form.get_user()
+            securitate.logare_reusita(utilizator.username)  # the failed attempts before don't count any more
             prima_data = utilizator.last_login is None  # login() is about to fill it in
             login(request, utilizator)  # puts the user's id in the session, under a new session key
             if form.cleaned_data["pastreaza"]:
@@ -104,10 +237,51 @@ def autentificare(request):
             if url_has_allowed_host_and_scheme(urmatoarea, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
                 return redirect(urmatoarea)
             return redirect("instruments:profil")
-        messages.error(request, "You aren't logged in. Check the username and password.")
+
+        if form.has_error(NON_FIELD_ERRORS, "invalid_login"):
+            # Lab 7: counted; this one may set off the alerts, or suspend the account
+            context["suspendat"] = securitate.logare_esuata(request, username)
+            if not context["suspendat"]:
+                messages.error(request, "You aren't logged in. Check the username and password.")
+        elif form.has_error(NON_FIELD_ERRORS, "neconfirmat"):
+            # the right password, the email not confirmed: the page offers to send the link again
+            request.session[CHEIE_DE_CONFIRMAT] = form.get_user().pk
+            context["de_confirmat"] = form.get_user()
     else:
         form = LoginForm(request, initial={"username": request.GET.get("username", "")})
-    return render(request, "instruments/login.html", {"form": form, "next": urmatoarea})
+    context["form"] = form
+    return render(request, "instruments/login.html", context)
+
+
+def cere_deblocare(request, token=None):
+    """Lab 7: the unlock email, asked for by the button next to the login form (POST, with the
+    username) or by the "cere deblocare" link in the suspension email (GET, with a signed token)."""
+    if token is not None:
+        utilizator = securitate.cont_din_token(token)
+    elif request.method == "POST":
+        utilizator = securitate.cont_suspendat(request.POST.get("username", ""))
+    else:
+        return redirect("instruments:login")
+    rezultat = securitate.trimite_deblocare(utilizator) if utilizator is not None else None
+    if rezultat == "trimis":
+        messages.success(request, f"We've emailed a link that unlocks the account to {email_ascuns(utilizator.email)}. "
+                                  "Open it, then log in.")
+    elif rezultat == "recent":
+        messages.info(request, "The unlock email went out less than a minute ago. Check your inbox, and the spam folder.")
+    else:
+        messages.info(request, "That account isn't suspended any more. Log in.")
+    username = utilizator.username if utilizator is not None else request.POST.get("username", "")
+    return redirect(f"{reverse('instruments:login')}?{urlencode({'username': username})}" if username else "instruments:login")
+
+
+def deblocare(request, cod):
+    """Lab 7: the one-time link of the unlock email."""
+    utilizator = securitate.deblocheaza(cod)
+    if utilizator is None:
+        messages.info(request, "This unlock link was used already, or the account unlocked by itself. Log in.")
+        return redirect("instruments:login")
+    messages.success(request, "Your account is unlocked. Log in.")
+    return redirect(f"{reverse('instruments:login')}?{urlencode({'username': utilizator.username})}")
 
 
 @require_POST  # only a form's button logs out: a link could be followed by a prefetching browser
@@ -134,6 +308,81 @@ def profil(request):
     )
 
 
+# ---------- "Your details": the account, its saved addresses and its saved cards ----------
+# One page for everything the account keeps: the form with the account and the profile (lab 6),
+# then the saved addresses and the saved cards, each with its own small forms (views_portofel.py).
+
+
+def _urmatoarea(request):
+    """?next=: the page whose pencil sent the user here (a box filled in from the account, on the
+    contact page or at checkout). Saving or cancelling goes back there; only an address on this site."""
+    adresa = request.POST.get("next") or request.GET.get("next", "")
+    if url_has_allowed_host_and_scheme(adresa, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return adresa
+    return ""
+
+
+def spre_detalii(request, sectiune="", **parametri):
+    """The address of "Your details", at one of its parts (#adrese, #carduri), keeping ?next=."""
+    urmatoarea = _urmatoarea(request)
+    if urmatoarea:
+        parametri["next"] = urmatoarea
+    return (reverse("instruments:date_cont") + ("?" + urlencode(parametri) if parametri else "")
+            + ("#" + sectiune if sectiune else ""))
+
+
+def _fereastra_adresei(form, adresa, deschisa):
+    """What the template needs for one address's window (adresa.html): None for a new address."""
+    return {"form": form, "adresa": adresa, "id": f"adresa-{adresa.pk}" if adresa else "adresa-noua", "deschisa": deschisa}
+
+
+def pagina_detalii(request, form=None, form_adresa=None):
+    """Draws "Your details". form: the account's form, sent with errors (otherwise a fresh one).
+    form_adresa: an address's form sent with errors; its window opens again, showing them."""
+    utilizator = request.user
+    urmatoarea = _urmatoarea(request)
+    # ?adresa=noua or ?adresa=<id>: that window starts open (the Change links, without JavaScript)
+    deschisa = request.GET.get("adresa", "")
+    if form_adresa is not None:
+        deschisa = str(form_adresa.instance.pk or "noua")
+
+    ferestre = []
+    for adresa in utilizator.addresses.all():
+        f = form_adresa if form_adresa is not None and form_adresa.instance.pk == adresa.pk else None
+        # a prefix for each one, so the windows' fields don't share ids (id_adresa-3-street)
+        f = f or AdresaForm(instance=adresa, prefix=f"adresa-{adresa.pk}")
+        ferestre.append(_fereastra_adresei(f, adresa, deschisa == str(adresa.pk)))
+    noua = form_adresa if form_adresa is not None and not form_adresa.instance.pk else AdresaForm(prefix="adresa-noua")
+
+    carduri, eroare_carduri = [], False
+    if plati.configurat():
+        try:
+            carduri = plati.carduri(utilizator)  # Stripe keeps them; it's asked each time
+        except stripe.StripeError:
+            eroare_carduri = True
+
+    # Each message shows where its action was: the address's or card's under that part's title,
+    # the others at the top. Reading them here marks them as shown, like looping over them does.
+    mesaje = {"adrese": [], "carduri": [], "": []}
+    for mesaj in messages.get_messages(request):
+        mesaje[mesaj.extra_tags if mesaj.extra_tags in mesaje else ""].append(mesaj)
+
+    return render(request, "instruments/date_cont.html", {
+        "form": form or DateContForm(instance=utilizator),
+        "next": urmatoarea,
+        "cu_next": urlencode({"next": urmatoarea}) if urmatoarea else "",
+        "adrese": ferestre,
+        "adresa_noua": _fereastra_adresei(noua, None, deschisa == "noua"),
+        "carduri": carduri,
+        "eroare_carduri": eroare_carduri,
+        "plata_card": plati.configurat(),
+        "sandbox": plati.in_sandbox(),
+        "mesaje_sus": mesaje[""],
+        "mesaje_adrese": mesaje["adrese"],
+        "mesaje_carduri": mesaje["carduri"],
+    })
+
+
 @login_required
 def date_cont(request):
     if request.method == "POST":
@@ -142,17 +391,25 @@ def date_cont(request):
             utilizator = form.save()  # and the profile: added, updated, or removed if emptied
             _salveaza_in_sesiune(request, utilizator)  # the page shows the session's copy
             messages.success(request, "Your details are saved.")
-            return redirect("instruments:profil")
+            return redirect(_urmatoarea(request) or "instruments:profil")
         messages.error(request, "Nothing was saved. The notes next to the fields say what to change.")
-    else:
-        form = DateContForm(instance=request.user)
-    return render(request, "instruments/date_cont.html", {"form": form})
+        return pagina_detalii(request, form)
+    if "card" in request.GET:
+        # back from Stripe's page for adding a card (views_portofel.card_nou): a message if it was
+        # saved, then the same page without ?card=, at the cards, so reloading doesn't repeat it
+        if request.GET["card"] == "salvat":
+            messages.success(request, "Your card is saved. It's offered first at checkout.", extra_tags="carduri")
+        return redirect(spre_detalii(request, "carduri"))
+    return pagina_detalii(request)
 
 
 @login_required
 def parola(request):
+    # An account made with Google has no password yet: it sets one, without a "current password".
+    parola_noua = not request.user.has_usable_password()
+    Formular = ParolaNouaForm if parola_noua else ParolaForm
     if request.method == "POST":
-        form = ParolaForm(request.user, request.POST)
+        form = Formular(request.user, request.POST)
         if form.is_valid():
             utilizator = form.save()
             # A new password logs the user out everywhere, this browser included, unless the
@@ -162,5 +419,56 @@ def parola(request):
             return redirect("instruments:profil")
         messages.error(request, "The password wasn't changed. The notes next to the fields say why.")
     else:
-        form = ParolaForm(request.user)
-    return render(request, "instruments/parola.html", {"form": form})
+        form = Formular(request.user)
+    return render(request, "instruments/parola.html", {"form": form, "parola_noua": parola_noua})
+
+
+# ---------- "Forgot your password?" ----------
+# Django's own views do the work: PasswordResetView emails a link with a token made from the
+# account's current password and last login, so it stops working once it's used (the password
+# changes) or after settings.PASSWORD_RESET_TIMEOUT. PasswordResetConfirmView checks the token
+# and shows the form for the new password. These give them the site's forms, pages and emails.
+
+class ParolaUitata(PasswordResetView):
+    def get_form_kwargs(self):
+        # logged in: the account's email is filled in and locked (forms.din_cont)
+        return {**super().get_form_kwargs(), "utilizator": self.request.user}
+
+
+parola_uitata = ParolaUitata.as_view(
+    form_class=ParolaUitataForm,
+    template_name="instruments/parola_uitata.html",
+    email_template_name="instruments/email_parola_uitata.txt",
+    html_email_template_name="instruments/emailuri/parola_uitata.html",
+    subject_template_name="instruments/subiect_parola_uitata.txt",
+    # the emails are made without a request, so without the context processors: {{ companie }} by hand
+    extra_email_context={"companie": settings.COMPANY_INFO, "site": settings.SITE_URL},
+    success_url=reverse_lazy("instruments:parola_uitata_trimis"),
+)
+
+# the same page whether an account has that address or not: see ParolaUitataForm
+parola_uitata_trimis = PasswordResetDoneView.as_view(template_name="instruments/parola_uitata_trimis.html")
+
+
+class ParolaNoua(PasswordResetConfirmView):
+    """The link from the email. Django first moves the token into the session and redirects to an
+    address with "set-password" in its place, so the token doesn't stay in the browser's history
+    or leak to other sites in the Referer header."""
+
+    form_class = ParolaNouaForm
+    template_name = "instruments/parola_noua.html"
+
+    def form_valid(self, form):
+        raspuns = super().form_valid(form)  # saves the password; the old sessions stop working
+        if not self.user.email_confirmat:
+            # the link came to the account's email, so opening it proves the address too (lab 7)
+            User.objects.filter(pk=self.user.pk).update(email_confirmat=True)
+        messages.success(self.request, "Your password is changed. Log in with it.")
+        return raspuns
+
+    def get_success_url(self):
+        # the login form, with the username already typed in
+        return f"{reverse('instruments:login')}?{urlencode({'username': self.user.username})}"
+
+
+parola_noua = ParolaNoua.as_view()

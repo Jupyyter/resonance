@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+{# The layout of every HTML email. Mail apps ignore <style> sheets and most modern CSS, so the #}
+{# styles are written on each tag, and the layout is a table, the one thing they all draw alike. #}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{% block subiect %}{{ companie.name }}{% endblock %}</title>
+</head>
+<body style="margin:0;padding:0;background:#e9edec;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#2b1b21;">
+{# the first words, shown by mail apps next to the subject, before the email is opened #}
+<div style="display:none;max-height:0;overflow:hidden;">{% block rezumat %}{% endblock %}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e9edec;">
+  <tr>
+    <td align="center" style="padding:24px 12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
+        <tr>
+          <td style="background:#2b1b21;padding:16px 28px;border-radius:8px 8px 0 0;">
+            {# the logo travels inside the email (emailuri.EmailCuLogo); "logo" is false where it can't, like mail_admins #}
+            <a href="{{ site }}/" style="color:#e8d5a9;font-size:24px;font-weight:700;text-decoration:none;letter-spacing:0.5px;">{% if logo %}<img src="cid:logo@resonance" width="36" height="36" alt="" style="vertical-align:middle;border:0;border-radius:6px;margin-right:12px;">{% endif %}<span style="vertical-align:middle;">{{ companie.name }}</span></a>
+          </td>
+        </tr>
+        <tr>
+          <td style="background:#fbfcfb;padding:28px;border-radius:0 0 8px 8px;">
+            {% block continut %}{% endblock %}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:18px 28px;font-size:12px;line-height:1.6;color:#5e4f55;">
+            {{ companie.name }}, {{ companie.address }}<br>
+            {{ companie.phone }}, <a href="mailto:{{ companie.email }}" style="color:#2d6b5d;">{{ companie.email }}</a><br>
+            {% block de_ce %}You get this email because of an order at {{ companie.name }}.{% endblock %}
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

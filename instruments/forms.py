@@ -7,15 +7,39 @@ Every error lands in form.errors, which the templates show next to the field.
 """
 import re
 import secrets
+import unicodedata
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django import forms
 from django.conf import settings
-from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
+from django.contrib.auth.forms import (
+    AuthenticationForm,
+    PasswordChangeForm,
+    PasswordResetForm,
+    SetPasswordForm,
+    UserCreationForm,
+)
 from django.core import signing
+from django.template.loader import render_to_string
+from django.utils.html import format_html
 
-from .models import Brand, Category, Department, Distributor, Instrument, MessageType, Profile, Service, User
+from . import emailuri
+
+from .models import (
+    Address,
+    Brand,
+    Category,
+    Department,
+    Distributor,
+    Instrument,
+    MessageType,
+    Order,
+    Profile,
+    Promotie,
+    Service,
+    User,
+)
 from .validatori import (
     cnp_valid,
     cuvinte,
@@ -25,12 +49,60 @@ from .validatori import (
     fara_email_temporar,
     fara_linkuri,
     fara_strigat,
+    iban_curat,
+    iban_valid,
     judet_roman,
     major,
     majuscula_dupa_separator,
     majuscula_si_litere,
+    strada_cu_numar,
     telefon_valid,
 )
+
+# =====================================================================================
+# What the site already knows: fields filled in from the account, and locked
+# =====================================================================================
+
+def din_cont(form, valori):
+    """Fills fields in with what the logged-in account already has, and locks them: the box shows
+    the value and can't be typed in; a pencil at its end opens "Your details", where the value
+    changes for the whole account (camp.html). Django ignores what the browser sends for a
+    disabled field and keeps this value, so editing the page can't change it either.
+
+    valori: {field: (value, the field of "Your details" it comes from)}. An empty value leaves the
+    field as it was. A value this form would refuse (an old phone in another format, a family name
+    too long for the contact form) is filled in but left open, so it can be put right here.
+    Returns the names of the fields it locked."""
+    blocate = set()
+    for nume, (valoare, camp_cont) in valori.items():
+        if valoare in (None, ""):
+            continue
+        camp = form.fields[nume]
+        camp.initial = valoare
+        if _trece(form, nume, valoare):
+            camp.disabled = True
+            camp.camp_cont = camp_cont  # the pencil goes to #id_<camp_cont> on "Your details"
+            blocate.add(nume)
+    return blocate
+
+
+def _trece(form, nume, valoare):
+    """True if the field, with its own checks and the form's clean_<field>(), would take the value."""
+    camp = form.fields[nume]
+    try:
+        curat = camp.clean(valoare)
+        verificare = getattr(form, f"clean_{nume}", None)
+        if verificare is not None:
+            # clean_<field>() reads the value from cleaned_data, which is_valid() fills in later
+            form.cleaned_data = {nume: curat}
+            try:
+                verificare()
+            finally:
+                del form.cleaned_data
+    except forms.ValidationError:
+        return False
+    return True
+
 
 # =====================================================================================
 # Task 2: the filters on /produse and the category pages
@@ -69,7 +141,7 @@ class FiltruInstrumenteForm(forms.Form):
         min_value=0,
         max_digits=9,
         decimal_places=2,
-        widget=forms.NumberInput(attrs={"step": "1", "placeholder": "0"}),
+        widget=forms.NumberInput(attrs={"step": "1", "placeholder": "from (0)"}),
         error_messages={
             "min_value": "Prices start at 0.",
             "invalid": "Write the price as a number, like 1500.",
@@ -79,12 +151,12 @@ class FiltruInstrumenteForm(forms.Form):
         },
     )
     pret_max = forms.DecimalField(
-        label="to",
+        label="Price to",
         required=False,
         min_value=0,
         max_digits=9,
         decimal_places=2,
-        widget=forms.NumberInput(attrs={"step": "1", "placeholder": "any"}),
+        widget=forms.NumberInput(attrs={"step": "1", "placeholder": "to (any)"}),
         error_messages={
             "min_value": "Prices start at 0.",
             "invalid": "Write the price as a number, like 5000.",
@@ -168,12 +240,26 @@ class FiltruInstrumenteForm(forms.Form):
         error_messages={"invalid": "Pick a date from the calendar."},
     )
     adaugat_pana_la = forms.DateField(
-        label="to",
+        label="Added until",
         required=False,
         widget=forms.DateInput(attrs={"type": "date"}),
         error_messages={"invalid": "Pick a date from the calendar."},
     )
     cu_imagine = forms.BooleanField(label="Only with a photo", required=False)
+    # the 3D model's three columns: whether there is one, its finish, and who made it
+    cu_model_3d = forms.BooleanField(label="Only with a 3D model", required=False)
+    finisaj_3d = forms.ChoiceField(
+        label="3D model finish",
+        required=False,
+        error_messages={"invalid_choice": "No 3D model on this page comes in %(value)s."},
+    )
+    credit_3d = forms.CharField(
+        label="3D model credit",
+        required=False,
+        max_length=60,
+        widget=forms.TextInput(attrs={"type": "search", "placeholder": "CC BY"}),
+        error_messages={"max_length": "Keep it under 60 characters."},
+    )
     tag = forms.MultipleChoiceField(
         label="Tags",
         required=False,
@@ -209,13 +295,14 @@ class FiltruInstrumenteForm(forms.Form):
         error_messages={"invalid_choice": "The grid has 1, 2 or 3 columns."},
     )
 
-    def __init__(self, *args, categorie=None, taguri=(), materiale=(), **kwargs):
+    def __init__(self, *args, categorie=None, taguri=(), materiale=(), finisaje=(), **kwargs):
         kwargs.setdefault("label_suffix", "")  # labels without a ":" at the end
         super().__init__(*args, **kwargs)
         self.categorie = categorie
-        # choices that depend on the page: its own tags and materials
+        # choices that depend on the page: its own tags, materials and 3D model finishes
         self.fields["tag"].choices = [(t, t) for t in taguri]
         self.fields["material"].choices = [("", "Any material"), *((m, m) for m in materiale)]
+        self.fields["finisaj_3d"].choices = [("", "Any finish"), *((f, f) for f in finisaje)]
         self.fields["per_pagina"].initial = settings.PROD_PER_PAG
         self.fields["coloane"].initial = 3
         if categorie:
@@ -235,6 +322,12 @@ class FiltruInstrumenteForm(forms.Form):
         text = self.cleaned_data["descriere"].strip()
         if text and not cuvinte(text):
             raise forms.ValidationError("Type a word to look for, not only punctuation.", code="fara_cuvinte")
+        return text
+
+    def clean_credit_3d(self):
+        text = self.cleaned_data["credit_3d"].strip()
+        if text and not cuvinte(text):
+            raise forms.ValidationError("Type a name or a licence, not only punctuation.", code="fara_cuvinte")
         return text
 
     def clean_adaugat_de_la(self):
@@ -284,6 +377,14 @@ def verifica_cod(cod):
     if not re.fullmatch(r"[0-9a-f]{8}", aleator):
         raise forms.ValidationError("This request code wasn't made by our site.", code="cod_invalid")
     return aleator
+
+
+def semnat(text, nume):
+    """True if the text's last words are the name's words, in any case: "... Thank you, Pop." is
+    signed by Pop. Words as the lab counts them: runs of letters and digits."""
+    cuvinte_nume = [c.casefold() for c in cuvinte(nume)]
+    ultimele = [c.casefold() for c in cuvinte(text)[-len(cuvinte_nume):]] if cuvinte_nume else []
+    return bool(cuvinte_nume) and ultimele == cuvinte_nume
 
 
 def eticheta_zile():
@@ -373,7 +474,8 @@ class ContactForm(forms.Form):
         },
     )
     mesaj = forms.CharField(
-        label="Your message",
+        # the label asks for the signature, which clean() checks
+        label="Your message, signed with your family name at the end",
         widget=forms.Textarea(attrs={"rows": 7}),
         validators=[fara_linkuri],
         error_messages={"required": "Write your message."},
@@ -387,7 +489,7 @@ class ContactForm(forms.Form):
     )
     cod_cerere = forms.CharField(widget=forms.HiddenInput, error_messages={"required": "This form is missing its request code. Reload the page."})
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, utilizator=None, **kwargs):
         kwargs.setdefault("label_suffix", "")
         super().__init__(*args, **kwargs)
         # The choices come from the database, so a new message type or department appears by itself.
@@ -395,6 +497,23 @@ class ContactForm(forms.Form):
         self.fields["tip_mesaj"].choices = [(NESELECTAT, "Not selected"), *((c, t.name) for c, t in self.tipuri.items())]
         self.fields["departament"].choices = [(NESELECTAT, "Not selected"), *Department.objects.values_list("slug", "name")]
         self.fields["minim_zile_asteptare"].label = eticheta_zile()
+        if utilizator is not None and utilizator.is_authenticated:
+            self._din_cont(utilizator)
+
+    def _din_cont(self, utilizator):
+        """Logged in: the names, the email, the phone and the date of birth the account has are
+        filled in and locked (din_cont)."""
+        profil = Profile.objects.filter(user=utilizator).first()
+        blocate = din_cont(self, {
+            "nume": (utilizator.last_name, "last_name"),
+            "prenume": (utilizator.first_name, "first_name"),
+            "email": (utilizator.email, "email"),
+            "telefon": (utilizator.phone, "phone"),
+            "data_nasterii": (profil.date_of_birth if profil else None, "date_of_birth"),
+        })
+        # the second email box only repeats the first: locked with it, or open with it
+        if "email" in blocate:
+            din_cont(self, {"confirmare_email": (utilizator.email, "email")})
 
     def departamente_pe_tip(self):
         """{type code: [[slug, name], ...]}: the page sends it to the JavaScript that filters the
@@ -476,6 +595,12 @@ class ContactForm(forms.Form):
         cnp, nascut = date_.get("cnp"), date_.get("data_nasterii")
         if cnp and nascut and data_din_cnp(cnp) != nascut:
             self.add_error("cnp", "This CNP doesn't match your date of birth.")
+
+        # the signature the label asks for: the message's last word is the family name (both of
+        # its words, for a name like Pop-Ionescu)
+        nume, mesaj = date_.get("nume"), date_.get("mesaj")
+        if nume and mesaj and not semnat(mesaj, nume):
+            self.add_error("mesaj", f"Sign your message: end it with your family name, {nume}.")
 
         # The page only offers the departments of the chosen kind, but the browser could be made to
         # send any pair, so the link table decides.
@@ -592,8 +717,11 @@ class InstrumentForm(forms.ModelForm):
 AJUTOR_PAROLA = "At least 8 characters, not only digits, not a common password, and not too close to your username or email."
 
 # The user's own columns, in the order the forms show them
-CAMPURI_UTILIZATOR = ["username", "first_name", "last_name", "email", "phone", "country", "county", "city", "street"]
-CAMPURI_PROFIL = ["date_of_birth", "level", "favorite_category", "bio"]
+CAMPURI_UTILIZATOR = ["username", "first_name", "last_name", "email", "phone", "country", "county", "city", "street",
+                      "primeste_oferte"]
+# Lab 7: nobody signs up as "admin" (the admins are told, emailuri.catre_admini)
+NUME_REZERVATE = {"admin"}
+CAMPURI_PROFIL = ["date_of_birth", "level", "favorite_category"]
 
 ETICHETE_UTILIZATOR = {
     "username": "Username",
@@ -605,6 +733,7 @@ ETICHETE_UTILIZATOR = {
     "county": "County",
     "city": "Town or city",
     "street": "Street address",
+    "primeste_oferte": "Email me offers on the instruments I look at",
 }
 MESAJE_UTILIZATOR = {
     "username": {
@@ -652,14 +781,6 @@ class ParteComunaCont(forms.Form):
         empty_label="None in particular",
         error_messages={"invalid_choice": "Pick a category from the list."},
     )
-    bio = forms.CharField(
-        label="About you",
-        required=False,
-        max_length=500,
-        widget=forms.Textarea(attrs={"rows": 4}),
-        help_text="What you play, what you're looking for. 500 characters at most.",
-        error_messages={"max_length": "Keep it to 500 characters; this has %(show_value)d."},
-    )
 
     def date_profil(self):
         """The profile's values from the form; {} when the user left every one of them empty."""
@@ -679,31 +800,55 @@ class ParteComunaCont(forms.Form):
         # Django lowercases only the part after @; the whole address, so Ana@ and ana@ are one account
         return self.cleaned_data["email"].lower()
 
+    def clean_username(self):
+        """Lab 7: "admin" is refused, in any case. The view tells the site's admins (code "admin").
+        Then Django's own check, where there's one (sign-up: no "Ana" next to an "ana")."""
+        nume = self.cleaned_data["username"]
+        schimbat = getattr(self.instance, "username", None) != nume  # "Your details" of an existing "admin"
+        if nume.casefold() in NUME_REZERVATE and schimbat:
+            raise forms.ValidationError("You can't use this username. Choose another one.", code="admin")
+        verificare = getattr(super(), "clean_username", None)
+        return verificare() if verificare else nume
+
     def clean_county(self):
         """In Romania, the county must be a real one, written properly ("iasi" becomes "Iași").
         The model checks this too (User.clean), for the admin; here the error lands on the field."""
         judet = self.cleaned_data["county"]
         tara = self.data.get(self.add_prefix("country"), "")
-        if e_romania(tara):
+        if judet and e_romania(tara):
             return judet_roman(judet)
         return judet
+
+    def clean(self):
+        """The address is optional, but whole: a street without a town can't be delivered to. The
+        country on its own doesn't make an address (it starts filled in, as Romania)."""
+        date_ = super().clean()
+        parti = {"street": "Type the street and number too, or leave the address empty.",
+                 "city": "Type the town or city too, or leave the address empty.",
+                 "county": "Type the county too, or leave the address empty.",
+                 "country": "Type the country too, or leave the address empty."}
+        if any(date_.get(camp) for camp in ("street", "city", "county")):
+            for camp, mesaj in parti.items():
+                if not date_.get(camp) and camp not in self.errors:
+                    self.add_error(camp, mesaj)
+        return date_
 
 
 def _pregateste(form):
     """What both account forms do to the user's fields: labels, messages, no ":" after labels,
-    and names and email required (Django's User leaves them optional)."""
+    and the email required (Django's User leaves it optional). Everything else is optional."""
     form.label_suffix = ""
     for nume, camp in form.fields.items():
         if nume in ETICHETE_UTILIZATOR:
             camp.label = ETICHETE_UTILIZATOR[nume]
         camp.error_messages.update(MESAJE_UTILIZATOR.get(nume, {}))
-    for nume in ("first_name", "last_name", "email"):
-        form.fields[nume].required = True
+    form.fields["email"].required = True
     form.fields["username"].help_text = "Letters, digits and @ . + - _ only. You log in with it."
     form.fields["phone"].help_text = "For the courier: 0721 000 000, or + and the country code."
     form.fields["phone"].widget.attrs.update({"type": "tel", "autocomplete": "tel"})
     form.fields["email"].widget.attrs["autocomplete"] = "email"
     form.fields["street"].widget.attrs["autocomplete"] = "street-address"
+    form.fields["primeste_oferte"].help_text = "Now and then, when there's a promotion on them. Every email has a link to stop them."
 
 
 class InregistrareForm(ParteComunaCont, UserCreationForm):
@@ -726,9 +871,27 @@ class InregistrareForm(ParteComunaCont, UserCreationForm):
         self.fields["password2"].error_messages["required"] = "Type the password again."
         self.error_messages["password_mismatch"] = "The two passwords are different."
 
+    # the fields under "Add more now (optional)" on the sign-up page
+    CAMPURI_IN_PLUS = ["first_name", "last_name", "phone", "street", "city", "county", *CAMPURI_PROFIL]
+
+    @property
+    def detalii_deschise(self):
+        """Opens "Add more now" when the form comes back with one of its fields filled in, or
+        wrong (the country doesn't count: it's filled in from the start)."""
+        if not self.is_bound:
+            return False
+        if any(c in self.errors for c in [*self.CAMPURI_IN_PLUS, "country"]):
+            return True
+        return any(self.data.get(self.add_prefix(c), "").strip() for c in self.CAMPURI_IN_PLUS)
+
     def save(self, commit=True):
-        utilizator = super().save(commit=commit)
+        utilizator = super().save(commit=False)
+        # Lab 7: the account waits for its email to be confirmed, with the code of the welcome email's link
+        utilizator.email_confirmat = False
+        utilizator.cod_nou()
         if commit:
+            utilizator.save()
+            self.save_m2m()
             # no profile details at all: no row in the Profile table
             self.salveaza_profil(utilizator)
         return utilizator
@@ -768,6 +931,11 @@ class LoginForm(AuthenticationForm):
     error_messages = {
         "invalid_login": "Wrong username or password. Both are case-sensitive.",
         "inactive": "This account is switched off. Write to us through the contact page.",
+        # lab 8: a moderator blocked it
+        "blocat": "Your account has been blocked by a moderator, so it can't log in. We emailed you about it; "
+                  "to ask why, write to %(email)s.",
+        # lab 7: the welcome email's link wasn't opened yet (the page offers to send it again)
+        "neconfirmat": "Confirm your email address first: open the link we sent to %(email)s when you signed up.",
     }
 
     def __init__(self, *args, **kwargs):
@@ -777,6 +945,22 @@ class LoginForm(AuthenticationForm):
         self.fields["password"].label = "Password"
         self.fields["username"].error_messages["required"] = "Type your username."
         self.fields["password"].error_messages["required"] = "Type your password."
+
+    def confirm_login_allowed(self, user):
+        """Runs once the username and password are right: whether this account may log in now."""
+        super().confirm_login_allowed(user)  # switched off (is_active)
+        if user.blocat:
+            raise forms.ValidationError(self.error_messages["blocat"], code="blocat",
+                                        params={"email": settings.COMPANY_INFO["email"]})
+        if not user.email_confirmat:
+            raise forms.ValidationError(self.error_messages["neconfirmat"], code="neconfirmat",
+                                        params={"email": email_ascuns(user.email)})
+
+
+def email_ascuns(adresa):
+    """ana.pop@example.com → a•••@example.com: enough for the owner to recognise it, not to copy."""
+    nume, _, domeniu = adresa.partition("@")
+    return f"{nume[:1]}•••@{domeniu}" if domeniu else adresa
 
 
 class ParolaForm(PasswordChangeForm):
@@ -797,3 +981,404 @@ class ParolaForm(PasswordChangeForm):
             "password_incorrect": "That isn't your current password.",
             "password_mismatch": "The two new passwords are different.",
         }
+
+
+class ParolaNouaForm(SetPasswordForm):
+    """Only the new password, twice: for an account made with Google or GitHub, which has no
+    password yet, and for the link in a "Forgot your password?" email."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.label_suffix = ""
+        self.fields["new_password1"].label = "New password"
+        self.fields["new_password2"].label = "New password again"
+        self.fields["new_password1"].help_text = AJUTOR_PAROLA
+        self.fields["new_password1"].error_messages["required"] = "Choose a password."
+        self.fields["new_password2"].error_messages["required"] = "Type the password again."
+        self.error_messages = {**self.error_messages, "password_mismatch": "The two passwords are different."}
+
+
+class ParolaUitataForm(PasswordResetForm):
+    """ "Forgot your password?": an email address. Its save() (Django's) emails a link for setting a
+    new password to every active account with that address, and stays silent when there's none,
+    so the form never tells a stranger whether someone has an account here.
+
+    Django's own form skips accounts without a password. Here those, made with Google or GitHub,
+    get the email too: it reminds them how they sign in, and the link adds a password if they
+    want one. The email still goes only to the address the account has, so it proves the same
+    thing for them as for everyone: whoever opens the link can read that inbox."""
+
+    def __init__(self, *args, utilizator=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.label_suffix = ""
+        self.fields["email"].label = "Your account's email address"
+        self.fields["email"].error_messages = {
+            "required": "Type your email address.",
+            "invalid": "That isn't an email address. Check it for typos.",
+        }
+        if utilizator is not None and utilizator.is_authenticated:
+            din_cont(self, {"email": (utilizator.email, "email")})
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email,
+                  html_email_template_name=None):
+        """Django's, sent as an EmailCuLogo, so its HTML has the logo like every other email."""
+        context = {**context, "logo": True}
+        subiect = "".join(render_to_string(subject_template_name, context).splitlines())
+        mesaj = emailuri.EmailCuLogo(subiect, render_to_string(email_template_name, context), from_email, [to_email])
+        if html_email_template_name:
+            mesaj.attach_alternative(render_to_string(html_email_template_name, context), "text/html")
+        try:
+            mesaj.send()
+        except Exception:
+            # like Django's own: the page still says "sent", so it doesn't tell who has an account
+            emailuri.jurnal.exception("Couldn't send the password reset email to account %s", context["user"].pk)
+
+    def get_users(self, email):
+        camp = User.get_email_field_name()
+        conturi = User._default_manager.filter(**{f"{camp}__iexact": email, "is_active": True})
+        # __iexact is the database's idea of "the same letters"; this is Unicode's, stricter, the
+        # one Django uses too: it keeps lookalike addresses from receiving someone else's link
+        cauta = unicodedata.normalize("NFKC", email).casefold()
+        return (c for c in conturi if unicodedata.normalize("NFKC", getattr(c, camp)).casefold() == cauta)
+
+
+# ---------- Placing an order (the cart's last step) ----------
+
+
+class ComandaForm(forms.Form):
+    """Checkout: who it's for, how it's delivered, how it's paid. The instruments come from the cart.
+
+    A guest types everything, the email address too. An account picks one of its saved addresses,
+    or the address in its details, or types a new one and can keep it; and with saved cards it can
+    pay with one of them on this page, without going to Stripe's. What the account already has
+    (its name and phone) is filled in and locked (din_cont).
+    """
+
+    CURIER, RIDICARE = "curier", "ridicare"
+    NOUA = "noua"  # "a new address" among the saved ones
+    CONT = "cont"  # the address in the account's own details ("Your details", or typed at sign-up)
+
+    email = forms.EmailField(
+        label="Email",
+        required=False,
+        help_text="For the confirmation, and the updates on its way to you.",
+        widget=forms.EmailInput(attrs={"autocomplete": "email"}),
+    )
+    livrare = forms.ChoiceField(
+        label="Delivery",
+        choices=[(CURIER, "By courier, to an address"), (RIDICARE, "Collect it from the shop")],
+        widget=forms.RadioSelect,
+        initial=CURIER,
+    )
+    adresa = forms.ChoiceField(label="Address", required=False, widget=forms.RadioSelect)
+    nume = forms.CharField(label="Full name", max_length=150, required=False,
+                           widget=forms.TextInput(attrs={"autocomplete": "name"}))
+    telefon = forms.CharField(label="Phone", max_length=20, required=False, validators=[telefon_valid],
+                              help_text="The courier calls before coming.", widget=forms.TextInput(attrs={"autocomplete": "tel"}))
+    strada = forms.CharField(label="Street and number", max_length=120, required=False, validators=[strada_cu_numar],
+                             help_text="Then the building and apartment, if there are any.",
+                             widget=forms.TextInput(attrs={"autocomplete": "street-address"}))
+    oras = forms.CharField(label="City or village", max_length=60, required=False, validators=[majuscula_si_litere],
+                           widget=forms.TextInput(attrs={"autocomplete": "address-level2"}))
+    judet = forms.CharField(label="County", max_length=60, required=False, help_text="Or București.",
+                            widget=forms.TextInput(attrs={"autocomplete": "address-level1"}))
+    salveaza = forms.BooleanField(label="Save this address to my account", required=False, initial=True)
+    # the values: a saved card ("card:pm_..."), a new card ("card"), or cash; set in __init__
+    plata = forms.ChoiceField(label="Payment", widget=forms.RadioSelect)
+
+    def __init__(self, *args, utilizator, adrese=(), carduri=(), plata_card=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.label_suffix = ""
+        self.utilizator = utilizator if utilizator.is_authenticated else None
+        self.adrese = {str(a.pk): a for a in adrese}
+        self.carduri = {f"card:{c['id']}": c for c in carduri}
+        self.adresa_aleasa = None
+        self.adresa_contului = False
+        self.id_card = ""
+
+        if self.utilizator is None:
+            self.fields["email"].required = True
+            del self.fields["adresa"], self.fields["salveaza"]
+        else:
+            del self.fields["email"]
+            alegeri = []
+            if self.cont_are_adresa():
+                u = self.utilizator
+                alegeri.append((self.CONT, format_html(
+                    '<strong>{}</strong><span class="alegere-detaliu">{}</span>', "Your address",
+                    f"{u.get_full_name()}, {u.street}, {u.city}, {u.county}")))
+            alegeri += [
+                (cheie, format_html('<strong>{}</strong><span class="alegere-detaliu">{}</span>', a.label,
+                                    f"{a.full_name}, {a.street}, {a.city}, {a.county}"))
+                for cheie, a in self.adrese.items()
+            ]
+            self.fields["adresa"].choices = alegeri + [(self.NOUA, format_html("<strong>{}</strong>", "A new address"))]
+            implicita = next((cheie for cheie, a in self.adrese.items() if a.is_default), None)
+            self.fields["adresa"].initial = implicita or (alegeri[0][0] if alegeri else self.NOUA)
+            # who receives or collects it: the account's own name and phone, locked
+            blocate = din_cont(self, {"nume": (utilizator.get_full_name(), "first_name"),
+                                      "telefon": (utilizator.phone, "phone")})
+            for nume in blocate:
+                self.initial.pop(nume, None)  # a choice kept from before can't stand in for the account's value
+
+        alegeri = []
+        if plata_card:
+            alegeri += [
+                (f"card:{c['id']}", format_html('<strong>{}</strong><span class="alegere-detaliu">Expires {}. Paid here, at once.</span>',
+                                                c["eticheta"], c["expira"]))
+                for c in carduri
+            ]
+            detaliu = "On Stripe's secure page, after this one. Your card details never reach our site."
+            alegeri.append((Order.Payment.CARD, format_html('<strong>{}</strong><span class="alegere-detaliu">{}</span>',
+                                                            "A new card" if carduri else "By card", detaliu)))
+        alegeri.append((Order.Payment.CASH_ON_DELIVERY, format_html(
+            '<strong>{}</strong><span class="alegere-detaliu">{}</span>', "In cash, to the courier", "Only with the courier.")))
+        self.fields["plata"].choices = alegeri
+        self.fields["plata"].initial = alegeri[0][0]
+
+    @property
+    def curier(self):
+        return self.cleaned_data.get("livrare") == self.CURIER
+
+    @property
+    def cu_cardul(self):
+        return self.cleaned_data.get("plata", "").startswith(Order.Payment.CARD)
+
+    @property
+    def adresa_noua(self):
+        """Typed here, not one of the saved ones."""
+        return self.curier and self.adresa_aleasa is None and not self.adresa_contului
+
+    def cont_are_adresa(self):
+        """The account's details hold a whole address in Romania, with a name and phone for the
+        courier, that isn't also among its saved addresses: then it's offered as "Your address"."""
+        u = self.utilizator
+        if not (u and u.street and u.city and u.county and u.phone and u.get_full_name() and e_romania(u.country)):
+            return False
+        try:
+            judet_roman(u.county)  # a county the courier knows
+        except forms.ValidationError:
+            return False
+        return not any(a.street.casefold() == u.street.casefold() and a.city.casefold() == u.city.casefold()
+                       for a in self.adrese.values())
+
+    def clean_judet(self):
+        judet = self.cleaned_data["judet"].strip()
+        return judet_roman(judet) if judet else ""
+
+    def clean(self):
+        valori = super().clean()
+        lipsa = []
+        if self.curier:
+            if self.utilizator and valori.get("adresa") in self.adrese:
+                self.adresa_aleasa = self.adrese[valori["adresa"]]
+            elif self.utilizator and valori.get("adresa") == self.CONT and self.cont_are_adresa():
+                self.adresa_contului = True
+            elif self.utilizator and valori.get("adresa") not in (self.NOUA, "", None):
+                self.add_error("adresa", "Choose one of your addresses, or a new one.")
+            else:
+                lipsa = ["nume", "telefon", "strada", "oras", "judet"]
+        else:
+            lipsa = ["nume", "telefon"]  # for collecting it: whose it is, and a phone if we need to call
+        for camp in lipsa:
+            if not valori.get(camp) and camp not in self.errors:
+                self.add_error(camp, "Fill this in.")
+
+        plata = valori.get("plata", "")
+        if plata.startswith("card:"):
+            self.id_card = plata.removeprefix("card:")
+        if plata == Order.Payment.CASH_ON_DELIVERY and valori.get("livrare") == self.RIDICARE:
+            # the same rule as the order_cash_needs_courier constraint in models.py
+            self.add_error("plata", "Cash is paid to the courier. To collect it from the shop, pay by card now.")
+        return valori
+
+    def date_comanda(self):
+        """What plaseaza_comanda() needs to know about the customer and the address."""
+        v = self.cleaned_data
+        date_ = {
+            "email": self.utilizator.email if self.utilizator else v["email"].lower(),
+            "nume": v.get("nume") or (self.utilizator.get_full_name() if self.utilizator else ""),
+            "telefon": v.get("telefon") or (self.utilizator.phone if self.utilizator else ""),
+            "curier": self.curier,
+            "plata": Order.Payment.CARD if self.cu_cardul else v["plata"],
+            "utilizator": self.utilizator,
+        }
+        if self.adresa_aleasa:
+            a = self.adresa_aleasa
+            date_.update(nume=a.full_name, telefon=a.phone, strada=a.street, oras=a.city, judet=a.county)
+        elif self.adresa_contului:
+            u = self.utilizator
+            date_.update(nume=u.get_full_name(), telefon=u.phone, strada=u.street, oras=u.city, judet=judet_roman(u.county))
+        elif self.curier:
+            date_.update(strada=v["strada"], oras=v["oras"], judet=v["judet"])
+        return date_
+
+    def rezumat(self):
+        """Everything about the order except its lines, for the window that asks to confirm it:
+        [(what, the answer)], and whether the next step is paying by card."""
+        d = self.date_comanda()
+        if d["curier"]:
+            livrare = ("Delivery", "By courier, free")
+            unde = ("Deliver to", f"{d['nume']}, {d['strada']}, {d['oras']}, {d['judet']}, Romania")
+        else:
+            livrare = ("Delivery", "Collected from the shop")
+            unde = ("Collected by", d["nume"])
+        plata = self.cleaned_data["plata"]
+        if plata in self.carduri:
+            cum = f"{self.carduri[plata]['eticheta']}, charged when you confirm"
+        elif self.cu_cardul:
+            cum = "By card, on Stripe's secure page, next"
+        else:
+            cum = "In cash, to the courier"
+        return {
+            "randuri": [livrare, unde, ("Phone", d["telefon"]), ("Emails go to", d["email"]), ("Payment", cum)],
+            "cu_cardul": self.cu_cardul,
+        }
+
+
+class AdresaForm(forms.ModelForm):
+    """A saved address, in its window on "Your details" (adresa.html)."""
+
+    class Meta:
+        model = Address
+        fields = ["label", "full_name", "phone", "street", "city", "county", "is_default"]
+        labels = {"full_name": "Recipient's full name", "street": "Street and number", "city": "City or village",
+                  "is_default": "Use it first at checkout"}
+        widgets = {
+            "full_name": forms.TextInput(attrs={"autocomplete": "name"}),
+            "phone": forms.TextInput(attrs={"autocomplete": "tel"}),
+            "street": forms.TextInput(attrs={"autocomplete": "street-address"}),
+            "city": forms.TextInput(attrs={"autocomplete": "address-level2"}),
+            "county": forms.TextInput(attrs={"autocomplete": "address-level1"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.label_suffix = ""
+
+
+class ReturForm(forms.Form):
+    """Sending a delivered order back: why, and (paid in cash) where the money goes."""
+
+    MOTIVE = [
+        ("changed_mind", "I changed my mind"),
+        ("not_as_expected", "It isn't what I expected"),
+        ("damaged", "It arrived damaged"),
+        ("wrong_item", "It isn't what I ordered"),
+        ("other", "Another reason"),
+    ]
+    motiv = forms.ChoiceField(label="Why are you sending it back?", choices=MOTIVE, widget=forms.RadioSelect,
+                              error_messages={"required": "Choose a reason."})
+    detalii = forms.CharField(label="Anything to add?", required=False, max_length=150,
+                              widget=forms.Textarea(attrs={"rows": 3}), help_text="Optional. It helps our workshop.")
+    iban = forms.CharField(label="Your IBAN, for the refund", required=False, max_length=42,
+                           help_text="You paid in cash, so the money comes back by bank transfer.")
+
+    def __init__(self, *args, cu_iban, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.label_suffix = ""
+        if cu_iban:
+            self.fields["iban"].required = True
+            self.fields["iban"].error_messages["required"] = "Add the IBAN of the account the refund goes to."
+        else:
+            del self.fields["iban"]
+
+    def clean_iban(self):
+        iban = iban_curat(self.cleaned_data["iban"])
+        iban_valid(iban)
+        return iban
+
+    def text_motiv(self):
+        motiv = dict(self.MOTIVE)[self.cleaned_data["motiv"]]
+        detalii = self.cleaned_data.get("detalii", "").strip()
+        return f"{motiv}: {detalii}"[:200] if detalii else motiv
+
+
+class UrmarireForm(forms.Form):
+    """"Track an order", for a guest: the order's number and the email it was placed with."""
+
+    numar = forms.IntegerField(label="Order number", min_value=1, help_text="It's in the confirmation email's subject.")
+    email = forms.EmailField(label="Email", widget=forms.EmailInput(attrs={"autocomplete": "email"}))
+
+    def __init__(self, *args, utilizator=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.label_suffix = ""
+        if utilizator is not None and utilizator.is_authenticated:
+            din_cont(self, {"email": (utilizator.email, "email")})
+
+
+# =====================================================================================
+# Lab 7, task 2: a promotion, emailed by category (promotii.py)
+# =====================================================================================
+
+
+class PromotieForm(forms.ModelForm):
+    """/promotii: the promotion's name, how long it lasts, the email's subject and message, its
+    categories (only those with an email template; all ticked at first), and who gets it."""
+
+    zile = forms.IntegerField(
+        label="How long it lasts, in days",
+        min_value=1,
+        max_value=90,
+        initial=7,
+        help_text="It ends this many days from now, at this time of day.",
+        error_messages={
+            "required": "Say how many days it lasts.",
+            "min_value": "A promotion lasts at least a day.",
+            "max_value": "At most 90 days: a longer one isn't a promotion any more.",
+            "invalid": "Write the days as a number, like 7.",
+        },
+    )
+
+    class Meta:
+        model = Promotie
+        fields = ["nume", "subiect", "mesaj", "categorii", "vizualizari_minime"]
+        labels = {
+            "nume": "Name of the promotion",
+            "subiect": "Email subject",
+            "mesaj": "Message",
+            "categorii": "For these categories",
+            "vizualizari_minime": "Views needed",
+        }
+        help_texts = {
+            "nume": "Shown in the emails, like: Winter setup week.",
+            "mesaj": "Goes into every email, after the greeting. Each category's template adds its own words around it.",
+            "categorii": "Only the categories with an email template are here. Each gets its own email.",
+        }
+        widgets = {
+            "categorii": forms.CheckboxSelectMultiple,
+            "mesaj": forms.Textarea(attrs={"rows": 5}),
+        }
+        error_messages = {
+            "nume": {"required": "Give the promotion a name.", "max_length": "Keep the name under 100 characters."},
+            "subiect": {"required": "Write the email's subject.", "max_length": "Keep the subject under 150 characters."},
+            "mesaj": {"required": "Write the message.", "max_length": "Keep the message under 2000 characters."},
+            "categorii": {"required": "Tick at least one category.", "invalid_choice": "That category has no email template."},
+            "vizualizari_minime": {"required": "Say how many views are needed.", "invalid": "Write a number, like 2."},
+        }
+
+    def __init__(self, *args, **kwargs):
+        from .promotii import categorii_cu_sablon  # promotii imports this module's neighbours
+
+        super().__init__(*args, **kwargs)
+        self.label_suffix = ""
+        camp = self.fields["categorii"]
+        camp.queryset = categorii_cu_sablon()
+        if not self.is_bound:
+            camp.initial = list(camp.queryset)  # the lab: all of them ticked at first
+        n = settings.VIZUALIZARI_PASTRATE
+        vizualizari = self.fields["vizualizari_minime"]
+        vizualizari.initial = settings.PROMOTII_VIZUALIZARI_MINIME
+        vizualizari.min_value, vizualizari.max_value = 1, n - 1
+        vizualizari.widget.attrs.update({"min": 1, "max": n - 1})
+        vizualizari.help_text = (
+            f"Who gets it: the accounts that looked at at least this many instruments of the category, "
+            f"among the last {n} each one looked at. From 1 to {n - 1}."
+        )
+
+    def clean_vizualizari_minime(self):
+        numar = self.cleaned_data["vizualizari_minime"]
+        n = settings.VIZUALIZARI_PASTRATE
+        if not 1 <= numar < n:
+            raise forms.ValidationError(f"Between 1 and {n - 1}: each account keeps only its last {n} views.", code="interval")
+        return numar

@@ -1,0 +1,36 @@
+{% extends "instruments/baza.html" %}
+{% load comenzi_extra %}
+{# type comenzi: list[instruments.models.Order] #}
+
+{% block titlu %}Your orders | Resonance{% endblock %}
+
+{% block continut %}
+<nav class="firimituri" aria-label="You are here">
+  <a href="{% url 'instruments:profil' %}">Your profile</a>
+</nav>
+<h1>Your orders</h1>
+
+{% if comenzi %}
+  <ul class="lista-comenzi">
+    {% for c in comenzi %}
+      <li class="fisa comanda-rand">
+        <div class="comanda-rand-antet">
+          <a class="comanda-rand-titlu" href="{{ c.get_absolute_url }}">Order {{ c.pk }}</a>
+          <span class="stare stare-{{ c.status }}">{{ c.stare_afisata }}</span>
+        </div>
+        <p class="comanda-rand-cand">
+          {% if c.sosire %}{% if c.status == "returning" %}Refund expected {{ c.sosire|cand }}{% elif c.by_courier %}Arrives by {{ c.sosire|cand }}{% else %}Ready by {{ c.sosire|cand }}{% endif %}
+          {% elif c.status == "delivered" %}{% if c.by_courier %}Delivered{% else %}Collected{% endif %} {{ c.delivered_at|cand }}{% if c.se_poate_returna %}. You can send it back until {{ c.termen_retur|date:"j F" }}{% endif %}
+          {% elif c.status == "refunded" %}Refunded {{ c.refunded_at|cand }}
+          {% else %}Placed {{ c.placed_at|date:"j F Y" }}{% endif %}
+        </p>
+        <p class="comanda-rand-ce">{% for rand in c.items.all %}{{ rand.instrument.name }}{% if rand.quantity > 1 %} ×{{ rand.quantity }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        <p class="comanda-rand-total">{{ c.total|floatformat:"-2g" }} lei</p>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="introducere">You haven't ordered anything yet.</p>
+  <p><a href="{% url 'instruments:produse' %}">See the instruments</a></p>
+{% endif %}
+{% endblock %}

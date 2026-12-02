@@ -1,8 +1,19 @@
 {% extends "instruments/baza.html" %}
 {% load static icoane %}
+{# type instrument: instruments.models.Instrument #}
+{# type asemanatoare: list[instruments.models.Instrument] #}
+{# type in_cos: int #}
 
 {% block titlu %}{{ instrument.name }} | Resonance{% endblock %}
 {% block descriere %}{{ instrument.description }}{% endblock %}
+{% block inainte %}
+  {% if instrument.model_3d %}
+    {# The viewer and the model start downloading with the page, not when the page has been read: #}
+    {# the 3D model is what shows first, with no picture in its place while it loads. #}
+    <link rel="modulepreload" href="{% static 'js/vendor/model-viewer.min.js' %}">
+    <link rel="preload" href="{{ instrument.model_3d.url }}" as="fetch" crossorigin>
+  {% endif %}
+{% endblock %}
 
 {% block continut %}
 <nav class="firimituri" aria-label="You are here">
@@ -13,8 +24,38 @@
 
 <article class="produs" style="--culoare-categorie: {{ instrument.category.color }}">
   <div class="produs-imagine">
-    <img src="{% if instrument.image %}{{ instrument.image.url }}{% else %}{% static 'imagini/imagine-indisponibila.svg' %}{% endif %}"
-         alt="{% if instrument.image %}{{ instrument.name }}{% else %}No photo of this instrument yet{% endif %}" width="800" height="600">
+    {% if instrument.model_3d %}
+      {% if instrument.image %}
+        {# Two radio buttons choose what shows; site.css hides the other one. No JavaScript needed. #}
+        <fieldset class="comutator-vedere">
+          <legend class="vizual-ascuns">Show</legend>
+          <label><input type="radio" name="vedere" value="model" checked> 3D model</label>
+          <label><input type="radio" name="vedere" value="foto"> Picture</label>
+        </fieldset>
+        <img class="foto-produs" src="{{ instrument.image.url }}" alt="{{ instrument.name }}" width="800" height="600" loading="lazy">
+      {% endif %}
+      {# <model-viewer> is an HTML element defined by js/vendor/model-viewer.min.js (loaded at the #}
+      {# bottom): it downloads the .glb, draws it with WebGL, and turns it when it's dragged. #}
+      {# variant-name: which of the model's finishes to show, when the file holds several #}
+      <model-viewer class="model-3d" src="{{ instrument.model_3d.url }}"
+                    {% if instrument.model_3d_variant %}variant-name="{{ instrument.model_3d_variant }}"{% endif %}
+                    alt="3D model of the {{ instrument.name }}"
+                    camera-controls touch-action="pan-y"
+                    auto-rotate auto-rotate-delay="2500" rotation-per-second="16deg"
+                    shadow-intensity="0.9" shadow-softness="0.8" exposure="1.05"
+                    ar ar-modes="webxr scene-viewer quick-look" loading="eager">
+        {# No poster: the picture would show for a moment before the model replaced it. While the #}
+        {# model loads, its frame is empty, with a loading bar in the category's colour. #}
+      </model-viewer>
+      <p class="model-3d-ajutor">
+        Drag to turn it around, scroll or pinch to zoom.
+        {% if instrument.model_3d_credit %}<br>3D model: {{ instrument.model_3d_credit }}{% endif %}
+      </p>
+      <noscript><p class="model-3d-ajutor">The 3D model needs JavaScript.</p></noscript>
+    {% else %}
+      <img src="{% if instrument.image %}{{ instrument.image.url }}{% else %}{% static 'imagini/imagine-indisponibila.svg' %}{% endif %}"
+           alt="{% if instrument.image %}{{ instrument.name }}{% else %}No picture of this instrument yet{% endif %}" width="800" height="600">
+    {% endif %}
   </div>
 
   <div class="produs-info">
@@ -24,6 +65,19 @@
     <h1>{{ instrument.name }}</h1>
     <p class="pret pret-mare">{{ instrument.price|floatformat:"-2g" }} lei</p>
     {% include "instruments/stoc.html" %}
+    {% if not instrument.out_of_stock %}
+      {# a POST with its CSRF token, like every change on the site; "next" brings the visitor back here #}
+      <form class="adauga-in-cos" method="post" action="{% url 'instruments:cos_adauga' instrument.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <label for="cantitate">Quantity</label>
+        <input type="number" id="cantitate" name="cantitate" value="1" min="1" max="{{ instrument.stock }}" inputmode="numeric">
+        <button type="submit"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i> Add to cart</button>
+      </form>
+      {% if in_cos %}
+        <p class="deja-in-cos">{{ in_cos }} in your cart. <a href="{% url 'instruments:cos_virtual' %}">See your cart</a></p>
+      {% endif %}
+    {% endif %}
     <p>{{ instrument.description }}</p>
 
     {% if taguri %}
@@ -88,5 +142,13 @@
     {% endfor %}
   </ul>
 </section>
+{% endif %}
+{% endblock %}
+
+{% block scripturi %}
+{% if instrument.model_3d %}
+  {# type="module": a modern JavaScript file; it waits for the page to finish loading, like defer #}
+  <script type="module" src="{% static 'js/vendor/model-viewer.min.js' %}"></script>
+  <script src="{% static 'js/model-3d.js' %}" defer></script>
 {% endif %}
 {% endblock %}

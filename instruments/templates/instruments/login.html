@@ -1,22 +1,52 @@
 {% extends "instruments/baza.html" %}
+{# type form: instruments.forms.LoginForm #}
 
 {% block titlu %}Log in | Resonance{% endblock %}
 
 {% block continut %}
-<div class="pagina-ingusta">
-  <h1>Log in</h1>
-  <form class="formular" method="post" novalidate>
-    {% csrf_token %}
+<h1>Log in</h1>
+<p class="introducere">Your orders, addresses and saved cards are in your account.</p>
+{# The site's own way on the left; Google and GitHub on the right, after "or" (butoane_conectare.html). #}
+<form class="formular formular-cont" method="post" novalidate>
+  {% csrf_token %}
+  {% if suspendat %}
+    {# Lab 7: too many wrong passwords. When it unlocks by itself, and the unlock email (its form is below). #}
+    <div class="anunt-cont anunt-atentie" role="alert">
+      <h2>This account is suspended for a while</h2>
+      <p>After too many wrong passwords, nobody can log in to <strong>{{ suspendat.username }}</strong> until <strong>{{ suspendat.suspendat_pana_la|date:"j F Y, H:i" }}</strong>. Then it unlocks by itself.</p>
+      <p>Is it your account? We can email you a link that unlocks it now.</p>
+      <button type="submit" form="cere-deblocare" class="buton-mic">Email me an unlock link</button>
+    </div>
+  {% elif de_confirmat %}
+    {# Lab 7: the right password, but the email isn't confirmed: the error, and the welcome email again #}
+    <div class="anunt-cont anunt-eroare" role="alert">
+      {% for eroare in form.non_field_errors %}<p class="anunt-titlu">{{ eroare }}</p>{% endfor %}
+      <p>{% if de_confirmat.cod_expirat %}That link has run out: get a new one.{% else %}Can't find it? Look in the spam folder, or get it again.{% endif %}</p>
+      <button type="submit" form="retrimite-confirmarea" class="buton-mic">Send me the link again</button>
+    </div>
+  {% else %}
     {{ form.non_field_errors }}
-    {# where to go afterwards, when a page that needs an account sent the visitor here #}
-    <input type="hidden" name="next" value="{{ next }}">
+  {% endif %}
+  {# where to go afterwards, when a page that needs an account sent the visitor here #}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="cont-proprii">
     {% include "instruments/camp.html" with camp=form.username %}
     {% include "instruments/camp.html" with camp=form.password %}
+    <p class="link-parola-uitata"><a href="{% url 'instruments:parola_uitata' %}">Forgot your password?</a></p>
     {% include "instruments/camp.html" with camp=form.pastreaza %}
     <div class="formular-butoane">
       <button type="submit">Log in</button>
-      <p class="formular-alternativa">No account yet? <a href="{% url 'instruments:inregistrare' %}">Sign up</a></p>
+      <p>No account yet? <a href="{% url 'instruments:inregistrare' %}">Sign up</a></p>
     </div>
+  </div>
+  {% include "instruments/butoane_conectare.html" %}
+</form>
+{# The notes' buttons send these (form="..."): a form can't be inside another one #}
+{% if suspendat %}
+  <form id="cere-deblocare" method="post" action="{% url 'instruments:cere_deblocare_buton' %}" hidden>
+    {% csrf_token %}<input type="hidden" name="username" value="{{ suspendat.username }}">
   </form>
-</div>
+{% elif de_confirmat %}
+  <form id="retrimite-confirmarea" method="post" action="{% url 'instruments:retrimite_confirmarea' %}" hidden>{% csrf_token %}</form>
+{% endif %}
 {% endblock %}

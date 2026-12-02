@@ -1,0 +1,24 @@
+{% extends "instruments/emailuri/baza.html" %}
+{# The HTML version of email_parola_uitata.txt, sent by Django's PasswordResetView. #}
+
+{% block subiect %}Choose a new password{% endblock %}
+{% block rezumat %}The link for a new password, and your username.{% endblock %}
+
+{% block continut %}
+<h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;">Choose a new password</h1>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.55;">Hello {{ user.first_name|default:user.username }},</p>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.55;">Someone, we hope you, asked for a new password for your {{ companie.name }} account. Your username is <strong>{{ user.username }}</strong>.</p>
+{% if not user.has_usable_password %}
+  <p style="margin:0 0 12px;font-size:16px;line-height:1.55;">Your account has no password: you sign in with {% if user.google_id and user.github_id %}Google or GitHub{% elif user.github_id %}GitHub{% else %}Google{% endif %}, and that still works. If you'd also like to log in with your username, the button below sets a password.</p>
+{% endif %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;">
+  <tr>
+    <td style="background:#2b1b21;border-radius:12px;">
+      <a href="{{ protocol }}://{{ domain }}{% url 'instruments:parola_noua' uidb64=uid token=token %}" style="display:inline-block;padding:12px 26px;color:#fbfcfb;font-weight:700;font-size:16px;text-decoration:none;">Choose a new password</a>
+    </td>
+  </tr>
+</table>
+<p style="margin:12px 0 0;font-size:14px;line-height:1.55;color:#5e4f55;">The button works for an hour, and only once. If you didn't ask for this, ignore this email: nothing changes until it's used.</p>
+{% endblock %}
+
+{% block de_ce %}You get this email because someone asked for a new password for your account.{% endblock %}

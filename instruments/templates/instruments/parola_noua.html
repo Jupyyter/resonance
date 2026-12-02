@@ -1,0 +1,27 @@
+{% extends "instruments/baza.html" %}
+{# type form: instruments.forms.ParolaNouaForm #}
+{# type validlink: bool #}
+
+{% block titlu %}Choose a new password | Resonance{% endblock %}
+
+{% block continut %}
+{% if validlink %}
+  <h1>Choose a new password</h1>
+  <p class="introducere">For the account <strong>{{ form.user.username }}</strong>. Once it's saved, you're logged out everywhere, and you log in with the new one.</p>
+  <form class="formular" method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="rand">
+      {% include "instruments/camp.html" with camp=form.new_password1 %}
+      {% include "instruments/camp.html" with camp=form.new_password2 %}
+    </div>
+    <div class="formular-butoane">
+      <button type="submit">Save my new password</button>
+    </div>
+  </form>
+{% else %}
+  <h1>This link doesn't work any more</h1>
+  <p class="introducere">A link for a new password works for an hour, and only once. This one is used up or too old.</p>
+  <p><a class="buton" href="{% url 'instruments:parola_uitata' %}">Send me a new link</a></p>
+{% endif %}
+{% endblock %}

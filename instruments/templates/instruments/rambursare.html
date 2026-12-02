@@ -1,0 +1,44 @@
+{% extends "instruments/baza.html" %}
+{# type comanda: instruments.models.Order #}
+{# "Cancel the order", for an order that hasn't left the shop: what happens, then the button. #}
+
+{% block titlu %}Cancel order {{ comanda.pk }} | Resonance{% endblock %}
+
+{% block continut %}
+<nav class="firimituri" aria-label="You are here">
+  <a href="{{ comanda.get_absolute_url }}">Order {{ comanda.pk }}</a>
+</nav>
+<h1>Cancel the order?</h1>
+<p class="introducere">
+  {% if comanda.paid_at %}You get all {{ comanda.total|floatformat:"-2g" }} lei back. No questions asked.
+  {% else %}Nothing has been charged, and nothing will be.{% endif %}
+</p>
+
+<div class="profil">
+  <section class="fisa">
+    <h2>What happens</h2>
+    <ul class="pasi-rambursare">
+      <li>The order stops {% if comanda.status == "ready" %}at the shop counter{% else %}in our workshop{% endif %}, and its instruments go back on sale.</li>
+      {% if comanda.paid_at %}
+        <li>The money goes back to {{ comanda.card|default:"the card you paid with" }}, right away. Banks take 5 to 10 working days to show it on your statement.</li>
+      {% endif %}
+      <li>We email {{ comanda.email }} a confirmation.</li>
+    </ul>
+  </section>
+  <section class="fisa">
+    <h2>Order {{ comanda.pk }}</h2>
+    <ul class="sumar-randuri">
+      {% for rand in comanda.items.all %}
+        <li><span>{% if rand.quantity > 1 %}{{ rand.quantity }} × {% endif %}{{ rand.instrument.name }}</span> <span class="numar">{{ rand.subtotal|floatformat:"-2g" }} lei</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+{# a POST with its CSRF token: following a link can never move money #}
+<form class="formular-butoane confirmare-rambursare" method="post" action="{% url 'instruments:anuleaza_comanda' comanda.cod %}">
+  {% csrf_token %}
+  <button type="submit">Cancel{% if comanda.paid_at %} and refund {{ comanda.total|floatformat:"-2g" }} lei{% endif %}</button>
+  <a class="buton-secundar" href="{{ comanda.get_absolute_url }}">Keep the order</a>
+</form>
+{% endblock %}

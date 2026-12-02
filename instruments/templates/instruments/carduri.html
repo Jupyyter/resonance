@@ -1,0 +1,40 @@
+{# type carduri: list[dict] #}
+{# type eroare_carduri: bool #}
+{# type plata_card: bool #}
+{# type sandbox: bool #}
+{# The saved cards, on "Your details". Stripe keeps them; views_conturi.pagina_detalii asks it for #}
+{# their brand, last four digits and expiry. Every action comes back here, with its message.       #}
+<section class="parte-cont" id="carduri" aria-labelledby="titlu-carduri">
+  <h2 id="titlu-carduri">Saved cards</h2>
+  <p class="ajutor-grup">A saved card pays at checkout in one click, without going to Stripe's page. Stripe keeps the card; this site only knows its last four digits.</p>
+  {% include "instruments/mesaje_site.html" with messages=mesaje_carduri %}
+
+  {% if not plata_card %}
+    <p class="nota-dezvoltare">Card payments are off on this copy of the site: <code>.env</code> has no <code>STRIPE_SECRET_KEY</code>. docs/plati.md shows how to get a free sandbox key.</p>
+  {% elif eroare_carduri %}
+    <p class="nota-dezvoltare">Stripe didn't answer, so your cards can't be shown right now. Reload the page in a minute.</p>
+  {% else %}
+    {% if carduri %}
+      <ul class="lista-carduri">
+        {% for c in carduri %}
+          <li class="fisa card-salvat">
+            <span class="card-eticheta"><i class="fa-solid fa-credit-card" aria-hidden="true"></i> {{ c.eticheta }}</span>
+            <span class="card-expira">Expires {{ c.expira }}</span>
+            <form method="post" action="{% url 'instruments:sterge_card' %}">
+              {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+              <input type="hidden" name="card" value="{{ c.id }}">
+              <button type="submit" class="buton-link">Remove<span class="vizual-ascuns"> {{ c.eticheta }}</span></button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>No saved cards yet. Tick "Save my payment details" on Stripe's page when you pay, or add one here.</p>
+    {% endif %}
+    <form method="post" action="{% url 'instruments:card_nou' %}" class="parte-cont-butoane">
+      {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button type="submit" class="buton-principal-mic"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add a card</button>
+    </form>
+    <p class="cos-nota">Adding a card opens Stripe's page. Nothing is charged.{% if sandbox %} In the sandbox, use the test card 4242 4242 4242 4242.{% endif %}</p>
+  {% endif %}
+</section>

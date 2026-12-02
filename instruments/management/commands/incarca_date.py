@@ -1,5 +1,9 @@
 """python manage.py incarca_date: loads the sample data from date_exemplu/date.json.
 
+The recordings the rows point to are in date_exemplu/ too; they're copied into media/, as if
+they had been uploaded in the admin. At the end it runs modele_si_poze, which gives the
+instruments their sample 3D models and pictures.
+
 Every file in management/commands/ becomes a manage.py command named after the file, like
 migrate or runserver. Django runs the class called Command.
 
@@ -14,12 +18,15 @@ from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files import File
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from instruments.models import Brand, Category, Distributor, Instrument, Recording, Service
 
 DOSAR = Path(settings.BASE_DIR) / "date_exemplu"
+# where each kind of sample file is, by the field that stores it
+DOSARE_FISIERE = {"audio_file": DOSAR / "inregistrari"}
 
 
 class Command(BaseCommand):
@@ -61,40 +68,39 @@ class Command(BaseCommand):
 
             for rand in date.get("recordings", []):
                 rand = dict(rand)
-                nume_fisier = rand.pop("audio_file")
+                fisiere = {"audio_file": rand.pop("audio_file")}
                 rand["instrument"] = self.gaseste(Instrument, rand["instrument"])
-                self.salveaza(
-                    Recording,
-                    {"instrument": rand["instrument"], "number": rand["number"]},
-                    rand,
-                    fisier_audio=nume_fisier,
-                )
+                self.salveaza(Recording, {"instrument": rand["instrument"], "number": rand["number"]}, rand, fisiere)
             self.raporteaza(Recording, len(date.get("recordings", [])))
 
         # printed only now: until the transaction ends, nothing is really saved
         for linie in self.raport:
             self.stdout.write(linie)
+        call_command("modele_si_poze", stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS("Done. Everything is in the admin now."))
 
-    def salveaza(self, model, cheie, valori, fisier_audio=None):
-        """Finds the row by its key (or starts a new one), sets its values, checks it, saves it."""
+    def salveaza(self, model, cheie, valori, fisiere=None):
+        """Finds the row by its key (or starts a new one), sets its values, checks it, saves it.
+        fisiere: {field: file name} for the file fields, like {"audio_file": "bas-fingerstyle.wav"}."""
         obiect = model.objects.filter(**cheie).first() or model(**cheie)
         for camp, valoare in valori.items():
             setattr(obiect, camp, valoare)
 
-        if fisier_audio:
-            # where an upload of this file ends up: media/inregistrari/<name>
-            destinatie = model._meta.get_field("audio_file").upload_to + fisier_audio
-            if obiect.audio_file.name != destinatie:
-                if obiect.audio_file.storage.exists(destinatie):
-                    obiect.audio_file.name = destinatie  # copied by an earlier run: reuse it
-                else:
-                    sursa = DOSAR / "inregistrari" / fisier_audio
-                    if not sursa.exists():
-                        raise CommandError(f"Can't find the audio file {sursa}.")
-                    with sursa.open("rb") as f:
-                        # copies the file into media/, exactly like an upload in the admin
-                        obiect.audio_file.save(fisier_audio, File(f), save=False)
+        for camp, nume_fisier in (fisiere or {}).items():
+            fisier = getattr(obiect, camp)
+            # where an upload of this file ends up, like media/inregistrari/<name>
+            destinatie = model._meta.get_field(camp).upload_to + nume_fisier
+            if fisier.name == destinatie:
+                continue
+            if fisier.storage.exists(destinatie):
+                fisier.name = destinatie  # copied by an earlier run: reuse it
+                continue
+            sursa = DOSARE_FISIERE[camp] / nume_fisier
+            if not sursa.exists():
+                raise CommandError(f"Can't find the file {sursa}.")
+            with sursa.open("rb") as f:
+                # copies the file into media/, exactly like an upload in the admin
+                fisier.save(nume_fisier, File(f), save=False)
 
         try:
             obiect.full_clean()

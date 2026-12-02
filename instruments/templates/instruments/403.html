@@ -1,0 +1,29 @@
+{% extends "instruments/baza.html" %}
+{# type titlu: str #}
+{# type mesaj_personalizat: str #}
+{# type accesari_403: int #}
+{# type n_max_403: int #}
+{# Lab 8, task 1: the page for a 403 (forbidden), from interzis.raspuns_403(). In Romanian, because #}
+{# the lab dictates its texts; everything it shows is decided here, in the template:               #}
+{# the greeting by login, the title or "Eroare 403", the reason, and the session's count.         #}
+
+{% block titlu %}{{ titlu|default:"Eroare 403" }} | Resonance{% endblock %}
+
+{% block continut %}
+<section class="pagina-403" lang="ro">
+  <p class="salut-403">{% if user.is_authenticated %}Salut {{ user.username }}{% else %}Salut preastimate anonim{% endif %}</p>
+  <h1>{% if titlu %}{{ titlu }}{% else %}Eroare 403{% endif %}</h1>
+  <p class="introducere">Nu ai voie să accesezi resursa de la această adresă.</p>
+  {% if mesaj_personalizat %}<p class="mesaj-403">{{ mesaj_personalizat }}</p>{% endif %}
+
+  <p class="numar-403">În această sesiune ai ajuns de <strong>{{ accesari_403 }}</strong> {% if accesari_403 == 1 %}dată{% else %}ori{% endif %} pe o pagină interzisă.</p>
+  {% if accesari_403 > n_max_403 %}
+    <p class="avertisment-403" role="alert">Atenție: ai depășit {{ n_max_403 }} accesări interzise în această sesiune. Încercările repetate de a deschide pagini fără drept de acces pot fi semnalate administratorilor.</p>
+  {% endif %}
+
+  <div class="formular-butoane">
+    <a class="buton" href="{% url 'instruments:index' %}">Înapoi la prima pagină</a>
+    {% if not user.is_authenticated %}<a class="buton-secundar-link" href="{% url 'instruments:login' %}?next={{ request.path|urlencode }}">Intră în cont</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

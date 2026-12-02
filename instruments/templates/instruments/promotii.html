@@ -1,0 +1,71 @@
+{% extends "instruments/baza.html" %}
+{# type form: instruments.forms.PromotieForm #}
+{# type promotii: list[instruments.models.Promotie] #}
+{# Lab 7, task 2: a promotion, saved and emailed by category (promotii.py). Staff only (views_promotii). #}
+
+{% block titlu %}Promotions | Resonance{% endblock %}
+
+{% block continut %}
+<h1>Promotions</h1>
+<p class="introducere">A promotion is emailed once, when it's saved, to the accounts that looked at instruments of its categories lately. Each category has its own email template, around your message.</p>
+
+<form class="formular" method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <fieldset>
+    <legend>The promotion</legend>
+    {% include "instruments/camp.html" with camp=form.nume %}
+    {% include "instruments/camp.html" with camp=form.zile %}
+  </fieldset>
+  <fieldset>
+    <legend>The email</legend>
+    {% include "instruments/camp.html" with camp=form.subiect %}
+    {% include "instruments/camp.html" with camp=form.mesaj %}
+  </fieldset>
+  <fieldset class="lat">
+    <legend>Who gets it</legend>
+    <div class="camp camp-categorii{% if form.categorii.errors %} camp-cu-eroare{% endif %}" role="group" aria-labelledby="eticheta-categorii">
+      <span class="eticheta" id="eticheta-categorii">{{ form.categorii.label }}</span>
+      <div class="bife-categorii">
+        {% for optiune in form.categorii %}
+          <label class="camp-bifa">{{ optiune.tag }} {{ optiune.choice_label }}</label>
+        {% empty %}
+          <p class="ajutor-grup">No category has an email template yet: add one to templates/instruments/emailuri/promotii/.</p>
+        {% endfor %}
+      </div>
+      <p class="ajutor-camp">{{ form.categorii.help_text }}</p>
+      {{ form.categorii.errors }}
+    </div>
+    <div class="rand">
+      {% include "instruments/camp.html" with camp=form.vizualizari_minime %}
+    </div>
+  </fieldset>
+  <div class="formular-butoane">
+    <button type="submit">Save and email it</button>
+  </div>
+</form>
+
+{% if promotii %}
+  <section class="parte-cont" aria-labelledby="titlu-trimise">
+    <h2 id="titlu-trimise">Sent so far</h2>
+    <div class="tabel-derulant">
+      <table class="tabel">
+        <thead>
+          <tr><th scope="col">Promotion</th><th scope="col">Categories</th><th scope="col">Made</th><th scope="col">Ends</th><th scope="col">Emails</th></tr>
+        </thead>
+        <tbody>
+          {% for p in promotii %}
+            <tr>
+              <th scope="row">{{ p.nume }}<br><span class="tabel-nota">{{ p.subiect }}</span></th>
+              <td>{{ p.categorii.all|join:", " }}</td>
+              <td>{{ p.data_creare|date:"j M Y, H:i" }}</td>
+              <td>{{ p.data_expirare|date:"j M Y, H:i" }}{% if p.data_expirare < acum %} <span class="tabel-nota">(over)</span>{% endif %}</td>
+              <td>{{ p.trimise }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

@@ -12,3 +12,6 @@ urlpatterns = [
 # While developing (DEBUG=true), Django itself serves the uploaded files from /media/.
 # static() returns nothing when DEBUG is off: on a real server, the web server does it.
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# Lab 8: a PermissionDenied anywhere gets the site's 403 page, counted in the session (instruments/interzis.py)
+handler403 = "instruments.interzis.eroare_403"

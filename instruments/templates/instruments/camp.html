@@ -1,11 +1,21 @@
+{# type camp: django.forms.boundfield.BoundField #}
 {# One form field: label, input, help text and errors. Used by every form on the site. #}
 {# {{ camp }} draws the input; Django links it to the help text with aria-describedby.  #}
+{# A field filled in from the account (forms.din_cont) is locked; the pencil at its end opens #}
+{# "Your details" at that field, and comes back to this page after saving. #}
 <div class="camp camp-{{ camp.name }}{% if camp.field.required %} camp-obligatoriu{% endif %}{% if camp.errors %} camp-cu-eroare{% endif %}{% if clasa %} {{ clasa }}{% endif %}">
   {% if camp.widget_type == "checkbox" %}
     <label class="camp-bifa">{{ camp }} {{ camp.label }}</label>
   {% else %}
     {{ camp.label_tag }}
-    {{ camp }}
+    {% if camp.field.camp_cont %}
+      <div class="camp-blocat">
+        {{ camp }}
+        <a class="editeaza" href="{% url 'instruments:date_cont' %}?next={{ request.get_full_path|urlencode }}#id_{{ camp.field.camp_cont }}" title="From your account. Change it there" aria-label="{{ camp.label }}: from your account. Change it there"><i class="fa-solid fa-pen" aria-hidden="true"></i></a>
+      </div>
+    {% else %}
+      {{ camp }}
+    {% endif %}
   {% endif %}
   {% if extra %}{{ extra }}{% endif %}
   {% if camp.help_text %}<p class="ajutor-camp" id="{{ camp.auto_id }}_helptext">{{ camp.help_text }}</p>{% endif %}

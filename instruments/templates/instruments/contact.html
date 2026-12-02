@@ -1,12 +1,13 @@
 {% extends "instruments/baza.html" %}
 {% load static %}
+{# type form: instruments.forms.ContactForm #}
 
 {% block titlu %}Contact | Resonance{% endblock %}
 {% block descriere %}Write to the Resonance shop: questions, appointments for the workshop, complaints and reviews.{% endblock %}
 
 {% block continut %}
 <h1>Contact us</h1>
-<p class="introducere">Questions, workshop appointments, complaints or reviews: we answer every message. Fields marked with * are required.</p>
+<p class="introducere">Questions, workshop appointments, complaints or reviews: we answer every message. Fields marked with * are required.{% if user.is_authenticated %} What your account already has is filled in; the pencil next to it changes it on your account.{% endif %}</p>
 
 {# enctype multipart: needed to send files (the images). novalidate: the server checks every #}
 {# value and explains problems in its own words, instead of the browser's built-in bubbles.  #}
@@ -17,18 +18,18 @@
   {{ form.cod_cerere.errors }}
   {{ form.non_field_errors }}
 
+  {# Lab 5: each item of the list is a row of the form. The two groups sit side by side on a wide #}
+  {# screen, each a column of its rows; the name and the two emails are one item each, so one row. #}
   <fieldset>
     <legend>About you</legend>
-    <div class="rand-doua">
+    <div class="rand">
       {% include "instruments/camp.html" with camp=form.nume %}
       {% include "instruments/camp.html" with camp=form.prenume %}
     </div>
-    <div class="rand-doua">
-      {# the counter is filled in by contact.js as digits are typed #}
-      {% include "instruments/camp.html" with camp=form.cnp extra='<p class="contor-cnp" id="contor-cnp" aria-live="polite"></p>' %}
-      {% include "instruments/camp.html" with camp=form.data_nasterii %}
-    </div>
-    <div class="rand-doua">
+    {# the counter is filled in by contact.js as digits are typed #}
+    {% include "instruments/camp.html" with camp=form.cnp extra='<p class="contor-cnp" id="contor-cnp" aria-live="polite"></p>' %}
+    {% include "instruments/camp.html" with camp=form.data_nasterii %}
+    <div class="rand">
       {% include "instruments/camp.html" with camp=form.email %}
       {% include "instruments/camp.html" with camp=form.confirmare_email %}
     </div>
@@ -37,10 +38,8 @@
 
   <fieldset>
     <legend>Your message</legend>
-    <div class="rand-doua">
-      {% include "instruments/camp.html" with camp=form.tip_mesaj %}
-      {% include "instruments/camp.html" with camp=form.departament %}
-    </div>
+    {% include "instruments/camp.html" with camp=form.tip_mesaj %}
+    {% include "instruments/camp.html" with camp=form.departament %}
     {% include "instruments/camp.html" with camp=form.subiect %}
     {% include "instruments/camp.html" with camp=form.minim_zile_asteptare %}
     {% include "instruments/camp.html" with camp=form.mesaj %}
@@ -54,7 +53,7 @@
     </div>
   </fieldset>
 
-  <fieldset>
+  <fieldset class="lat">
     <legend>Before you send</legend>
     {% include "instruments/camp.html" with camp=form.gdpr %}
   </fieldset>

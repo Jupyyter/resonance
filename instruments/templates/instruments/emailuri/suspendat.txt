@@ -1,0 +1,16 @@
+{% autoescape off %}Your account is suspended for a while
+
+Hello {{ utilizator.first_name|default:utilizator.username }},
+
+Someone typed a wrong password for your account {{ incercari }} times in a few minutes. To stop the guessing, we suspended the account: nobody can log in to it, you included.
+
+It unlocks by itself on {{ pana_la }}. To unlock it sooner, ask for an unlock link by email:
+
+cere deblocare: {{ link_cerere }}
+
+If the wrong passwords weren't yours, someone knows your username. Once you're back in, choose a new password, one you don't use anywhere else.
+
+--
+{{ companie.name }}, {{ companie.address }}
+{{ companie.phone }}, {{ companie.email }}
+{% endautoescape %}

@@ -17,7 +17,9 @@
   function actualizeazaDepartamente() {
     const ales = departament.value;
     const permise = departamentePeTip[tip.value] || toateDepartamentele.filter(([v]) => v !== NESELECTAT);
-    departament.replaceChildren(new Option("Not selected", NESELECTAT));
+    // only the options go: the list's <button> (django/forms/widgets/select.html) stays
+    for (const optiune of Array.from(departament.options)) optiune.remove();
+    departament.add(new Option("Not selected", NESELECTAT));
     for (const [slug, nume] of permise) departament.add(new Option(nume, slug));
     // keep the earlier choice if the new kind of message allows it
     departament.value = permise.some(([slug]) => slug === ales) ? ales : NESELECTAT;

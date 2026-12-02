@@ -1,0 +1,21 @@
+{% extends "instruments/baza.html" %}
+{# type form: instruments.forms.ParolaUitataForm #}
+
+{% block titlu %}Forgot your password? | Resonance{% endblock %}
+
+{% block continut %}
+<nav class="firimituri" aria-label="You are here"><a href="{% url 'instruments:login' %}">Log in</a></nav>
+<h1>Forgot your password?</h1>
+<p class="introducere">Type the email address of your account. We'll send it a link for choosing a new password, and remind you of your username.</p>
+<form class="formular formular-scurt" method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="rand">
+    {% include "instruments/camp.html" with camp=form.email %}
+    <div class="formular-butoane">
+      <button type="submit">Email me a link</button>
+      <a class="buton-secundar" href="{% url 'instruments:login' %}">Back to log in</a>
+    </div>
+  </div>
+</form>
+{% endblock %}

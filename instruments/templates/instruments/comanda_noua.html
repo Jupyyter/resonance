@@ -1,0 +1,164 @@
+{% extends "instruments/baza.html" %}
+{# type form: instruments.forms.ComandaForm #}
+{# type randuri: list[instruments.cos.Rand] #}
+{# type total: decimal.Decimal #}
+{# type plata_card: bool #}
+{# type sandbox: bool #}
+{# type stripe_lipsa: bool #}
+{# type revizuire: dict #}
+
+{% block titlu %}Checkout | Resonance{% endblock %}
+
+{% block continut %}
+<nav class="firimituri" aria-label="You are here">
+  <a href="{% url 'instruments:cos_virtual' %}">Your cart</a>
+</nav>
+<h1>Checkout</h1>
+
+{% if not user.is_authenticated %}
+  <p class="nota-cont">
+    Have an account? <a href="{% url 'instruments:login' %}?next={% url 'instruments:cos_comanda' %}">Log in</a>
+    and your saved addresses and cards are filled in for you. Otherwise, carry on as a guest: we email you everything.
+  </p>
+{% endif %}
+{% if stripe_lipsa %}
+  {# Only while developing (DEBUG): why the card option is missing, instead of leaving it out silently. #}
+  <p class="nota-dezvoltare">
+    <strong>Card payments are off on this copy of the site:</strong> <code>.env</code> has no <code>STRIPE_SECRET_KEY</code>.
+    A free Stripe sandbox key takes a few minutes: docs/plati.md shows how.
+  </p>
+{% endif %}
+
+{# One form around both columns: the button in the summary sends the choices on the left. #}
+{# The :has() rules in site.css hide the fields a choice doesn't need; without them, all show. #}
+{# Sending it places nothing yet: it comes back with the window at the end (revizuire), and only #}
+{# that window's button places the order (cash) or pays it (card). #}
+<form class="comanda-noua" method="post" novalidate>
+  {% csrf_token %}
+  <div class="comanda-alegeri">
+    {{ form.non_field_errors }}
+
+    {% if form.email %}
+      <fieldset class="alegeri">
+        <legend>Your email</legend>
+        {% include "instruments/camp.html" with camp=form.email %}
+      </fieldset>
+    {% endif %}
+
+    <fieldset class="alegeri{% if form.livrare.errors %} alegeri-cu-eroare{% endif %}">
+      <legend>{{ form.livrare.label }}</legend>
+      {% for optiune in form.livrare %}
+        <label class="alegere">
+          {{ optiune.tag }}
+          <span class="alegere-text">
+            <strong>{{ optiune.choice_label }}</strong>
+            {% if optiune.data.value == "curier" %}
+              <span class="alegere-detaliu">Free, anywhere in Romania. It leaves once our workshop has set it up.</span>
+            {% else %}
+              <span class="alegere-detaliu">{{ companie.address }}<br>{{ companie.opening_hours }}. We email you when it's ready.</span>
+            {% endif %}
+          </span>
+        </label>
+      {% endfor %}
+      {{ form.livrare.errors }}
+    </fieldset>
+
+    {% if form.adresa %}
+      <fieldset class="alegeri doar-curier{% if form.adresa.errors %} alegeri-cu-eroare{% endif %}">
+        <legend>Deliver to</legend>
+        {% for optiune in form.adresa %}
+          <label class="alegere">
+            {{ optiune.tag }}
+            <span class="alegere-text">{{ optiune.choice_label }}</span>
+          </label>
+        {% endfor %}
+        {{ form.adresa.errors }}
+        <p class="alegeri-link"><a href="{% url 'instruments:date_cont' %}?next={{ request.get_full_path|urlencode }}#adrese">Manage your addresses</a></p>
+      </fieldset>
+    {% endif %}
+
+    <fieldset class="alegeri campuri-adresa">
+      <legend><span class="doar-curier">Who receives it</span><span class="doar-ridicare">Who collects it</span></legend>
+      <div class="formular-rand">
+        {% include "instruments/camp.html" with camp=form.nume %}
+        {% include "instruments/camp.html" with camp=form.telefon %}
+      </div>
+      <div class="doar-curier campuri-strada">
+        {% include "instruments/camp.html" with camp=form.strada %}
+        <div class="formular-rand">
+          {% include "instruments/camp.html" with camp=form.oras %}
+          {% include "instruments/camp.html" with camp=form.judet %}
+        </div>
+        <p class="ajutor-grup">We deliver anywhere in Romania.</p>
+        {% if form.salveaza %}{% include "instruments/camp.html" with camp=form.salveaza %}{% endif %}
+      </div>
+    </fieldset>
+
+    <fieldset class="alegeri{% if form.plata.errors %} alegeri-cu-eroare{% endif %}">
+      <legend>{{ form.plata.label }}</legend>
+      {% for optiune in form.plata %}
+        <label class="alegere">
+          {{ optiune.tag }}
+          <span class="alegere-text">{{ optiune.choice_label }}</span>
+        </label>
+      {% endfor %}
+      {{ form.plata.errors }}
+      {% if plata_card and sandbox %}
+        {# Only with Stripe's test keys: this shop takes no real money. #}
+        <p class="nota-test">
+          <strong>Test payments only.</strong> No money moves: pay with the test card
+          <code>4242 4242 4242 4242</code>, any future date, any 3-digit code.
+          <code>4000 0025 0000 3155</code> asks for the bank's confirmation; <code>4000 0000 0000 0002</code> is declined.
+        </p>
+      {% endif %}
+    </fieldset>
+  </div>
+
+  <aside class="fisa cos-sumar" aria-labelledby="titlu-sumar">
+    <h2 id="titlu-sumar">Your order</h2>
+    <ul class="sumar-randuri">
+      {% for r in randuri %}
+        <li><span>{% if r.cantitate > 1 %}{{ r.cantitate }} × {% endif %}{{ r.instrument.name }}</span> <span class="numar">{{ r.subtotal|floatformat:"-2g" }} lei</span></li>
+      {% endfor %}
+    </ul>
+    <dl>
+      <dt>Delivery</dt><dd>Free</dd>
+      <dt class="cos-total">Total</dt><dd class="cos-total">{{ total|floatformat:"-2g" }} lei</dd>
+    </dl>
+    <p class="cos-nota">Prices include VAT. You can send it back within 30 days of delivery, for all your money.</p>
+    <button type="submit" class="buton-principal">Review the order</button>
+    <p class="cos-nota">You'll see all of it before anything is placed or paid.</p>
+    <p class="cos-nota"><a href="{% url 'instruments:cos_virtual' %}">Change the cart</a></p>
+  </aside>
+
+  {% if revizuire %}
+    {# The last look: everything about the order in one window that doesn't scroll. The server #}
+    {# sends it open; site.js makes it a real window (the page dims, and waits). Its main button #}
+    {# sends this same form again, with confirmat=da. "Change something" only closes it. #}
+    <dialog class="dialog dialog-revizuire" id="revizuire" open data-modal closedby="any" aria-labelledby="titlu-revizuire">
+      <h2 id="titlu-revizuire">Your order, one last look</h2>
+      <div class="revizuire">
+        <section class="revizuire-instrumente" aria-label="What you're ordering">
+          <ul class="sumar-randuri">
+            {% for r in randuri %}
+              <li><span>{% if r.cantitate > 1 %}{{ r.cantitate }} × {% endif %}{{ r.instrument.name }}</span> <span class="numar">{{ r.subtotal|floatformat:"-2g" }} lei</span></li>
+            {% endfor %}
+          </ul>
+          <dl class="revizuire-total">
+            <dt>Delivery</dt><dd>Free</dd>
+            <dt class="cos-total">Total</dt><dd class="cos-total">{{ total|floatformat:"-2g" }} lei</dd>
+          </dl>
+        </section>
+        <dl class="revizuire-detalii">
+          {% for ce, cum in revizuire.randuri %}<dt>{{ ce }}</dt><dd>{{ cum }}</dd>{% endfor %}
+        </dl>
+      </div>
+      <p class="revizuire-nota">{% if revizuire.cu_cardul %}The order is placed once the card is paid. Until then, nothing is ordered: going back from the payment brings you here, with everything as it is now.{% else %}You pay the courier when it arrives. Placing it sends the confirmation to your email.{% endif %}</p>
+      <div class="dialog-butoane">
+        <button type="button" class="buton-secundar" commandfor="revizuire" command="close">Change something</button>
+        <button type="submit" name="confirmat" value="da" autofocus>{% if revizuire.cu_cardul %}Pay {{ total|floatformat:"-2g" }} lei{% else %}Place the order{% endif %}</button>
+      </div>
+    </dialog>
+  {% endif %}
+</form>
+{% endblock %}

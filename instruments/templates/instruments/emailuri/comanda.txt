@@ -1,0 +1,20 @@
+{% autoescape off %}{{ titlu }}
+Order {{ comanda.pk }}
+
+{% for p in paragrafe %}{{ p }}
+
+{% endfor %}{{ buton }}: {{ link }}
+{% if cu_detalii %}
+{% for rand in comanda.items.all %}{% if rand.quantity > 1 %}{{ rand.quantity }} × {% endif %}{{ rand.instrument.name }}: {{ rand.subtotal|floatformat:"-2g" }} lei
+{% endfor %}Delivery: free
+Total, VAT included: {{ comanda.total|floatformat:"-2g" }} lei
+
+{% if comanda.by_courier %}Delivering to:
+{{ comanda.delivery_address }}{% else %}Collect it from: {{ companie.address }}{% endif %}
+{% endif %}{% if link_cont %}
+You ordered without an account. Create one with this email, and this order joins it: {{ link_cont }}
+{% endif %}
+--
+{{ companie.name }}, {{ companie.address }}
+{{ companie.phone }}, {{ companie.email }}
+{% endautoescape %}

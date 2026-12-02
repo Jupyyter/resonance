@@ -1,0 +1,481 @@
+"""The cart and checkout, for guests and accounts. Run with the others:  python manage.py test instruments
+
+The test client keeps its own session, like a browser: what one request puts in the cart, the
+next one finds there.
+"""
+import uuid
+
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.test import TestCase, override_settings
+
+from .cos import Cos, StocInsuficient, plaseaza_comanda
+from .models import Address, Brand, Category, Distributor, Instrument, Order
+
+
+# No Stripe here, whatever .env says: these tests never reach the internet. Card payments: tests_plati.py.
+@override_settings(STRIPE_SECRET_KEY="", STRIPE_WEBHOOK_SECRET="")
+class CosTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        categorie = Category.objects.create(name="Guitars", description="Six strings.", icon="guitar")
+        brand = Brand.objects.create(name="Fender", country="USA")
+        distribuitor = Distributor.objects.create(name="Test SRL", email="t@example.com")
+
+        def instrument(nume, pret, stoc):
+            return Instrument.objects.create(
+                name=nume, description="Plays.", price=pret, stock=stoc,
+                category=categorie, brand=brand, distributor=distribuitor,
+            )
+
+        cls.strat = instrument("Stratocaster", 4599, 3)
+        cls.tele = instrument("Telecaster", 3999, 1)
+        cls.epuizat = instrument("Jazzmaster", 5999, 0)
+        cls.ana = get_user_model().objects.create_user(
+            "ana", "ana@example.com", "parola-lunga-123", first_name="Ana", last_name="Pop",
+            phone="0721 000 000", country="Romania", county="Iasi", city="Iași", street="Strada Lăpușneanu 12",
+        )
+        cls.acasa = Address.objects.create(
+            user=cls.ana, label="Home", full_name="Ana Pop", phone="0721 000 000",
+            street="Strada Lăpușneanu 12", city="Iași", county="Iași", is_default=True,
+        )
+
+    def adauga(self, instrument, cantitate=1, **altele):
+        return self.client.post(f"/cos/adauga/{instrument.pk}", {"cantitate": cantitate, **altele})
+
+    def in_cos(self):
+        return self.client.session.get("cos", {})
+
+    def comanda(self, **alegeri):
+        """Checkout, past its last look at the order (confirmat=da: the window's button)."""
+        return self.client.post("/cos/comanda", {"livrare": "curier", "plata": "cash_on_delivery", "confirmat": "da", **alegeri})
+
+    # ---------- filling the cart ----------
+
+    def test_adauga_si_inapoi_la_produs(self):
+        raspuns = self.adauga(self.strat, 2, next=f"/produse/{self.strat.pk}")
+        self.assertRedirects(raspuns, f"/produse/{self.strat.pk}", fetch_redirect_response=False)
+        self.assertEqual(self.in_cos(), {str(self.strat.pk): 2})
+        pagina = self.client.get(f"/produse/{self.strat.pk}").content.decode()
+        self.assertIn("Added to your cart: 2 × Stratocaster.", pagina)
+        self.assertIn('<span class="numar-cos">2', pagina)  # the number next to "Cart"
+        self.assertIn("2 in your cart.", pagina)
+
+    def test_nu_trece_de_stoc(self):
+        self.adauga(self.strat, 2)
+        self.adauga(self.strat, 5)
+        self.assertEqual(self.in_cos(), {str(self.strat.pk): 3})
+        self.assertContains(self.client.get("/cos_virtual"), "all of them are in your cart now")
+
+    def test_epuizat_sau_inexistent(self):
+        self.adauga(self.epuizat)
+        self.assertEqual(self.in_cos(), {})
+        self.assertEqual(self.client.post("/cos/adauga/9999").status_code, 404)
+
+    def test_doar_post(self):
+        for adresa in (f"/cos/adauga/{self.strat.pk}", f"/cos/modifica/{self.strat.pk}", f"/cos/scoate/{self.strat.pk}"):
+            with self.subTest(adresa):
+                self.assertEqual(self.client.get(adresa).status_code, 405)
+
+    def test_next_spre_alt_site_e_ignorat(self):
+        raspuns = self.adauga(self.strat, next="https://evil.example/")
+        self.assertRedirects(raspuns, f"/produse/{self.strat.pk}", fetch_redirect_response=False)
+
+    def test_modifica_si_scoate(self):
+        self.adauga(self.strat, 1)
+        self.adauga(self.tele, 1)
+        self.client.post(f"/cos/modifica/{self.strat.pk}", {"cantitate": 3})
+        self.assertEqual(self.in_cos()[str(self.strat.pk)], 3)
+        self.client.post(f"/cos/modifica/{self.strat.pk}", {"cantitate": 0})  # 0 takes it out
+        self.client.post(f"/cos/scoate/{self.tele.pk}")
+        self.assertEqual(self.in_cos(), {})
+
+    def test_pagina_cosului(self):
+        self.assertContains(self.client.get("/cos_virtual"), "Your cart is empty.")
+        self.adauga(self.strat, 2)
+        self.adauga(self.tele, 1)
+        pagina = self.client.get("/cos_virtual").content.decode()
+        self.assertIn("Stratocaster", pagina)
+        self.assertIn("9,198 lei", pagina)  # 2 × 4,599
+        self.assertIn("13,197 lei", pagina)  # the total
+        self.assertIn("3 instruments", pagina)
+        self.assertIn("Go to checkout", pagina)
+
+    def test_stocul_scazut_intre_timp(self):
+        self.adauga(self.strat, 3)
+        self.adauga(self.tele, 1)
+        Instrument.objects.filter(pk=self.strat.pk).update(stock=1)
+        Instrument.objects.filter(pk=self.tele.pk).update(stock=0)
+        pagina = self.client.get("/cos_virtual").content.decode()
+        self.assertIn("Only 1 of the Stratocaster left now", pagina)
+        self.assertIn("The Telecaster sold out since you added it", pagina)
+        self.assertEqual(self.in_cos(), {str(self.strat.pk): 1})
+
+    def test_cosul_ramane_dupa_login(self):
+        self.adauga(self.strat, 2)
+        self.client.post("/login", {"username": "ana", "password": "parola-lunga-123"})
+        self.assertEqual(self.in_cos(), {str(self.strat.pk): 2})
+
+    # ---------- checkout: a guest ----------
+
+    def test_oaspete_cu_plata_la_livrare(self):
+        self.adauga(self.strat, 2)
+        self.adauga(self.tele, 1)
+        pagina = self.client.get("/cos/comanda")
+        self.assertContains(pagina, 'name="email"')  # a guest types it
+        self.assertContains(pagina, "Have an account?")
+
+        raspuns = self.comanda(**OASPETE)
+        comanda = Order.objects.get()
+        self.assertRedirects(raspuns, f"/comanda/{comanda.cod}", fetch_redirect_response=False)
+        self.assertIsNone(comanda.user)
+        self.assertEqual((comanda.email, comanda.full_name, comanda.status), ("maria@example.com", "Maria Ionescu", "processing"))
+        self.assertIsNotNone(comanda.confirmed_at)  # cash on delivery: confirmed at once
+        self.assertIn("Strada Florilor 12", comanda.delivery_address)
+        self.assertEqual((comanda.delivery_city, comanda.delivery_county), ("Cluj-Napoca", "Cluj"))  # "cluj" spelled properly
+        self.assertEqual(comanda.total(), 2 * 4599 + 3999)
+        self.strat.refresh_from_db()
+        self.tele.refresh_from_db()
+        self.assertEqual((self.strat.stock, self.tele.stock), (1, 0))
+        self.assertEqual(self.in_cos(), {})
+
+        # the confirmation, in HTML and text, with the order's own link and the offer of an account
+        self.assertEqual(len(mail.outbox), 1)
+        email = mail.outbox[0]
+        self.assertEqual((email.to, email.subject), (["maria@example.com"], f"Order {comanda.pk} is confirmed"))
+        self.assertIn(f"/comanda/{comanda.cod}", email.body)
+        self.assertIn("2 × Stratocaster", email.body)
+        self.assertIn(f"/inregistrare?comanda={comanda.cod}", email.body)
+        self.assertEqual(email.alternatives[0].mimetype, "text/html")
+
+        pagina = self.client.get(raspuns["Location"]).content.decode()
+        self.assertIn(f"Order {comanda.pk} is confirmed", pagina)
+        self.assertIn("Order confirmed", pagina)  # the journey's first step
+        self.assertIn("Create an account with that email", pagina)
+
+    def test_oaspete_campuri_lipsa(self):
+        self.adauga(self.strat)
+        raspuns = self.comanda(email="maria@example.com", nume="Maria Ionescu", judet="Atlantis")
+        self.assertContains(raspuns, "Fill this in.", count=3)  # phone, street, city
+        self.assertContains(raspuns, "isn&#x27;t a Romanian county")
+        self.assertContains(self.comanda(**{**OASPETE, "email": ""}), "This field is required.")
+        self.assertFalse(Order.objects.exists())
+
+    def test_ridicare_din_magazin(self):
+        self.adauga(self.strat)
+        # cash is paid to the courier, and without Stripe there's no card: nothing to pay with
+        raspuns = self.comanda(**{**OASPETE, "livrare": "ridicare", "strada": ""})
+        self.assertContains(raspuns, "Cash is paid to the courier")
+        self.assertFalse(Order.objects.exists())
+
+    @override_settings(DEBUG=True)
+    def test_fara_stripe_spune_de_ce(self):
+        self.adauga(self.strat)
+        pagina = self.client.get("/cos/comanda")
+        self.assertNotContains(pagina, 'value="card"')
+        self.assertContains(pagina, "Card payments are off on this copy of the site")
+        self.assertContains(self.comanda(**{**OASPETE, "plata": "card"}), "Select a valid choice")
+
+    def test_linkul_comenzii(self):
+        self.adauga(self.strat)
+        self.comanda(**OASPETE)
+        comanda = Order.objects.get()
+        self.client.logout()  # another browser: the link alone opens it
+        self.assertContains(self.client.get(f"/comanda/{comanda.cod}"), f"Order {comanda.pk}")
+        self.assertEqual(self.client.get(f"/comanda/{uuid.uuid4()}").status_code, 404)
+        self.assertEqual(self.client.get("/comanda/not-a-code").status_code, 404)
+
+    # ---------- checkout: an account ----------
+
+    def test_cont_cu_adresa_salvata(self):
+        self.adauga(self.strat)
+        self.client.force_login(self.ana)
+        pagina = self.client.get("/cos/comanda")
+        self.assertNotContains(pagina, 'name="email"')  # the account's own
+        self.assertContains(pagina, "Strada Lăpușneanu 12")
+        self.assertContains(pagina, f'value="{self.acasa.pk}"')
+        # managed on "Your details", which comes back here after
+        self.assertContains(pagina, '<a href="/profil/date?next=/cos/comanda#adrese">Manage your addresses</a>', html=True)
+
+        raspuns = self.comanda(adresa=self.acasa.pk)
+        comanda = Order.objects.get()
+        self.assertRedirects(raspuns, f"/profil/comenzi/{comanda.pk}", fetch_redirect_response=False)
+        self.assertEqual((comanda.user, comanda.email), (self.ana, "ana@example.com"))
+        self.assertIn("Strada Lăpușneanu 12", comanda.delivery_address)
+        self.assertEqual(comanda.delivery_county, "Iași")
+        self.assertEqual(mail.outbox[0].to, ["ana@example.com"])
+        self.assertNotIn("/inregistrare?comanda=", mail.outbox[0].body)  # has an account already
+
+    def test_cont_adresa_noua_pastrata(self):
+        self.adauga(self.strat)
+        self.client.force_login(self.ana)
+        adresa = {k: v for k, v in OASPETE.items() if k != "email"}
+        self.comanda(adresa="noua", salveaza="on", **adresa)
+        self.assertEqual(Order.objects.get().delivery_city, "Cluj-Napoca")
+        noua = self.ana.addresses.exclude(pk=self.acasa.pk).get()
+        self.assertEqual((noua.street, noua.county, noua.is_default), ("Strada Florilor 12", "Cluj", False))
+
+    def test_adresa_altcuiva(self):
+        ion = get_user_model().objects.create_user("ion", "ion@example.com", "parola-lunga-123")
+        a_lui_ion = Address.objects.create(user=ion, label="Home", full_name="Ion", phone="0722 000 000",
+                                           street="Strada Mare 1", city="Arad", county="Arad")
+        self.adauga(self.strat)
+        self.client.force_login(self.ana)
+        self.assertContains(self.comanda(adresa=a_lui_ion.pk), "Select a valid choice")
+        self.assertFalse(Order.objects.exists())
+
+    def test_pretul_ramane_cel_de_atunci(self):
+        self.adauga(self.strat)
+        self.comanda(**OASPETE)
+        Instrument.objects.filter(pk=self.strat.pk).update(price=9999)
+        self.assertEqual(Order.objects.get().total(), 4599)
+
+    def test_cos_gol(self):
+        self.assertRedirects(self.client.get("/cos/comanda"), "/cos_virtual", fetch_redirect_response=False)
+
+    def test_stoc_vandut_in_timpul_comenzii(self):
+        # two people with the last Telecaster in their carts: the second one's order fails
+        self.adauga(self.tele)
+        Instrument.objects.filter(pk=self.tele.pk).update(stock=0)  # the other buyer was faster
+        self.comanda(**OASPETE)
+        self.assertFalse(Order.objects.exists())
+        self.tele.refresh_from_db()
+        self.assertEqual(self.tele.stock, 0)  # never below 0
+
+    def test_plaseaza_comanda_verifica_stocul_in_tranzactie(self):
+        # the same, one level down: the stock check happens inside the locked transaction
+        class Sesiune(dict):
+            modified = False
+
+        cos = Cos(type("Cerere", (), {"session": Sesiune(cos={str(self.tele.pk): 1})})())
+        Instrument.objects.filter(pk=self.tele.pk).update(stock=0)
+        with self.assertRaises(StocInsuficient):
+            plaseaza_comanda(cos, email="a@example.com", nume="Ana", telefon="0721 000 000", curier=False, plata="card")
+        self.assertFalse(Order.objects.exists())
+
+    # ---------- the last look, before anything is placed ----------
+
+    def test_ultima_privire_inainte_de_plasare(self):
+        self.adauga(self.strat, 2)
+        date_ = {"livrare": "curier", "plata": "cash_on_delivery", **OASPETE}
+        raspuns = self.client.post("/cos/comanda", date_)  # the checkout's own button
+        self.assertEqual(raspuns.status_code, 200)
+        self.assertFalse(Order.objects.exists())  # nothing placed yet
+        html = raspuns.content.decode()
+        # one window with all of it, sent open: site.js makes it a real one (the page dims behind it)
+        self.assertIn('<dialog class="dialog dialog-revizuire" id="revizuire" open data-modal', html)
+        for text in ("2 × Stratocaster", "9,198 lei", "By courier, free",
+                     "Maria Ionescu, Strada Florilor 12, Cluj-Napoca, Cluj, Romania", "0721 000 111",
+                     "maria@example.com", "In cash, to the courier", 'name="confirmat" value="da"', "Place the order",
+                     'commandfor="revizuire" command="close"'):
+            with self.subTest(text=text):
+                self.assertIn(text, html)
+        # its button sends the same choices again, and that places it
+        raspuns = self.client.post("/cos/comanda", {**date_, "confirmat": "da"})
+        comanda = Order.objects.get()
+        self.assertRedirects(raspuns, f"/comanda/{comanda.cod}", fetch_redirect_response=False)
+        self.assertEqual(self.in_cos(), {})
+
+    def test_adresa_din_detaliile_contului(self):
+        """The address in "Your details" is offered at checkout, as "Your address"."""
+        self.acasa.delete()  # no saved address
+        self.adauga(self.strat)
+        self.client.force_login(self.ana)
+        pagina = self.client.get("/cos/comanda")
+        self.assertContains(pagina, '<input type="radio" name="adresa" value="cont" id="id_adresa_0" checked>', html=False)
+        self.assertContains(pagina, "Your address")
+        self.comanda(adresa="cont")
+        comanda = Order.objects.get()
+        self.assertEqual((comanda.full_name, comanda.delivery_city, comanda.delivery_county), ("Ana Pop", "Iași", "Iași"))
+        self.assertIn("Strada Lăpușneanu 12", comanda.delivery_address)
+
+    def test_adresa_contului_salvata_deja_nu_se_repeta(self):
+        self.adauga(self.strat)
+        self.client.force_login(self.ana)
+        self.assertNotContains(self.client.get("/cos/comanda"), 'value="cont"')  # it's "Home" already
+
+    def test_numele_si_telefonul_contului(self):
+        """Who receives or collects it: the account's name and phone, locked; changed on the account."""
+        self.adauga(self.strat)
+        self.client.force_login(self.ana)
+        pagina = self.client.get("/cos/comanda")
+        self.assertContains(pagina, 'name="nume" value="Ana Pop" autocomplete="name" maxlength="150" disabled')
+        self.assertContains(pagina, 'href="/profil/date?next=/cos/comanda#id_phone"')
+        adresa = {k: v for k, v in OASPETE.items() if k != "email"}
+        self.comanda(adresa="noua", **{**adresa, "nume": "Altcineva", "telefon": "0799 999 999"})
+        comanda = Order.objects.get()
+        self.assertEqual((comanda.full_name, comanda.phone), ("Ana Pop", "0721 000 000"))  # what came back was ignored
+
+    # ---------- the account's orders, and guests' ----------
+
+    def test_comenzile_mele_si_ale_altora(self):
+        self.adauga(self.strat)
+        self.client.force_login(self.ana)
+        self.comanda(adresa=self.acasa.pk)
+        comanda = Order.objects.get()
+        lista = self.client.get("/profil/comenzi")
+        self.assertContains(lista, f"Order {comanda.pk}")
+        self.assertContains(lista, "Arrives by")
+        # a card payment still on Stripe's page isn't an order yet: not listed
+        Order.objects.filter(pk=comanda.pk).update(status="placed")
+        self.assertNotContains(self.client.get("/profil/comenzi"), f"Order {comanda.pk}")
+        Order.objects.filter(pk=comanda.pk).update(status="processing")
+        alt_client = get_user_model().objects.create_user("ion", "ion@example.com", "parola-lunga-123")
+        self.client.force_login(alt_client)
+        self.assertEqual(self.client.get(f"/profil/comenzi/{comanda.pk}").status_code, 404)
+        self.assertContains(self.client.get("/profil/comenzi"), "You haven't ordered anything yet.")
+
+    def test_urmarire_trimite_linkul(self):
+        self.adauga(self.strat)
+        self.comanda(**OASPETE)
+        comanda = Order.objects.get()
+        mail.outbox.clear()
+        # wrong email: the same page, and nothing sent
+        self.assertContains(self.client.post("/urmarire", {"numar": comanda.pk, "email": "alt@example.com"}), "Check your email")
+        self.assertEqual(len(mail.outbox), 0)
+        self.client.post("/urmarire", {"numar": comanda.pk, "email": "MARIA@example.com"})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(f"/comanda/{comanda.cod}", mail.outbox[0].body)
+
+    def test_contul_nou_preia_comenzile_de_oaspete(self):
+        self.adauga(self.strat)
+        self.comanda(**OASPETE)
+        comanda = Order.objects.get()
+        # from the email's link: the form starts with the order's email
+        self.assertContains(self.client.get(f"/inregistrare?comanda={comanda.cod}"), 'value="maria@example.com"')
+        self.client.post("/inregistrare", {**CONT_NOU, "comanda": comanda.cod})
+        maria = get_user_model().objects.get(username="maria")
+        comanda.refresh_from_db()
+        self.assertEqual(comanda.user, maria)
+        self.assertEqual(maria.addresses.get().label, "Home")  # the sign-up address, saved for checkout
+
+    def test_contul_nou_cu_alt_email_nu_preia_nimic(self):
+        self.adauga(self.strat)
+        self.comanda(**OASPETE)
+        comanda = Order.objects.get()
+        self.client.post("/inregistrare", {**CONT_NOU, "email": "altcineva@example.com", "comanda": comanda.cod})
+        comanda.refresh_from_db()
+        self.assertIsNone(comanda.user)
+
+
+@override_settings(STRIPE_SECRET_KEY="", STRIPE_WEBHOOK_SECRET="")
+class AdreseTest(TestCase):
+    """The saved addresses, on "Your details": the list, each one's window, and their actions."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.ana = get_user_model().objects.create_user("ana", "ana@example.com", "parola-lunga-123", first_name="Ana")
+        cls.acasa = Address.objects.create(
+            user=cls.ana, label="Home", full_name="Ana Pop", phone="0721 000 000",
+            street="Strada Lăpușneanu 12", city="Iași", county="Iași", is_default=True,
+        )
+        cls.birou = Address.objects.create(
+            user=cls.ana, label="Work", full_name="Ana Pop", phone="0721 000 000",
+            street="Bulevardul Carol I 11", city="Iași", county="Iași",
+        )
+
+    def setUp(self):
+        self.client.force_login(self.ana)
+
+    def noua(self, **altele):
+        date = {"label": "Studio", "full_name": "Ana Pop", "phone": "0721 000 000",
+                "street": "Strada Sărăriei 3", "city": "Iași", "county": "Iași", **altele}
+        return {f"adresa-noua-{cheie}": valoare for cheie, valoare in date.items()}
+
+    def test_pe_pagina_detaliilor(self):
+        pagina = self.client.get("/profil/date")
+        self.assertContains(pagina, '<h2 id="titlu-adrese">Saved addresses</h2>', html=True)
+        self.assertContains(pagina, "Bulevardul Carol I 11")
+        # each one's window waits closed in the page, filled in; Change opens it (site.js)
+        self.assertContains(pagina, f'data-deschide="adresa-{self.birou.pk}"')
+        self.assertContains(pagina, f'<dialog id="adresa-{self.birou.pk}" class="dialog dialog-adresa" aria-labelledby="adresa-{self.birou.pk}-titlu" data-modal>')
+        self.assertContains(pagina, f'name="adresa-{self.birou.pk}-street" value="Bulevardul Carol I 11"')
+        # the account's form posts to its own page, wherever it's drawn
+        self.assertContains(pagina, 'action="/profil/date"')
+        # their old pages are gone, and so are their buttons on the profile and in the menu
+        self.assertEqual(self.client.get("/profil/adrese").status_code, 404)
+        self.assertEqual(self.client.get("/profil/carduri").status_code, 404)
+        profil = self.client.get("/profil")
+        self.assertNotContains(profil, "Your addresses")
+        self.assertNotContains(profil, "Your cards")
+        self.assertContains(profil, "Your details, addresses and cards")
+
+    def test_fereastra_deschisa_fara_javascript(self):
+        # the Change link's own address: the page, with that window open
+        pagina = self.client.get(f"/profil/date?adresa={self.birou.pk}")
+        self.assertContains(pagina, f'aria-labelledby="adresa-{self.birou.pk}-titlu" data-modal open>')
+        self.assertContains(pagina, 'aria-labelledby="adresa-noua-titlu" data-modal>')  # the others stay closed
+        # the form's own address, opened as a page, goes there too
+        self.assertRedirects(self.client.get(f"/profil/adrese/{self.birou.pk}"), f"/profil/date?adresa={self.birou.pk}",
+                             fetch_redirect_response=False)
+        self.assertRedirects(self.client.get("/profil/adrese/noua"), "/profil/date?adresa=noua", fetch_redirect_response=False)
+
+    def test_adresa_noua(self):
+        raspuns = self.client.post("/profil/adrese/noua", self.noua())
+        self.assertRedirects(raspuns, "/profil/date#adrese", fetch_redirect_response=False)
+        self.assertTrue(self.ana.addresses.filter(label="Studio", is_default=False).exists())
+        # its message shows under the addresses' title, not at the top of the page
+        pagina = self.client.get("/profil/date")
+        self.assertEqual([str(m) for m in pagina.context["mesaje_adrese"]], ["Saved: Studio."])
+        self.assertEqual(pagina.context["mesaje_sus"], [])
+
+    def test_adresa_cu_greseli(self):
+        raspuns = self.client.post("/profil/adrese/noua", self.noua(street="", label=""))
+        self.assertEqual(raspuns.status_code, 200)
+        self.assertTemplateUsed(raspuns, "instruments/date_cont.html")
+        # its window again, open, with the notes; nothing saved
+        self.assertContains(raspuns, 'aria-labelledby="adresa-noua-titlu" data-modal open>')
+        self.assertContains(raspuns, 'aria-invalid="true"', count=2)
+        self.assertFalse(self.ana.addresses.filter(label="Studio").exists())
+        self.assertContains(raspuns, 'action="/profil/date"')  # drawn at /profil/adrese/noua, still posts to its page
+
+    def test_schimba(self):
+        cheie = f"adresa-{self.birou.pk}"
+        date = {f"{cheie}-label": "Office", f"{cheie}-full_name": "Ana Pop", f"{cheie}-phone": "0721 000 000",
+                f"{cheie}-street": "Bulevardul Carol I 12", f"{cheie}-city": "Iași", f"{cheie}-county": "Iași",
+                f"{cheie}-is_default": "on"}
+        self.assertRedirects(self.client.post(f"/profil/adrese/{self.birou.pk}", date), "/profil/date#adrese",
+                             fetch_redirect_response=False)
+        self.birou.refresh_from_db()
+        self.acasa.refresh_from_db()
+        self.assertEqual((self.birou.label, self.birou.is_default, self.acasa.is_default), ("Office", True, False))
+
+    def test_implicita_si_sterge(self):
+        raspuns = self.client.post(f"/profil/adrese/{self.birou.pk}/implicita")
+        self.assertRedirects(raspuns, "/profil/date#adrese", fetch_redirect_response=False)
+        self.assertEqual(self.ana.addresses.get(is_default=True), self.birou)
+        self.client.post(f"/profil/adrese/{self.birou.pk}/sterge")
+        self.assertEqual(self.ana.addresses.get(is_default=True), self.acasa)  # the default passes on
+        self.assertContains(self.client.get("/profil/date"), "Deleted: Work.")
+
+    def test_pagina_de_intors_ramane(self):
+        # sent here from checkout (?next=): each action comes back with it, so Save or Cancel still goes there
+        raspuns = self.client.post("/profil/adrese/noua", {**self.noua(), "next": "/cos/comanda"})
+        self.assertRedirects(raspuns, "/profil/date?next=%2Fcos%2Fcomanda#adrese", fetch_redirect_response=False)
+        pagina = self.client.get("/profil/date?next=/cos/comanda")
+        self.assertContains(pagina, f'href="/profil/date?adresa={self.birou.pk}&amp;next=%2Fcos%2Fcomanda"')
+        # in the account's form and in every small form (each window, Make it the default, Delete)
+        text = pagina.content.decode()
+        self.assertEqual(text.count('<input type="hidden" name="next" value="/cos/comanda">'), text.count('method="post"') - 1)  # all but Log out
+        # an address on another site isn't kept
+        raspuns = self.client.post(f"/profil/adrese/{self.birou.pk}/implicita", {"next": "https://rau.example/"})
+        self.assertRedirects(raspuns, "/profil/date#adrese", fetch_redirect_response=False)
+
+    def test_adresa_altcuiva(self):
+        alta = get_user_model().objects.create_user("ion", "ion@example.com", "parola-lunga-123")
+        a = Address.objects.create(user=alta, label="Home", full_name="Ion", phone="0721 000 001",
+                                   street="Strada 1", city="Iași", county="Iași")
+        self.assertEqual(self.client.post(f"/profil/adrese/{a.pk}/sterge").status_code, 404)
+        self.assertEqual(self.client.get(f"/profil/date?adresa={a.pk}").status_code, 200)  # no window for it
+        self.assertNotContains(self.client.get(f"/profil/date?adresa={a.pk}"), "data-modal open")
+
+
+OASPETE = {
+    "email": "maria@example.com", "nume": "Maria Ionescu", "telefon": "0721 000 111",
+    "strada": "Strada Florilor 12", "oras": "Cluj-Napoca", "judet": "cluj",
+}
+CONT_NOU = {
+    "username": "maria", "password1": "o-parola-lunga-123", "password2": "o-parola-lunga-123",
+    "first_name": "Maria", "last_name": "Ionescu", "email": "maria@example.com", "phone": "0721 000 111",
+    "country": "Romania", "county": "Cluj", "city": "Cluj-Napoca", "street": "Strada Florilor 12",
+}

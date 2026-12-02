@@ -1,0 +1,44 @@
+{% extends "instruments/baza.html" %}
+{% load comenzi_extra %}
+{# type comanda: instruments.models.Order #}
+{# type form: instruments.forms.ReturForm #}
+
+{% block titlu %}Send back order {{ comanda.pk }} | Resonance{% endblock %}
+
+{% block continut %}
+<nav class="firimituri" aria-label="You are here">
+  <a href="{{ comanda.get_absolute_url }}">Order {{ comanda.pk }}</a>
+</nav>
+<h1>Send it back</h1>
+<p class="introducere">You get all {{ comanda.total|floatformat:"-2g" }} lei back once it's with us again. You have until {{ comanda.termen_retur|date:"j F Y" }}.</p>
+
+<div class="profil">
+  <section class="fisa">
+    <h2>What happens</h2>
+    <ol class="pasi-rambursare">
+      <li>Pack it the way it arrived, in its case if it had one.</li>
+      <li>A courier collects it from {{ comanda.delivery_city|default:"your address" }}. You pay nothing for it.</li>
+      <li>Our workshop checks it, and the money goes back:
+        {% if comanda.payment_method == "card" %}to {{ comanda.card|default:"the card you paid with" }}{% else %}by bank transfer, to the IBAN below{% endif %}.</li>
+      <li>We email {{ comanda.email }} at each step, and this order's page shows where it is.</li>
+    </ol>
+  </section>
+  <form class="fisa formular" method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <fieldset class="alegeri{% if form.motiv.errors %} alegeri-cu-eroare{% endif %}">
+      <legend>{{ form.motiv.label }}</legend>
+      {% for optiune in form.motiv %}
+        <label class="alegere">{{ optiune.tag }} <span class="alegere-text">{{ optiune.choice_label }}</span></label>
+      {% endfor %}
+      {{ form.motiv.errors }}
+    </fieldset>
+    {% include "instruments/camp.html" with camp=form.detalii %}
+    {% if form.iban %}{% include "instruments/camp.html" with camp=form.iban %}{% endif %}
+    <div class="formular-butoane">
+      <button type="submit">Start the return</button>
+      <a class="buton-secundar" href="{{ comanda.get_absolute_url }}">Keep it</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

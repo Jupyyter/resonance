@@ -3,6 +3,10 @@
 Django calls the middlewares listed in settings.MIDDLEWARE in order, each wrapping the next,
 like layers of an onion around the view.
 """
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import logout
+
 from .accesari import Accesare
 
 
@@ -47,6 +51,24 @@ class AccesariMiddleware:
         return self.get_response(request)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
-        if request.resolver_match.namespace == "instruments":
+        # a page's own script asking for an update (the order's journey, every few seconds) isn't a visit
+        if request.resolver_match.namespace == "instruments" and request.headers.get("X-Requested-With") != "fetch":
             request.accesare = Accesare.din_cerere(request)
         return None  # None means "carry on": Django goes on to call the view
+
+
+class ConturiBlocateMiddleware:
+    """Lab 8: an account a moderator blocks while it's logged in is logged out at its next page.
+    The login form and Google and GitHub refuse it from then on (forms.LoginForm, conturi_externe).
+    After AuthenticationMiddleware, which finds request.user, and MessageMiddleware."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        utilizator = getattr(request, "user", None)
+        if utilizator is not None and utilizator.is_authenticated and utilizator.blocat:
+            logout(request)
+            messages.error(request, "Your account has been blocked by a moderator, so you were logged out. "
+                                    f"To ask why, write to {settings.COMPANY_INFO['email']}.")
+        return self.get_response(request)

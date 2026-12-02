@@ -8,3 +8,6 @@ instruments/Mesaje_nerezolvate/
 
 # Database backups: they hold the accounts (emails, password hashes) and the contact data
 backups/
+
+# The log files (lab 7): what the site wrote while running, on this computer only
+logs/

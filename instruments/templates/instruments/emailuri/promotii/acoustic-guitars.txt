@@ -1,0 +1,20 @@
+{% comment %}Lab 7, task 2: the promotion email for acoustic guitars. Plain text: send_mass_mail() can't send HTML. Its variables: subiect (the subject), data_expirare (when it ends), nume_promotie, mesaj, nume_client, instrumente (the ones of this category the person looked at), link, link_dezabonare.{% endcomment %}{% autoescape off %}{{ subiect }}
+
+Hello {{ nume_client }},
+
+{{ mesaj }}
+
+You've been looking at acoustic guitars lately{% if instrumente %}: {{ instrumente|join:", " }}{% endif %}.
+
+An acoustic guitar lives on wood and humidity. Ours spend their days in the workshop at the humidity a guitar likes, and each one gets its saddle and nut checked and fresh strings before it leaves, so it arrives sounding the way it did on our bench.
+
+See the acoustic guitars: {{ link }}
+
+{{ nume_promotie }} lasts until {{ data_expirare }}.
+
+{{ companie.name }}, {{ companie.address }}
+{{ companie.phone }}, {{ companie.email }}
+
+You get this email because you looked at acoustic guitars on our site, and your account takes offers.
+To stop them: {{ link_dezabonare }}
+{% endautoescape %}

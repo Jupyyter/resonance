@@ -1,0 +1,11 @@
+{% extends "instruments/baza.html" %}
+
+{% block titlu %}Check your email | Resonance{% endblock %}
+
+{% block continut %}
+<h1>Check your email</h1>
+{# The same words whether or not an account has that address: the page mustn't tell. #}
+<p class="introducere">If an account here uses that address, we've just sent it a link for choosing a new password. The link works for an hour, and only once.</p>
+<p>Nothing after a few minutes? Look in the spam folder, or <a href="{% url 'instruments:parola_uitata' %}">try another address</a>, like the one you signed up with.</p>
+<div class="formular-butoane"><a class="buton-secundar" href="{% url 'instruments:login' %}">Back to log in</a></div>
+{% endblock %}

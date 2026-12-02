@@ -9,6 +9,10 @@
         <span class="mesaj-nivel">{% if m.level_tag == 'debug' %}Debug{% elif m.level_tag == 'info' %}Note{% elif m.level_tag == 'success' %}Done{% elif m.level_tag == 'warning' %}Heads up{% else %}Problem{% endif %}</span>
         {{ m }}
       </p>
+      {# closes this message only (site.js); without JavaScript it isn't shown #}
+      <button type="button" class="inchide-mesaj" data-inchide-mesaj aria-label="Close this message">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
     </li>
   {% endfor %}
 </ul>

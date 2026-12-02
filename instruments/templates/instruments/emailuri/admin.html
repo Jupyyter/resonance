@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+{# Lab 7, task 3: what mail_admins() sends, as HTML (emailuri.catre_admini). The subject is repeated #}
+{# as a red heading; an error, if there is one, has a red background. No logo: mail_admins() can't #}
+{# carry a picture inside the email.                                                                 #}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<title>{{ subiect }}</title>
+</head>
+<body style="margin:0;padding:24px 12px;background:#e9edec;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#2b1b21;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:0 auto;">
+  <tr>
+    <td style="background:#fbfcfb;padding:24px 28px;border-radius:8px;border-top:6px solid #b3261e;">
+      <p style="margin:0 0 6px;font-size:13px;color:#5e4f55;">{{ companie.name }}, for the site's administrators</p>
+      <h1 style="margin:0 0 18px;font-size:26px;line-height:1.2;color:#b3261e;">{{ subiect }}</h1>
+      {% for p in paragrafe %}
+        <p style="margin:0 0 12px;font-size:16px;line-height:1.55;">{{ p }}</p>
+      {% endfor %}
+      {% if detalii %}
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:14px 0;font-size:15px;line-height:1.5;border-top:1px solid #cdd4d2;width:100%;">
+          {% for nume, valoare in detalii %}
+            <tr>
+              <td style="padding:8px 16px 8px 0;border-bottom:1px solid #e9edec;color:#5e4f55;vertical-align:top;width:150px;">{{ nume }}</td>
+              <td style="padding:8px 0;border-bottom:1px solid #e9edec;font-weight:700;word-break:break-all;">{{ valoare }}</td>
+            </tr>
+          {% endfor %}
+        </table>
+      {% endif %}
+      {% if eroare %}
+        <p style="margin:18px 0 6px;font-size:14px;font-weight:700;">The error</p>
+        <pre style="margin:0;padding:14px 16px;background:#b3261e;color:#ffffff;border-radius:6px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word;font-family:Consolas,Menlo,monospace;">{{ eroare }}</pre>
+      {% endif %}
+      <p style="margin:18px 0 0;font-size:12px;color:#5e4f55;">Sent on {{ moment }} by {{ site }}</p>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

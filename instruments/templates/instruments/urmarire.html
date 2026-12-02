@@ -1,0 +1,23 @@
+{% extends "instruments/baza.html" %}
+{# type form: instruments.forms.UrmarireForm #}
+
+{% block titlu %}Track an order | Resonance{% endblock %}
+
+{% block continut %}
+<h1>Track an order</h1>
+<p class="introducere">Ordered as a guest and lost the email? Type the order's number and your email: we'll send its link again.</p>
+{% if user.is_authenticated %}
+  <p class="nota-cont">Your account's orders are all on <a href="{% url 'instruments:comenzi' %}">Your orders</a>.</p>
+{% endif %}
+<form class="formular formular-scurt" method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="rand">
+    {% include "instruments/camp.html" with camp=form.numar %}
+    {% include "instruments/camp.html" with camp=form.email %}
+    <div class="formular-butoane">
+      <button type="submit">Email me the link</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

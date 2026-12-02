@@ -1,0 +1,6 @@
+{
+  // Django Template LSP (extension FourDigits.djlsp). The server is installed in this project's
+  // .venv; the extension needs its full path on Windows. Change it if the project moves.
+  "djangoTemplateLsp.djlspPath": "D:/Resonance/.venv/Scripts/djlsp.exe",
+  "djangoTemplateLsp.djangoSettingsModule": "resonance.settings"
+}

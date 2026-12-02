@@ -4,3 +4,6 @@
 
 # Windows batch files keep Windows line endings, which cmd.exe expects.
 *.bat text eol=crlf
+
+# 3D models are binary files: git must never change line endings inside them.
+*.glb binary

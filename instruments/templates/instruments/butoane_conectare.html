@@ -1,0 +1,44 @@
+{% load static conectare %}
+{# The "Sign in with Google / GitHub" buttons, included inside a form sent with POST: they use #}
+{# that form's CSRF token, and on the login page its "Keep me logged in" box. formaction sends #}
+{# the form to the provider's view instead of the form's own. A provider's button is hidden #}
+{# until .env has its client id and secret; with none set up, nothing shows. #}
+{# On a wide screen this is the right-hand column of the form: "or" on a line down its left #}
+{# edge, the two buttons centred, one under the other (.formular-cont in site.css). #}
+{#   verb: "Sign in" (the default) or "Sign up". #}
+{# type verb: str #}
+{% conectari_active as active %}
+{% g_google as g %}
+{% in_dezvoltare as dezvoltare %}
+{% if active %}
+  <div class="conectare-externa">
+    <p class="sau" aria-hidden="true"><span>or</span></p>
+    <div class="butoane-externe">
+      {% if "google" in active %}
+        {# Google's own look for its button (light theme), as its branding guidelines give it #}
+        <button type="submit" class="buton-extern buton-google" formaction="{% url 'instruments:google' %}" formnovalidate>
+          {% if g == "buton" %}
+            {# Google's round icon button: only its middle shows, the "G" without the circle (templatetags/conectare.py) #}
+            <span class="logo-extern logo-decupat"><img src="{% static 'imagini/google-g.svg' %}" width="48" height="48" alt=""></span>
+          {% elif g == "simplu" %}
+            <span class="logo-extern"><img src="{% static 'imagini/google-g.svg' %}" width="24" height="24" alt=""></span>
+          {% else %}
+            <span class="logo-extern"></span>
+          {% endif %}
+          <span class="text-extern">{{ verb|default:"Sign in" }} with Google</span>
+        </button>
+      {% endif %}
+      {% if "github" in active %}
+        {# GitHub has no official button: this is the usual one, GitHub's dark with its mark in white. #}
+        {# The mark is GitHub's own file, from its icon set (@primer/octicons, mark-github-24.svg).   #}
+        <button type="submit" class="buton-extern buton-github" formaction="{% url 'instruments:github' %}" formnovalidate>
+          <span class="logo-extern logo-github"><img src="{% static 'imagini/github-mark.svg' %}" width="24" height="24" alt=""></span>
+          <span class="text-extern">{{ verb|default:"Sign in" }} with GitHub</span>
+        </button>
+      {% endif %}
+      {% if "google" in active and g == "lipsa" and dezvoltare %}
+        <p class="nota-dezvoltare">Only you see this, while developing: Google's "G" is missing from the Google button. Add it as <code>instruments/static/imagini/google-g.svg</code> (docs/google.md, step 3).</p>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}

@@ -10,8 +10,24 @@
 {# <details> opens and closes on its own, without JavaScript. #}
 <div class="intrebari">
   <details>
+    <summary>Do I need an account to order?</summary>
+    <p>No. Order as a guest with your email address: the confirmation and every update come there, each with a link to your order. With an account, all your orders stay in one place, and your addresses and cards are filled in for you at checkout.</p>
+  </details>
+  <details>
+    <summary>Where is my order?</summary>
+    <p>Its page shows every step, from our workshop to your door, with when it should arrive. Open it from any of our emails, or from <a href="{% url 'instruments:comenzi' %}">Your orders</a> if you have an account. Lost the email? <a href="{% url 'instruments:urmarire' %}">Track an order</a> sends the link again.</p>
+  </details>
+  <details>
+    <summary>Can I cancel an order?</summary>
+    <p>Yes, until it leaves our shop: open the order and choose "Cancel the order". A card payment goes back to your card at once.</p>
+  </details>
+  <details>
     <summary>Can I return an instrument?</summary>
-    <p>Yes, within 14 days of delivery, in the condition and case it arrived in. If it arrived faulty, we pay for the return shipping.</p>
+    <p>Yes, within 30 days of delivery, for all your money back. Open the order and choose "Send it back": a courier collects it, free, and once our workshop has checked it, the money goes back to your card, or by bank transfer if you paid in cash.</p>
+  </details>
+  <details>
+    <summary>How much is delivery, and how do I pay?</summary>
+    <p>Delivery is free anywhere in Romania. Pay by card when you order, or in cash to the courier. Collecting it from the shop is free too, paid by card.</p>
   </details>
   <details>
     <summary>What does "set up" mean?</summary>
@@ -23,7 +39,7 @@
   </details>
   <details>
     <summary>Do you ship outside Romania?</summary>
-    <p>We ship across the European Union. The cost is shown before you pay.</p>
+    <p>Not yet: for now we deliver in Romania only.</p>
   </details>
   <details>
     <summary>Do you buy used instruments?</summary>

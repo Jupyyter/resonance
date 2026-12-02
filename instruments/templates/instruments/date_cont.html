@@ -1,31 +1,43 @@
 {% extends "instruments/baza.html" %}
+{# type form: instruments.forms.DateContForm #}
+{# type next: str #}
 
 {% block titlu %}Your details | Resonance{% endblock %}
+
+{# the messages about an address or a card show in that part of the page; the rest up here #}
+{% block mesaje %}{% include "instruments/mesaje_site.html" with messages=mesaje_sus %}{% endblock %}
 
 {% block continut %}
 <nav class="firimituri" aria-label="You are here"><a href="{% url 'instruments:profil' %}">Your profile</a></nav>
 <h1>Your details</h1>
-<p class="introducere">Change anything except the password, which has <a href="{% url 'instruments:parola' %}">its own page</a>.</p>
+<p class="introducere">Your account, your profile, and the addresses and cards checkout offers you. The password has <a href="{% url 'instruments:parola' %}">its own page</a>.</p>
 
-<form class="formular" method="post" novalidate>
+{# Lab 6: every field of the account, the profile's too, in one form. The address here is the #}
+{# account's own; checkout offers it as "Your address", next to the saved ones below.          #}
+{# action: this page's own address, also when it's drawn after an address came back with errors #}
+<form class="formular" method="post" action="{% url 'instruments:date_cont' %}" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}
+  {# the page whose pencil led here: back there after saving #}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   <fieldset>
     <legend>Your account</legend>
     {% include "instruments/camp.html" with camp=form.username %}
-    <div class="rand-doua">
+    <div class="rand">
       {% include "instruments/camp.html" with camp=form.first_name %}
       {% include "instruments/camp.html" with camp=form.last_name %}
     </div>
-    <div class="rand-doua">
+    <div class="rand">
       {% include "instruments/camp.html" with camp=form.email %}
       {% include "instruments/camp.html" with camp=form.phone %}
     </div>
+    {% include "instruments/camp.html" with camp=form.primeste_oferte %}
   </fieldset>
   <fieldset>
-    <legend>Delivery address</legend>
+    <legend>Your address</legend>
+    <p class="ajutor-grup">Checkout offers it along with your <a href="#adrese">saved addresses</a>.</p>
     {% include "instruments/camp.html" with camp=form.street %}
-    <div class="rand-doua">
+    <div class="rand">
       {% include "instruments/camp.html" with camp=form.city %}
       {% include "instruments/camp.html" with camp=form.county %}
     </div>
@@ -34,7 +46,11 @@
   <div id="profil">{% include "instruments/campuri_profil.html" %}</div>
   <div class="formular-butoane">
     <button type="submit">Save my details</button>
-    <a class="buton-secundar" href="{% url 'instruments:profil' %}">Cancel</a>
+    <a class="buton-secundar" href="{% if next %}{{ next }}{% else %}{% url 'instruments:profil' %}{% endif %}">Cancel</a>
   </div>
 </form>
+
+{# Each with its own small forms, outside the one above: "Save my details" doesn't send them. #}
+{% include "instruments/adrese.html" %}
+{% include "instruments/carduri.html" %}
 {% endblock %}

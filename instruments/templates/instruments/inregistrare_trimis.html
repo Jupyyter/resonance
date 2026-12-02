@@ -1,0 +1,19 @@
+{% extends "instruments/baza.html" %}
+{# type utilizator: instruments.models.User #}
+{# type email: str #}
+{# type ore: int #}
+{# Lab 7: after signing up. The account waits for the link of the welcome email; this browser may #}
+{# ask for that email again (views_conturi.retrimite_confirmarea).                               #}
+
+{% block titlu %}Check your email | Resonance{% endblock %}
+
+{% block continut %}
+<h1>Check your email</h1>
+<p class="introducere">Your account is made. We've sent a welcome email to <strong>{{ email }}</strong>: open the link in it to confirm the address, and the account is ready.</p>
+<p>The link works for {{ ore }} hours. Until you open it, the account can't log in. Nothing after a minute? Look in the spam folder too, or get the email again.</p>
+<form class="formular-butoane" method="post" action="{% url 'instruments:retrimite_confirmarea' %}">
+  {% csrf_token %}
+  <button type="submit" class="buton-secundar">Send the email again</button>
+  <p>Opened it already? <a href="{% url 'instruments:login' %}?username={{ utilizator.username|urlencode }}">Log in</a></p>
+</form>
+{% endblock %}

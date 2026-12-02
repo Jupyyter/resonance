@@ -10,9 +10,12 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import mimetypes
 import os
+import sys
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -46,6 +49,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.postgres",  # PostgreSQL-only features, like the ArrayField in Instrument
     "instruments",
+    # Django's own form widget templates, found like any other template (see FORM_RENDERER below)
+    "django.forms",
 ]
 
 MIDDLEWARE = [
@@ -58,9 +63,15 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "instruments.middleware.IpMiddleware",
     "instruments.middleware.AccesariMiddleware",
+    "instruments.middleware.ConturiBlocateMiddleware",  # lab 8: a blocked account is logged out
 ]
 
 ROOT_URLCONF = "resonance.urls"
+
+# Form widgets are drawn with the templates of TEMPLATES below, so the app can replace one of
+# Django's: instruments/templates/django/forms/widgets/select.html gives every list on the site
+# the look of the filters' lists.
+FORM_RENDERER = "django.forms.renderers.TemplatesSetting"
 
 TEMPLATES = [
     {
@@ -76,6 +87,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "instruments.context_processors.companie",
                 "instruments.context_processors.meniu",
+                "instruments.context_processors.cos",
             ],
         },
     },
@@ -139,6 +151,14 @@ STATIC_URL = "static/"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# The file type the development server announces for each extension comes from the computer, and on
+# Windows from the registry, where another program may have changed it. Two that the 3D viewer needs:
+# - .js as JavaScript: the viewer is a JavaScript module, and browsers refuse to run a module the
+#   server calls "text/plain" (a common Windows registry setting);
+# - .glb (a 3D model) as model/gltf-binary, which older systems don't know at all.
+mimetypes.add_type("text/javascript", ".js", strict=True)
+mimetypes.add_type("model/gltf-binary", ".glb", strict=True)
+
 # Messages (lab 5): debug messages are dropped by default; while developing, show them too.
 from django.contrib.messages import constants as message_constants  # noqa: E402
 
@@ -162,12 +182,56 @@ COMPANY_INFO = {
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+#
+# With EMAIL_HOST_USER and EMAIL_HOST_PASSWORD in .env, the site really sends its emails, through
+# that account's mail server: Gmail by default, with an app password (docs/email.md). Without
+# them, every email is printed in the terminal that runs the server instead, so nothing breaks.
+# (Lowercase names: Django 6.1 refuses its old EMAIL_HOST_USER setting next to MAILERS.)
+_email_cont = os.environ.get("EMAIL_HOST_USER", "").strip()
+_email_parola = os.environ.get("EMAIL_HOST_PASSWORD", "").replace(" ", "")  # Google shows it in groups of 4
+if _email_cont and _email_parola:
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": os.environ.get("EMAIL_HOST", "smtp.gmail.com"),
+                "port": int(os.environ.get("EMAIL_PORT", "587")),
+                "username": _email_cont,
+                "password": _email_parola,
+                "use_tls": True,  # port 587: the connection is encrypted before the password is sent
+                "timeout": 20,  # seconds: a mail server that doesn't answer mustn't hold a page forever
+            },
+        },
+    }
+    # Gmail sends only as the account itself, so the shop's emails come from that address
+    DEFAULT_FROM_EMAIL = f"{COMPANY_INFO['name']} <{_email_cont}>"
+else:
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
+    DEFAULT_FROM_EMAIL = f"{COMPANY_INFO['name']} <{COMPANY_INFO['email']}>"
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+# The site's own address, for the links in emails sent with no page open (the delivery updates
+# sent in the background). Online, the real domain: https://resonance.example
+SITE_URL = os.environ.get("SITE_URL", "http://127.0.0.1:8000").rstrip("/")
+
+# The site's administrators (lab 7): mail_admins() sends them the security alerts, and Django sends
+# them the server's errors when DEBUG is off. From .env (ADMINS, separated by commas); until it
+# has them, these two. Django 6 wants plain addresses here, without names.
+ADMINS = [
+    adresa.strip()
+    for adresa in (os.environ.get("ADMINS") or "admin@resonance.example,tehnic@resonance.example").split(",")
+    if adresa.strip()
+]
+SERVER_EMAIL = DEFAULT_FROM_EMAIL  # the sender of mail_admins(); Gmail sends only as the account itself
+# Django puts "[Django] " before the admins' subjects; the lab dictates them exactly ("Logari suspecte")
+EMAIL_SUBJECT_PREFIX = ""
+
+
+# ---------- Deliveries (instruments/livrare.py) ----------
+# A real delivery takes about two days. In this demo every hour of it lasts DELIVERY_SECONDS_PER_HOUR
+# seconds, so an order arrives in about four minutes. A real shop would set 3600.
+DELIVERY_SECONDS_PER_HOUR = float(os.environ.get("DELIVERY_SECONDS_PER_HOUR", "6"))
+# How long after delivery the customer can still send it back (the EU's right of withdrawal is 14 days)
+RETURN_DAYS = 30
 
 
 # ---------- Accounts (lab 6) ----------
@@ -181,3 +245,105 @@ LOGIN_REDIRECT_URL = "instruments:profil"
 
 # "Keep me logged in": a day, in seconds
 SESIUNE_PASTRATA = 24 * 60 * 60
+
+# How long the link in a "Forgot your password?" email works, in seconds: an hour. Django's
+# default is three days; a link that lies in an inbox for days is a link someone else may find.
+PASSWORD_RESET_TIMEOUT = 60 * 60
+
+# ---------- Lab 7: confirming the email at sign-up ----------
+# The link in the welcome email (/confirma_mail/<cod>) works for this many hours. After that, the
+# login page and the link's page offer a new one.
+CONFIRMARE_EMAIL_ORE = 24
+
+# ---------- Lab 7: product views and promotions (views_promotii.py) ----------
+VIZUALIZARI_PASTRATE = 5  # N: each account's last N instruments looked at are kept, no more
+PROMOTII_VIZUALIZARI_MINIME = 2  # K (less than N): who gets a promotion, unless its form says otherwise
+
+# ---------- Lab 7: failed logins (securitate.py) ----------
+LOGIN_FEREASTRA_MINUTE = 10  # MIN: only the failed logins of the last MIN minutes count, older ones are deleted
+LOGIN_ALERTA_LA = 3  # K1: this many in that time: "Logari suspecte" to the admins, and an email to the account
+LOGIN_SUSPENDARE_PESTE = 5  # K2: more than this many: the account is suspended
+LOGIN_SUSPENDARE_MINUTE = 30  # T: for this long, or until its owner opens the link of the unlock email
+
+# ---------- Lab 8 ----------
+# How many times a visitor can reach a "forbidden" page (403) in one session before it warns, in red
+N_MAX_403 = 5
+
+# ---------- Sign in with Google ----------
+# From Google Auth Platform → Clients (docs/google.md), saved in .env. While they're empty, the
+# "Sign in with Google" button doesn't show.
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
+
+# ---------- Sign in with GitHub ----------
+# From GitHub → Settings → Developer settings → OAuth Apps (docs/github.md), saved in .env.
+# While they're empty, the "Sign in with GitHub" button doesn't show.
+GITHUB_CLIENT_ID = os.environ.get("GITHUB_CLIENT_ID", "")
+GITHUB_CLIENT_SECRET = os.environ.get("GITHUB_CLIENT_SECRET", "")
+
+# ---------- Card payments with Stripe ----------
+# From the Stripe Dashboard → Developers → API keys, in a sandbox (docs/plati.md), saved in .env.
+# Only the secret key is needed: the customer pays on Stripe's page, so the site has no payment
+# form of its own. While it's empty, card payment isn't offered at checkout.
+STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
+# From "stripe listen" (locally) or the webhook endpoint in the Dashboard (online). While it's
+# empty, the site ignores Stripe's webhooks and checks payments itself when customers return.
+STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+# A live key moves real money. While developing, refuse to start with one.
+if DEBUG and STRIPE_SECRET_KEY.startswith(("sk_live_", "rk_live_")):
+    raise ImproperlyConfigured(
+        "STRIPE_SECRET_KEY in .env is a live key, which charges real cards. "
+        "While developing, use the sandbox's test key (sk_test_...)."
+    )
+
+
+# ---------- Lab 7: logging ----------
+# https://docs.djangoproject.com/en/6.1/topics/logging/
+# The shop's code writes through logging.getLogger(__name__), so its loggers are named
+# "instruments.views", "instruments.securitate"... and the "instruments" logger below catches them all.
+# Every level goes to its own file, in the "verbose" format; WARNING and above also go to the
+# terminal, in the "simple" one. The tests write to logs/teste/, so they don't mix with the site's.
+DOSAR_LOGURI = BASE_DIR / "logs" / ("teste" if sys.argv[1:2] == ["test"] else "")
+DOSAR_LOGURI.mkdir(parents=True, exist_ok=True)
+NIVELURI_LOG = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,  # Django's own loggers keep working as before
+    "formatters": {
+        # the course's two formats; verbose also says which function and line wrote it, and the process
+        "verbose": {
+            "format": "{levelname} {asctime} {module} {funcName}() line {lineno:d} process {process:d} thread {thread:d}: {message}",
+            "style": "{",
+        },
+        "simple": {
+            "format": "{levelname} {message}",
+            "style": "{",
+        },
+    },
+    # a handler lets through its level and every one above it; this keeps only its own (jurnal.py)
+    "filters": {
+        f"doar_{nivel.lower()}": {"()": "instruments.jurnal.DoarNivelul", "nivel": nivel} for nivel in NIVELURI_LOG
+    },
+    "handlers": {
+        "consola": {"class": "logging.StreamHandler", "level": "WARNING", "formatter": "simple"},
+        **{
+            f"fisier_{nivel.lower()}": {
+                "class": "logging.FileHandler",
+                "filename": DOSAR_LOGURI / f"{nivel.lower()}.log",
+                "level": nivel,
+                "formatter": "verbose",
+                "filters": [f"doar_{nivel.lower()}"],
+                "encoding": "utf-8",
+            }
+            for nivel in NIVELURI_LOG
+        },
+    },
+    "loggers": {
+        "instruments": {
+            "handlers": ["consola", *(f"fisier_{nivel.lower()}" for nivel in NIVELURI_LOG)],
+            "level": "DEBUG",
+            "propagate": False,
+        },
+    },
+}

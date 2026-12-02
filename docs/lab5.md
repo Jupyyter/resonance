@@ -17,7 +17,7 @@ python manage.py test instruments
 
 The tests should end with `OK` (57 tests).
 
-`/mesaje` and `/produse/adauga` are for staff only. Log in with the admin account you already have; if you don't have one, run `python manage.py createsuperuser`.
+`/mesaje` is for staff only, and `/produse/adauga` for accounts allowed to add instruments (since lab 8: docs/lab8.md). Log in with the admin account you already have; if you don't have one, run `python manage.py createsuperuser`.
 
 The contact messages are saved in `instruments/Mesaje_nerezolvate/`. The folder is created by itself, and `.gitignore` leaves it out of git, because the messages hold personal data (names, emails, CNPs).
 
@@ -43,7 +43,7 @@ Each level has its own look, in `site.css` under "The messages framework":
 | warning | sand background, brown icon | Heads up |
 | error | red frame, red text | Problem |
 
-Every message also has an icon and a first word that say the level, so the colour isn't the only clue.
+Every message also has an icon and a first word that say the level, so the colour isn't the only clue, and an × at its end that closes that message (`static/js/site.js`, loaded on every page; without JavaScript the × isn't shown).
 
 Debug messages only show while developing: `settings.py` sets `MESSAGE_LEVEL` to `DEBUG` when `DEBUG=True` and to `INFO` otherwise, so on a real server they're dropped.
 
@@ -51,7 +51,7 @@ Debug messages only show while developing: `settings.py` sets `MESSAGE_LEVEL` to
 
 | Level | Where (views.py) | Why this level |
 |---|---|---|
-| debug | the filters: "Filters applied: price from, to. 21 of 60 instruments match." | only a developer needs to know which filters the server applied |
+| debug | the filters: "Filters applied: price from, price to. 21 of 60 instruments match." | only a developer needs to know which filters the server applied |
 | debug | contact: "Saved as Mesaje_nerezolvate/workshop/mesaj_….json" | the file's path is useful while testing, meaningless to a customer |
 | info | Reset: "Filters cleared: showing every instrument." | confirms what you asked for; nothing went wrong and nothing to do |
 | info | /mesaje: "3 messages for Workshop in November 2026." (or "No messages…") | a plain fact about the page |
@@ -68,7 +68,7 @@ Messages survive redirects: the framework stores them until a page shows them. T
 
 ## 3. Task 2: the filter form
 
-`FiltruInstrumenteForm` in `forms.py`, shown in the panel on `/produse` and on every category page. Every field is optional; left empty, it doesn't filter. The field names are the address's parameters (`?nume=strat&pret_max=5000`), so a filtered list can be bookmarked or shared.
+`FiltruInstrumenteForm` in `forms.py`, shown above the list on `/produse` and on every category page: the five most used fields in a bar (name, price from and to, category, brand, condition), and under it the Tags window, More filters (the other thirteen fields, folded until you open them; its button counts the ones in use) and the four lists for how the list is shown. Every field is optional; left empty, it doesn't filter. The field names are the address's parameters (`?nume=strat&pret_max=5000`), so a filtered list can be bookmarked or shared.
 
 | Field | Column | Widget |
 |---|---|---|
@@ -86,6 +86,9 @@ Messages survive redirects: the framework stores them until a page shows them. T
 | Made of | materials (array) | list of the materials the page's instruments have |
 | Added from / to | date_added | two calendars |
 | Only with a photo | image | checkbox |
+| Only with a 3D model | model_3d | checkbox |
+| 3D model finish | model_3d_variant | list of the finishes the page's 3D models are shown in |
+| 3D model credit | model_3d_credit | search box |
 | Tags | tags (array) | checkboxes, with counts (from lab 4) |
 | Sort by, Order | | lists; the lab 4 `by` and `sort` parameters |
 | Per page | | list: 6, 12, 18, 24 |
@@ -93,7 +96,7 @@ Messages survive redirects: the framework stores them until a page shows them. T
 
 | Requirement | Where |
 |---|---|
-| Validations with our own messages | `clean_nume` (at least 2 letters), `clean_descriere` (a word, not only punctuation), `clean_adaugat_de_la` (not in the future); `clean()` checks two fields together: the highest price isn't below the lowest, and the dates aren't swapped. Every built-in check (not a number, not in the list, too long) has its message in `error_messages` |
+| Validations with our own messages | `clean_nume` (at least 2 letters), `clean_descriere` and `clean_credit_3d` (a word, not only punctuation), `clean_adaugat_de_la` (not in the future); `clean()` checks two fields together: the highest price isn't below the lowest, and the dates aren't swapped. Every built-in check (not a number, not in the list, too long) has its message in `error_messages` |
 | A wrong filter doesn't break the page | the view applies only the valid fields, shows the errors next to the wrong ones, and an error message above the results |
 | Per page, with a warning when paging changes | the form sends two hidden fields, the previous per-page and the current page. If the number changed while on page 2 or later, `_curata_adresa` keeps the page number and adds the warning |
 | Columns, and per-page values that divide by them | 6, 12, 18 and 24 all divide by 1, 2 and 3, so every row of the grid is full. One column shows each instrument as a wide card, photo on the left. On narrow screens 3 columns become 2, then 1 |
@@ -101,8 +104,9 @@ Messages survive redirects: the framework stores them until a page shows them. T
 | Reset, asking first | the Reset link opens a `<dialog>` ("Clear every filter?"); only "Clear filters" goes on. Without JavaScript the link works straight away |
 | A message when nothing matches | the warning above, and "No instruments match all these filters" in place of the list |
 | The old addresses keep working | `?tag=…`, `?by=…&sort=…` and `?page=…` are fields of the same form, so lab 4's links still filter the same way |
+| The submit | there's no button to press: the form is sent as soon as a filter changes (`filtre.js`). A list or a tick box, when you choose; a box you type in (name, prices, weight, dates), when you leave it (click anywhere else, or Tab) or press Enter; the tags, when their window closes. Each of these is a real submit of the form (`requestSubmit()`), with the same address as the button would make. Without JavaScript the Apply filters button is shown instead, and sends it |
 
-**Bonus: filtering without reloading.** `static/js/filtre.js` intercepts the form, Reset, the page links and the tag links. It asks the server for the same address with the header `X-Partial: vitrina`, and the view renders only the `vitrina` part of the template (the panel and the results, `{% partialdef vitrina %}`). The script swaps that part in and puts the new address in the browser's history, so Back, reloading and sharing still work. Without JavaScript everything is an ordinary link or form and works the same, just with a full page load.
+**Bonus: filtering without reloading.** `static/js/filtre.js` intercepts the form, Reset, the page links and the tag links. It asks the server for the same address with the header `X-Partial: vitrina`, and the view renders only the `vitrina` part of the template (the filters and the results, `{% partialdef vitrina %}`). The script swaps that part in and puts the new address in the browser's history, so Back, reloading and sharing still work. Without JavaScript everything is an ordinary link or form and works the same, just with a full page load.
 
 ## 4. Task 3: the contact page
 
@@ -122,10 +126,16 @@ Messages survive redirects: the framework stores them until a page shows them. T
 | Send it to | a department from the `Department` table, and one that handles this kind of message (the link table); "Not selected" is refused |
 | Subject | required; starts with a capital, only letters, spaces and hyphens; no links and no `a.b.c` addresses |
 | Days you can wait | 1 to 30, and at least the kind's minimum (the label lists them, built from the table) |
-| Message | 5 to 100 words, each at most 15 characters; no links |
+| Message | 5 to 100 words, each at most 15 characters; no links. Its label asks for a signature ("Your message, signed with your family name at the end"), and `clean()` checks it: the last word is the family name, in any case (both words of a name like Pop-Ionescu) |
 | Images | up to 3, optional, must be real images |
 | Consent | required; the Send button stays disabled until it's ticked, and the server checks again |
 | Request code (hidden) | made by the server when the page opens, signed with `SECRET_KEY` and the time. An invented or 3-hour-old code is refused |
+
+### The page
+
+Each item of the lab's list is a row of the form: the family and given names are one item, so one row with two boxes, and so are the two emails. The rows sit in two groups side by side on a wide screen, About you and Your message, each a column of its rows; Before you send runs across under them. On a phone everything is one column.
+
+Logged in, what the account already has is filled in and locked: the names, the email (both boxes), the phone and the date of birth (from the profile). A pencil at the end of a locked box opens "Your details" at that field, and saving there comes back to the contact page (`?next=`). The browser can't change a locked box: Django ignores what comes back for a disabled field and keeps the account's value (`forms.din_cont`). A value the contact form would refuse (a family name longer than its 10 characters, say) is filled in but left open, so it can be put right here. The lab's two emails and the required date of birth stay as the lab asks; logged in, they're simply filled in.
 
 The validators used by several fields live in `validatori.py`: `majuscula_si_litere`, `majuscula_dupa_separator`, `fara_linkuri`, `fara_email_temporar`, `major`, `cnp_valid`.
 
@@ -160,7 +170,7 @@ Each message has a left edge in its kind's colour, with its icon and name (both 
 
 ## 5. Task 4: adding an instrument
 
-`/produse/adauga` (staff only; on `/produse` staff see an "Add an instrument" link). `InstrumentForm` in `forms.py` is a `ModelForm` for `Instrument`.
+`/produse/adauga` (since lab 8, for accounts allowed to add instruments, like the group Administratori_produse; anyone else gets the 403 page. On `/produse` they see an "Add an instrument" link). `InstrumentForm` in `forms.py` is a `ModelForm` for `Instrument`.
 
 | Requirement | Where |
 |---|---|
@@ -177,12 +187,12 @@ The model's own rules still apply, through `full_clean()`: a new instrument need
 
 ## 6. For the presentation
 
-- **Messages**: on `/produse`, set Price from 5000 and to 1000, apply. The "to" field is marked in red, a red Problem message appears, and the grey dashed Debug message shows the filters that did apply.
-- **No reload**: apply a filter and watch the address change while the page stays put. Press Back: the previous list returns.
+- **Messages**: on `/produse`, set Price from 5000 and to 1000, then click anywhere else. The price is marked in red with the reason, a red Problem message appears, and the grey dashed Debug message shows the filters that did apply. Close one with its ×.
+- **No reload**: choose a brand and watch the address change while the page stays put. Press Back: the previous list returns.
 - **Reset**: click Reset, then "Keep my filters" (nothing changes), then Reset and "Clear filters" (a Note message).
-- **Paging warning**: go to page 2, choose 12 per page, apply. The sand-coloured Heads up message appears.
+- **Paging warning**: go to page 2, choose 12 per page (it applies at once). The sand-coloured Heads up message appears.
 - **Columns**: choose 1 column: wide cards with the photo on the left.
-- **Hidden category**: on a category page, open the browser's inspector and change the hidden `categorie` input's value to another category, then apply. The page refuses and keeps its own category.
+- **Hidden category**: on a category page, open the browser's inspector and change the hidden `categorie` input's value to another category, then change any filter. The page refuses and keeps its own category.
 - **Contact**: choose "Review": only Administration and Quality assurance stay in the list. Type part of a CNP and watch the counter. Send with mistakes to show the messages, then a valid one: the Done message appears, and the file is in `instruments/Mesaje_nerezolvate/<department>/`.
 - **Urgent**: send a question with 2 days (its minimum). On `/mesaje` it's framed in red, with the Urgent label.
 - **Adding**: on `/produse/adauga`, type the name in capitals, or a used instrument with an 80% markup, to show the errors. Then add a valid one: you land on its page, with its computed price.

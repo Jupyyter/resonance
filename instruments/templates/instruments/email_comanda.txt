@@ -1,0 +1,23 @@
+{% autoescape off %}{# a plain-text email: no HTML escaping, or "Children's" would arrive as "Children&#x27;s" #}Hello {{ utilizator.first_name|default:utilizator.username }},
+
+Thank you for your order. Here it is.
+
+Order {{ comanda.pk }}, placed on {{ comanda.placed_at|date:"j F Y, H:i" }}
+
+{% for rand in comanda.items.all %}{{ rand.quantity }} × {{ rand.instrument.name }}: {{ rand.subtotal|floatformat:"-2g" }} lei
+{% endfor %}
+Total: {{ comanda.total|floatformat:"-2g" }} lei, VAT and delivery included
+
+Delivery: {% if comanda.by_courier %}by courier, to
+{{ comanda.delivery_address }}{% else %}you collect it from the shop, {{ companie.address }} ({{ companie.opening_hours }}){% endif %}
+
+Payment: {% if comanda.stripe_session %}paid by card, online. Thank you!{% else %}{{ comanda.get_payment_method_display|lower }}. {% if comanda.payment_method == "bank_transfer" %}We'll send you the invoice with our bank details; the instrument ships when the payment arrives.{% elif comanda.by_courier %}You pay the courier when it arrives.{% else %}You pay in the shop when you collect it.{% endif %}{% endif %}
+
+Before it leaves, every instrument goes through our workshop: strings, neck, action, intonation and electronics. We'll email you when it's on its way.
+
+You can see the order at any time: {{ adresa_pagina }}{% if comanda.stripe_session %}
+Changed your mind? You can get your money back from that page, whenever you like.{% endif %}
+
+Resonance
+{{ companie.phone }}, {{ companie.email }}
+{% endautoescape %}

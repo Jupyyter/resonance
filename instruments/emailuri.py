@@ -1,0 +1,334 @@
+"""The shop's emails: about orders (confirmed, shipped, delivered...), about accounts (the welcome
+email with its confirmation link, the security alerts, blocking), and to the site's admins.
+
+Every email to a customer goes in two versions in one message: HTML, which mail apps show, and
+plain text, for the ones that can't (spam filters also trust a message more when it has both).
+The order emails share one layout, emailuri/comanda.html and .txt, the account emails another,
+emailuri/cont.html and .txt; each function here only gives it a subject, a heading, a few
+paragraphs and the button. Every HTML version shows the shop's logo, carried inside the email.
+
+Where they go: settings.MAILERS. With an email account in .env, a real mail server sends them
+(docs/email.md); without one, they're printed in the terminal that runs the server.
+"""
+import email.policy
+import logging
+from pathlib import Path
+
+from django.conf import settings
+from django.core.mail import EmailMultiAlternatives, mail_admins
+from django.template.defaultfilters import floatformat
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
+
+jurnal = logging.getLogger(__name__)
+
+# The logo in every HTML email (lab 7): a PNG, because mail apps don't draw SVG
+LOGO = Path(__file__).resolve().parent / "static" / "imagini" / "logo-email.png"
+CID_LOGO = "logo@resonance"
+
+
+class EmailCuLogo(EmailMultiAlternatives):
+    """An email whose HTML version shows the shop's logo.
+
+    The picture travels inside the email, next to the HTML, which points to it with
+    src="cid:logo@resonance" (a multipart/related part, RFC 2387). A link to the site's own copy
+    wouldn't do: mail apps load pictures from the internet, and 127.0.0.1 is only this computer."""
+
+    def message(self, *, policy=email.policy.default):
+        mesaj = super().message(policy=policy)
+        html = mesaj.get_body(preferencelist=("html",))
+        if html is not None:
+            # turns the HTML part into a multipart/related one: the HTML, then the picture
+            html.add_related(
+                LOGO.read_bytes(), maintype="image", subtype="png",
+                cid=f"<{CID_LOGO}>", disposition="inline", filename="resonance.png",
+            )
+        return mesaj
+
+
+def adresa_completa(cale):
+    """A path of the site as a full address, for a link in an email: /comanda/... → http://..."""
+    return settings.SITE_URL + cale
+
+
+def lei(suma):
+    return f"{floatformat(suma, '-2g')} lei"
+
+
+def cand(moment):
+    """A moment as an email says it: "today, 14:32", or "Friday 27 November, 09:15"."""
+    local = timezone.localtime(moment)
+    if local.date() == timezone.localdate():
+        return f"today, {local:%H:%M}"
+    return f"{date_format(local, 'l j F')}, {local:%H:%M}"
+
+
+def trimite(catre, subiect, sablon, context):
+    """Sends one email, in its HTML and text versions. Returns True if the mail server took it.
+
+    A mail server that refuses it or doesn't answer is written to the log, not raised: an order
+    mustn't fail, or a payment be lost, because its email couldn't go out."""
+    context = {"companie": settings.COMPANY_INFO, "site": settings.SITE_URL, "logo": True, **context}
+    text = render_to_string(f"instruments/emailuri/{sablon}.txt", context)
+    html = render_to_string(f"instruments/emailuri/{sablon}.html", context)
+    mesaj = EmailCuLogo(subiect, text, None, [catre])
+    mesaj.attach_alternative(html, "text/html")
+    try:
+        mesaj.send()
+    except Exception:  # smtplib.SMTPException, or OSError when there's no network: logged, not raised
+        # ERROR (lab 7, task 4): the customer is left without the email, so someone should look
+        jurnal.exception("Couldn't send the email %r to %s", subiect, catre)
+        return False
+    return True
+
+
+def estimare(comanda):
+    """When the order should arrive (livrare.estimare). Imported here, not at the top of the file:
+    livrare imports this module, and two modules can't both import each other first."""
+    from .livrare import estimare as _estimare
+
+    return _estimare(comanda)
+
+
+def despre_comanda(comanda, subiect, titlu, paragrafe, buton="See your order", cu_detalii=True):
+    """An email about an order, in the shared layout: the heading, the paragraphs, a button to
+    the order's page, then (cu_detalii) what's in it, the total and where it goes."""
+    comanda = type(comanda).objects.prefetch_related("items__instrument").get(pk=comanda.pk)
+    return trimite(comanda.email, subiect, "comanda", {
+        "comanda": comanda,
+        "titlu": titlu,
+        "paragrafe": paragrafe,
+        "buton": buton,
+        "link": adresa_completa(comanda.link_secret()),
+        "cu_detalii": cu_detalii,
+        "estimare": estimare(comanda),
+        # a guest gets the offer of an account, with the order already in it
+        "link_cont": None if comanda.user_id else adresa_completa(f"/inregistrare?comanda={comanda.cod}"),
+    })
+
+
+# ---------- one function per moment ----------
+
+
+def confirmata(comanda):
+    sosire = estimare(comanda)
+    if comanda.by_courier:
+        cum = f"It should arrive {cand(sosire)}." if sosire else ""
+        plata = (
+            f"You paid {lei(comanda.total())} by card{f' ({comanda.card})' if comanda.card else ''}."
+            if comanda.paid_at else f"You'll pay the courier {lei(comanda.total())} in cash when it arrives."
+        )
+    else:
+        cum = f"It should be ready to collect {cand(sosire)}." if sosire else ""
+        plata = f"You paid {lei(comanda.total())} by card{f' ({comanda.card})' if comanda.card else ''}."
+    return despre_comanda(comanda, f"Order {comanda.pk} is confirmed", "Thank you for your order", [
+        f"Order {comanda.pk} is confirmed. Our workshop checks and sets up every instrument before it leaves. {cum}",
+        plata,
+        "We'll email you at every step, and the order's page shows where it is at any time.",
+    ])
+
+
+def expediata(comanda):
+    sosire = estimare(comanda)
+    return despre_comanda(comanda, f"Order {comanda.pk} is on its way", "Your order is on its way", [
+        "We've handed your order to the courier." + (f" It should arrive {cand(sosire)}." if sosire else ""),
+        "Follow its journey on the order's page.",
+    ], buton="Track your order", cu_detalii=False)
+
+
+def in_livrare(comanda):
+    plata = f" Have {lei(comanda.total())} ready for the courier, in cash." if comanda.paid_at is None else ""
+    return despre_comanda(comanda, f"Order {comanda.pk} arrives today", "Arriving today", [
+        f"Your order is out for delivery in {comanda.delivery_city}. The courier will call {comanda.phone} before coming." + plata,
+    ], buton="Track your order", cu_detalii=False)
+
+
+def livrata(comanda):
+    return despre_comanda(comanda, f"Order {comanda.pk} was delivered", "Delivered", [
+        "Your order was delivered. We hope it sounds as good as it did in our workshop.",
+        f"Changed your mind? You can send it back until {date_format(timezone.localtime(comanda.termen_retur), 'j F Y')}, "
+        "from the order's page, and get all your money back.",
+    ], cu_detalii=False)
+
+
+def gata_de_ridicare(comanda):
+    companie = settings.COMPANY_INFO
+    return despre_comanda(comanda, f"Order {comanda.pk} is ready to collect", "Ready to collect", [
+        f"Your order is ready at our shop, {companie['address']}.",
+        f"Opening hours: {companie['opening_hours']}. Bring the order number, {comanda.pk}.",
+    ])
+
+
+def anulata(comanda):
+    if comanda.status == comanda.Status.REFUNDED:
+        bani = (
+            f"{lei(comanda.total())} are on their way back to your card{f' ({comanda.card})' if comanda.card else ''}. "
+            "Banks take 5 to 10 working days to show it."
+        )
+    else:
+        bani = "Nothing was charged."
+    return despre_comanda(comanda, f"Order {comanda.pk} is cancelled", "Your order is cancelled", [
+        f"Order {comanda.pk} is cancelled, as you asked. {bani}",
+    ])
+
+
+def retur_inceput(comanda):
+    return despre_comanda(comanda, f"Return of order {comanda.pk}", "Your return has started", [
+        f"Pack the instrument the way it arrived. A courier will come to {comanda.delivery_city or 'your address'} to collect it; "
+        "you don't pay anything for it.",
+        "Once it's back in our workshop and checked, we refund you, and email you.",
+    ], buton="Follow your return", cu_detalii=False)
+
+
+def rambursata(comanda):
+    if comanda.payment_method == comanda.Payment.CARD:
+        unde = f"to your card{f' ({comanda.card})' if comanda.card else ''}. Banks take 5 to 10 working days to show it on your statement"
+    else:
+        unde = f"by bank transfer to {iban_ascuns(comanda.refund_iban)}. It reaches your account in 1 or 2 working days"
+    return despre_comanda(comanda, f"Refund for order {comanda.pk}", "Your refund is on its way", [
+        f"Your return arrived and was checked. We've sent {lei(comanda.total())} back {unde}.",
+    ], buton="See the refund")
+
+
+def link_comanda(comanda):
+    """For a guest who asked for their order's link again (the "Track an order" page)."""
+    return despre_comanda(comanda, f"Your order {comanda.pk} at {settings.COMPANY_INFO['name']}", f"Order {comanda.pk}", [
+        "Here's the link to your order, as you asked. It shows where the order is and what you can do with it.",
+        "Keep this email: anyone with the link can see the order.",
+    ], cu_detalii=False)
+
+
+def iban_ascuns(iban):
+    """RO49AAAA1B31007593840000 → RO49 •••• 0000: enough to recognise, not enough to copy."""
+    return f"{iban[:4]} •••• {iban[-4:]}" if iban else "your account"
+
+
+# ---------- accounts (lab 7 and lab 8) ----------
+
+
+def despre_cont(utilizator, subiect, titlu, paragrafe, buton=None, link=None, nota="", de_ce=""):
+    """An email about an account, in the account layout (emailuri/cont.html and .txt)."""
+    return trimite(utilizator.email, subiect, "cont", {
+        "utilizator": utilizator,
+        "titlu": titlu,
+        "paragrafe": paragrafe,
+        "buton": buton,
+        "link": link,
+        "nota": nota,
+        "de_ce": de_ce or "You get this email because of your account at Resonance.",
+    })
+
+
+def confirmare_email(utilizator):
+    """The welcome email of a new account, with the link that confirms its email (lab 7). Its own
+    template, emailuri/confirmare.html and .txt: the welcome, the names, the username, the link."""
+    return trimite(utilizator.email, f"Welcome to {settings.COMPANY_INFO['name']}: confirm your email", "confirmare", {
+        "utilizator": utilizator,
+        "link": adresa_completa(reverse("instruments:confirma_mail", args=[utilizator.cod])),
+        "ore": settings.CONFIRMARE_EMAIL_ORE,
+    })
+
+
+def alerta_parola(utilizator, incercari, ip):
+    """Lab 7: K1 failed logins on this account in a short time. Probably someone guessing."""
+    return despre_cont(
+        utilizator,
+        "Someone is trying to log in to your account",
+        "Change your password",
+        [
+            f"Someone tried to log in to your account {incercari} times in the last "
+            f"{settings.LOGIN_FEREASTRA_MINUTE} minutes, with the wrong password, from the IP address {ip or 'unknown'}.",
+            "If it was you, there's nothing to do. If it wasn't, someone may be guessing your password: "
+            "choose a new one, one you don't use anywhere else.",
+        ],
+        buton="Choose a new password",
+        link=adresa_completa(reverse("instruments:parola_uitata")),
+        nota=f"After {settings.LOGIN_SUSPENDARE_PESTE} wrong passwords, the account is suspended for "
+             f"{settings.LOGIN_SUSPENDARE_MINUTE} minutes, to stop the guessing.",
+    )
+
+
+def ora(moment):
+    return date_format(timezone.localtime(moment), "j F Y, H:i")
+
+
+def cont_suspendat(utilizator, link_cerere):
+    """Lab 7: more than K2 failed logins: suspended until suspendat_pana_la. The link with the text
+    "cere deblocare" asks for the unlock email (the lab's words, so they're in Romanian)."""
+    return trimite(utilizator.email, "Your account is suspended for a while", "suspendat", {
+        "utilizator": utilizator,
+        "pana_la": ora(utilizator.suspendat_pana_la),
+        "incercari": settings.LOGIN_SUSPENDARE_PESTE + 1,
+        "link_cerere": link_cerere,
+    })
+
+
+def deblocare(utilizator):
+    """Lab 7: the unlock email, with its one-time link."""
+    return despre_cont(
+        utilizator,
+        "Unlock your account",
+        "Unlock your account",
+        [
+            "You asked to unlock your account, suspended after too many wrong passwords.",
+            f"The button below unlocks it now. It works once, and only until {ora(utilizator.suspendat_pana_la)}, "
+            "when the account unlocks by itself anyway.",
+        ],
+        buton="Unlock my account",
+        link=adresa_completa(reverse("instruments:deblocare", args=[utilizator.cod_deblocare])),
+        nota="If you didn't ask for this, someone typed your username on the login page. Your password "
+             "wasn't guessed: the account was suspended before that could happen.",
+    )
+
+
+def cont_blocat(utilizator):
+    """Lab 8: a moderator blocked the account."""
+    companie = settings.COMPANY_INFO
+    return despre_cont(
+        utilizator,
+        "Your account is blocked",
+        "Your account is blocked",
+        [
+            f"A moderator of {companie['name']} blocked your account on {ora(utilizator.data_blocarii)}. "
+            "While it's blocked, you can't log in.",
+            f"Your orders keep going as usual, and their links in our emails still work. To ask why, "
+            f"or to have it unblocked, write to {companie['email']}.",
+        ],
+    )
+
+
+def cont_deblocat(utilizator):
+    """Lab 8: unblocked."""
+    return despre_cont(
+        utilizator,
+        "Your account is unblocked",
+        "Your account is unblocked",
+        ["A moderator unblocked your account. You can log in again, as before."],
+        buton="Log in",
+        link=adresa_completa(reverse("instruments:login")),
+    )
+
+
+# ---------- to the site's admins (lab 7, task 3) ----------
+
+
+def catre_admini(subiect, paragrafe, detalii=(), eroare=""):
+    """Emails every address in settings.ADMINS, with mail_admins(), in text and in HTML. In the HTML
+    the subject is repeated as a red heading, and the error, if any, has a red background.
+
+    detalii: (name, value) pairs shown as a table. Returns True if the mail server took it."""
+    context = {"subiect": subiect, "paragrafe": paragrafe, "detalii": detalii, "eroare": eroare,
+               "companie": settings.COMPANY_INFO, "site": settings.SITE_URL, "moment": ora(timezone.now())}
+    try:
+        mail_admins(
+            subiect,
+            render_to_string("instruments/emailuri/admin.txt", context),
+            html_message=render_to_string("instruments/emailuri/admin.html", context),
+        )
+    except Exception:
+        # CRITICAL (lab 7, task 4): a security alert or an error report that reached nobody
+        jurnal.critical("The admins' email %r couldn't be sent; nobody was told.", subiect, exc_info=True)
+        return False
+    return True

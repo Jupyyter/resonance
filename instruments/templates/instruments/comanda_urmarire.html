@@ -1,0 +1,39 @@
+{% load comenzi_extra %}
+{# The order's journey: when it should arrive, the big moments, and every step with its place. #}
+{# Shown inside comanda.html, and alone (?parte=urmarire) for js/comanda-live.js. #}
+{# data-stare: the script reloads the whole page when it changes, so the buttons change too. #}
+<div class="urmarire" data-stare="{{ comanda.status }}">
+  <h2 id="titlu-urmarire">
+    {% if comanda.status == "delivered" %}{% if comanda.by_courier %}Delivered{% else %}Collected{% endif %} {{ comanda.delivered_at|cand }}
+    {% elif comanda.status == "ready" %}Ready to collect
+    {% elif comanda.status == "refunded" %}Refunded {{ comanda.refunded_at|cand }}
+    {% elif comanda.status == "cancelled" %}Cancelled
+    {% elif comanda.status == "returning" %}On its way back to us{% if sosire %}: refunded by {{ sosire|cand }}{% endif %}
+    {% elif sosire %}{% if comanda.by_courier %}Arrives{% else %}Ready to collect{% endif %} by {{ sosire|cand }}
+    {% elif comanda.asteapta_plata %}Starts as soon as it's paid
+    {% else %}Where it is{% endif %}
+  </h2>
+
+  {% if repere %}
+    <ol class="repere" aria-label="Progress">
+      {% for titlu, gata in repere %}
+        <li class="{% if gata %}reper-gata{% endif %}"><span>{{ titlu }}</span></li>
+      {% endfor %}
+    </ol>
+  {% endif %}
+
+  {% if traseu %}
+    <ol class="traseu">
+      {% for pas in traseu %}
+        <li class="{% if pas.gata %}pas-gata{% else %}pas-urmeaza{% endif %}">
+          <time datetime="{{ pas.cand|date:'c' }}">{% if not pas.gata %}expected {% endif %}{{ pas.cand|cand }}</time>
+          <span class="pas-titlu">{{ pas.titlu }}</span>
+          {% if pas.loc %}<span class="pas-loc">{{ pas.loc }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+    {% if comanda.in_desfasurare %}
+      <p class="nota-demo">A demo shop: a delivery that takes two days in real life passes here in a few minutes. This list updates by itself.</p>
+    {% endif %}
+  {% endif %}
+</div>

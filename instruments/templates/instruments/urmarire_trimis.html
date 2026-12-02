@@ -1,0 +1,12 @@
+{% extends "instruments/baza.html" %}
+{# type email: str #}
+
+{% block titlu %}Check your email | Resonance{% endblock %}
+
+{% block continut %}
+<h1>Check your email</h1>
+{# The same words whether or not the order matched: the page mustn't tell who ordered what. #}
+<p class="introducere">If that order was placed with {{ email }}, its link is on its way there now.</p>
+<p>Nothing after a few minutes? Check the spam folder, and the order's number: it's in the subject of its confirmation email.</p>
+<div class="formular-butoane"><a class="buton-secundar" href="{% url 'instruments:urmarire' %}">Try again</a></div>
+{% endblock %}

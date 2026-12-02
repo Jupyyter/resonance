@@ -1,0 +1,8 @@
+{
+  // VS Code suggests these when the folder is opened (Extensions view → "Recommended")
+  "recommendations": [
+    "FourDigits.djlsp",          // completion and Ctrl+click in the templates
+    "batisteo.vscode-django",    // colours for {% %} and {{ }} in the templates
+    "ms-python.python"           // Python: Ctrl+click and completion in the .py files
+  ]
+}

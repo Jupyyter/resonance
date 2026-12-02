@@ -1,0 +1,9 @@
+{# Django's own <select>, with one addition: a <button> holding <selectedcontent>, a copy of the chosen #}
+{# option. Browsers that can style the list (Chrome and Edge, appearance: base-select) draw it as the  #}
+{# closed list, so a long option ends in "..." and the open list gets the site's look (site.css).      #}
+{# Browsers that can't, drop both tags while reading the page, and show their usual list.             #}
+<select name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}><button type="button"><selectedcontent></selectedcontent></button>{% for group_name, group_choices, group_index in widget.optgroups %}{% if group_name %}
+  <optgroup label="{{ group_name }}">{% endif %}{% for option in group_choices %}
+  {% include option.template_name with widget=option %}{% endfor %}{% if group_name %}
+  </optgroup>{% endif %}{% endfor %}
+</select>

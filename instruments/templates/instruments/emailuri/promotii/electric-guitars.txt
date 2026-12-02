@@ -1,0 +1,20 @@
+{% comment %}Lab 7, task 2: the promotion email for electric guitars. Plain text: send_mass_mail() can't send HTML. Its variables: subiect (the subject), data_expirare (when it ends), nume_promotie, mesaj, nume_client, instrumente (the ones of this category the person looked at), link, link_dezabonare.{% endcomment %}{% autoescape off %}{{ subiect }}
+
+Hello {{ nume_client }},
+
+{{ mesaj }}
+
+You've been looking at electric guitars lately{% if instrumente %}: {{ instrumente|join:", " }}{% endif %}.
+
+Every electric guitar we send is set up in our workshop first: fresh strings, the neck's relief and the action adjusted, the pickups' height set and the intonation checked, so it plays in tune from the first chord to the last fret.
+
+See the electric guitars: {{ link }}
+
+{{ nume_promotie }} lasts until {{ data_expirare }}.
+
+{{ companie.name }}, {{ companie.address }}
+{{ companie.phone }}, {{ companie.email }}
+
+You get this email because you looked at electric guitars on our site, and your account takes offers.
+To stop them: {{ link_dezabonare }}
+{% endautoescape %}

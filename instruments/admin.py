@@ -3,6 +3,7 @@ import json
 
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as UserAdminDjango
+from django.core.exceptions import PermissionDenied
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import Count
 from django.http import HttpResponse
@@ -10,23 +11,29 @@ from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.html import format_html
 
+from .grupuri import e_moderator
 from .models import (
+    Address,
     Brand,
     Category,
     Department,
     Distributor,
     Employee,
     Favorite,
+    IncercareLogare,
     Instrument,
     MessageType,
     Order,
     OrderItem,
     Profile,
+    Promotie,
     Question,
     Recording,
     Review,
     Service,
+    TrackingEvent,
     User,
+    Vizualizare,
 )
 
 # The admin's own texts. The look (colours, logo) is in templates/admin/base_site.html and css/admin.css.
@@ -140,6 +147,14 @@ class InstrumentAdmin(MesajeDinModel, admin.ModelAdmin):
                 "fields": ["image", "tags", "materials", "weight_kg", "left_handed", "services"],
             },
         ),
+        (
+            "3D model",
+            {
+                "classes": ["collapse"],
+                "description": "Optional. A .glb file shows on the product page as a model people can turn and zoom.",
+                "fields": ["model_3d", "model_3d_variant", "model_3d_credit"],
+            },
+        ),
     ]
     actions = ["export_csv", "export_json", "mark_sold_out"]
 
@@ -212,6 +227,7 @@ class RecordingAdmin(MesajeDinModel, admin.ModelAdmin):
 class DepartmentAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["name", "slug", "head"]
     search_fields = ["name", "slug"]
+    search_help_text = "Searches department names and their slugs (the name in the /mesaje addresses)."
     prepopulated_fields = {"slug": ["name"]}  # the slug is typed for you from the name
     autocomplete_fields = ["head"]
 
@@ -220,6 +236,7 @@ class DepartmentAdmin(MesajeDinModel, admin.ModelAdmin):
 class MessageTypeAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["name", "code", "min_days", "culoare", "lista_departamente"]
     search_fields = ["name", "code"]
+    search_help_text = "Searches the names of the kinds of message and their codes."
     list_filter = ["departments"]
     # the link table: tick which departments may receive this kind of message
     filter_horizontal = ["departments"]
@@ -261,21 +278,88 @@ class EmployeeInline(admin.StackedInline):
 
 @admin.register(User)
 class UserAdmin(MesajeDinModel, UserAdminDjango):
-    """Django's own user admin (password hashing, permissions), plus the delivery details."""
+    """Django's own user admin (password hashing, permissions), plus the delivery details and what labs
+    7 and 8 added. Adding a user asks for the username and password (and the contact details); the
+    page that opens after saving has every field, these ones included (lab 8, task 2).
 
-    list_display = ["username", "email", "first_name", "last_name", "city", "is_staff"]
-    list_filter = ["is_staff", "is_active", "country", "county"]
+    Moderators (lab 8, task 4) see the users, and on a user's page can change only the names, the
+    email and whether it's blocked; everything else is read-only for them. They can't change staff
+    accounts, their own, or anyone's password: with an email they could change, that would let them
+    take over an administrator's account."""
+
+    list_display = ["username", "email", "first_name", "last_name", "email_confirmat", "blocare", "is_staff"]
+    list_filter = ["is_staff", "is_active", "email_confirmat", "blocat", "groups", "county"]
     search_fields = ["username", "first_name", "last_name", "email", "city"]
     search_help_text = "Searches usernames, names, emails and cities."
     fieldsets = [
         *UserAdminDjango.fieldsets,
         ("Delivery details", {"fields": ["phone", "country", "county", "city", "street"]}),
+        ("Email (lab 7)", {"fields": ["email_confirmat", "cod", "cod_generat_la", "primeste_oferte"]}),
+        ("Suspended or blocked (labs 7 and 8)", {"fields": ["suspendat_pana_la", "blocat", "data_blocarii"]}),
     ]
     add_fieldsets = [
         *UserAdminDjango.add_fieldsets,
         ("Contact and delivery", {"fields": ["email", "first_name", "last_name", "phone", "country", "county", "city", "street"]}),
     ]
+    readonly_fields = ["cod", "cod_generat_la", "data_blocarii"]
     inlines = [ProfileInline, EmployeeInline]
+
+    # what a moderator sees on a user's page; of these, they may change only CAMPURI_MODERATOR
+    FIELDSETS_MODERATOR = [
+        (None, {"fields": ["username"]}),
+        ("Name and email", {"fields": ["first_name", "last_name", "email"]}),
+        ("Blocked", {"fields": ["blocat", "data_blocarii"]}),
+        ("The account", {"fields": ["email_confirmat", "is_active", "is_staff", "last_login", "date_joined"]}),
+    ]
+    CAMPURI_MODERATOR = {"first_name", "last_name", "email"}
+
+    @admin.display(description="blocked", ordering="blocat")
+    def blocare(self, utilizator):
+        """Lab 8: the blocked ones' rows are grey in the list (css/admin.css finds this class)."""
+        if not utilizator.blocat:
+            return "—"
+        return format_html('<span class="utilizator-blocat">since {}</span>',
+                           timezone.localtime(utilizator.data_blocarii).strftime("%d.%m.%Y") if utilizator.data_blocarii else "?")
+
+    def get_fieldsets(self, request, obj=None):
+        if obj is not None and e_moderator(request.user):
+            return self.FIELDSETS_MODERATOR
+        return super().get_fieldsets(request, obj)
+
+    def get_readonly_fields(self, request, obj=None):
+        campuri = list(super().get_readonly_fields(request, obj))
+        if e_moderator(request.user):
+            editabile = set(self.CAMPURI_MODERATOR)
+            if request.user.has_perm("instruments.blocheaza_utilizatori"):
+                editabile.add("blocat")
+            campuri += [c for _, fs in self.FIELDSETS_MODERATOR for c in fs["fields"] if c not in editabile and c not in campuri]
+        return campuri
+
+    def get_inlines(self, request, obj):
+        return [] if e_moderator(request.user) else super().get_inlines(request, obj)
+
+    def has_change_permission(self, request, obj=None):
+        # a moderator changes only the customers' accounts: not staff, not their own
+        if obj is not None and e_moderator(request.user) and (obj.is_staff or obj.is_superuser or obj.pk == request.user.pk):
+            return False
+        return super().has_change_permission(request, obj)
+
+    def user_change_password(self, request, id, form_url=""):
+        if e_moderator(request.user):
+            raise PermissionDenied  # the site's 403 page
+        return super().user_change_password(request, id, form_url)
+
+
+@admin.register(Profile)
+class ProfileAdmin(MesajeDinModel, admin.ModelAdmin):
+    """The Profile table on its own, as well as on each user's page: it shows which users have a row
+    at all (lab 6: none for a user who filled in none of these details)."""
+
+    list_display = ["user", "level", "favorite_category", "date_of_birth"]
+    list_filter = ["level", "favorite_category"]
+    search_fields = ["user__username", "user__email"]
+    search_help_text = "Searches the usernames and emails of the profiles' users."
+    autocomplete_fields = ["user"]
 
 
 @admin.register(Employee)
@@ -295,14 +379,29 @@ class OrderItemInline(admin.TabularInline):
     autocomplete_fields = ["instrument"]
 
 
+class TrackingEventInline(admin.TabularInline):
+    """The steps the order has been through, written by livrare.py. Read-only: they happened."""
+
+    model = TrackingEvent
+    extra = 0
+    can_delete = False
+    fields = ["happened_at", "title", "place"]
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Order)
 class OrderAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["__str__", "placed_at", "status", "by_courier", "payment_method", "total_lei"]
     list_filter = ["status", "by_courier", "payment_method", "placed_at"]
-    search_fields = ["user__username", "user__email"]
-    search_help_text = "Searches the customer's username and email."
+    search_fields = ["email", "full_name", "user__username"]
+    search_help_text = "Searches the email, the customer's name and the username."
     autocomplete_fields = ["user"]
-    inlines = [OrderItemInline]
+    inlines = [OrderItemInline, TrackingEventInline]
+    # set by the site, never typed: the order's secret link, and its payment on Stripe
+    readonly_fields = ["cod", "stripe_session", "stripe_payment", "refund_id"]
 
     @admin.display(description="Total")
     def total_lei(self, comanda):
@@ -310,6 +409,15 @@ class OrderAdmin(MesajeDinModel, admin.ModelAdmin):
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("user").prefetch_related("items")
+
+
+@admin.register(Address)
+class AddressAdmin(MesajeDinModel, admin.ModelAdmin):
+    list_display = ["label", "user", "city", "county", "is_default"]
+    list_filter = ["county"]
+    search_fields = ["user__username", "full_name", "city"]
+    search_help_text = "Searches usernames, recipients and cities."
+    autocomplete_fields = ["user"]
 
 
 @admin.register(Review)
@@ -341,3 +449,53 @@ class QuestionAdmin(MesajeDinModel, admin.ModelAdmin):
     @admin.display(description="Answered", boolean=True)
     def answered(self, intrebare):
         return bool(intrebare.answer)
+
+
+# ---------- Lab 7 ----------
+
+
+@admin.register(Vizualizare)
+class VizualizareAdmin(admin.ModelAdmin):
+    """The instruments each account looked at: its last settings.VIZUALIZARI_PASTRATE, no more."""
+
+    list_display = ["utilizator", "instrument", "data"]
+    list_filter = ["instrument__category"]
+    search_fields = ["utilizator__username", "instrument__name"]
+    search_help_text = "Searches usernames and instrument names."
+    autocomplete_fields = ["utilizator", "instrument"]
+    date_hierarchy = "data"
+
+
+@admin.register(Promotie)
+class PromotieAdmin(admin.ModelAdmin):
+    """The promotions made on /promotii. Saving one here doesn't email it: only that page does."""
+
+    list_display = ["nume", "subiect", "lista_categorii", "data_creare", "data_expirare", "vizualizari_minime", "trimise"]
+    list_filter = ["categorii", "data_creare"]
+    search_fields = ["nume", "subiect", "mesaj"]
+    search_help_text = "Searches names, subjects and messages."
+    readonly_fields = ["trimise"]
+    filter_horizontal = ["categorii"]
+
+    @admin.display(description="categories")
+    def lista_categorii(self, promotie):
+        return ", ".join(c.name for c in promotie.categorii.all())
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("categorii")
+
+
+@admin.register(IncercareLogare)
+class IncercareLogareAdmin(admin.ModelAdmin):
+    """The failed logins of the last minutes (securitate.py). Read-only: they happened."""
+
+    list_display = ["username", "ip", "data"]
+    search_fields = ["username", "ip"]
+    search_help_text = "Searches usernames and IP addresses."
+    date_hierarchy = "data"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

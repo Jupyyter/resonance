@@ -1,0 +1,40 @@
+{# type d: dict #}
+{# One saved address's window on "Your details" (d.adresa is None for a new one). It waits closed #}
+{# in the page until its Change or "Add an address" opens it (site.js); the server sends it open  #}
+{# (d.deschisa) when the address asks for it (?adresa=...) or when it came back with errors.      #}
+{% with form=d.form adresa=d.adresa %}
+<dialog id="{{ d.id }}" class="dialog dialog-adresa" aria-labelledby="{{ d.id }}-titlu" data-modal{% if d.deschisa %} open{% endif %}>
+  <div class="dialog-antet">
+    <h2 id="{{ d.id }}-titlu">{% if adresa %}Change {{ adresa.label }}{% else %}A new address{% endif %}</h2>
+    <button type="button" class="dialog-inchide" commandfor="{{ d.id }}" command="close" aria-label="Close">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </div>
+  <form class="formular" method="post" action="{% if adresa %}{% url 'instruments:adresa' adresa.pk %}{% else %}{% url 'instruments:adresa_noua' %}{% endif %}" novalidate>
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {{ form.non_field_errors }}
+    <fieldset>
+      <legend>Who receives it</legend>
+      {% include "instruments/camp.html" with camp=form.label %}
+      <div class="rand">
+        {% include "instruments/camp.html" with camp=form.full_name %}
+        {% include "instruments/camp.html" with camp=form.phone %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Where</legend>
+      {% include "instruments/camp.html" with camp=form.street %}
+      <div class="rand">
+        {% include "instruments/camp.html" with camp=form.city %}
+        {% include "instruments/camp.html" with camp=form.county %}
+      </div>
+      {% include "instruments/camp.html" with camp=form.is_default %}
+    </fieldset>
+    <div class="formular-butoane">
+      <button type="submit">Save the address</button>
+      <button type="button" class="buton-secundar" commandfor="{{ d.id }}" command="close">Cancel</button>
+    </div>
+  </form>
+</dialog>
+{% endwith %}

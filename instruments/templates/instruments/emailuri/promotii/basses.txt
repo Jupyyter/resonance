@@ -1,0 +1,20 @@
+{% comment %}Lab 7, task 2: the promotion email for basses. Plain text: send_mass_mail() can't send HTML. Its variables: subiect (the subject), data_expirare (when it ends), nume_promotie, mesaj, nume_client, instrumente (the ones of this category the person looked at), link, link_dezabonare.{% endcomment %}{% autoescape off %}{{ subiect }}
+
+Hello {{ nume_client }},
+
+{{ mesaj }}
+
+You've been looking at basses lately{% if instrumente %}: {{ instrumente|join:", " }}{% endif %}.
+
+A bass shows every flaw of its setup on the low strings. Ours get the truss rod, the action and the intonation set in our workshop, and the pickups balanced string to string, so the low notes are even and nothing buzzes.
+
+See the basses: {{ link }}
+
+{{ nume_promotie }} lasts until {{ data_expirare }}.
+
+{{ companie.name }}, {{ companie.address }}
+{{ companie.phone }}, {{ companie.email }}
+
+You get this email because you looked at basses on our site, and your account takes offers.
+To stop them: {{ link_dezabonare }}
+{% endautoescape %}

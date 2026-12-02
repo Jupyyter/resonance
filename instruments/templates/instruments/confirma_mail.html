@@ -1,0 +1,49 @@
+{% extends "instruments/baza.html" %}
+{# type stare: str #}
+{# type utilizator: instruments.models.User #}
+{# type cod: str #}
+{# type ore: int #}
+{# Lab 7: the page of the welcome email's link (/confirma_mail/<cod>). stare says what happened:   #}
+{# "confirmat" now, "deja" (the link opened again), "expirat" (older than ore hours), "necunoscut". #}
+
+{% block titlu %}{% if stare == "confirmat" %}Welcome{% elif stare == "deja" %}Already confirmed{% elif stare == "expirat" %}The link has run out{% else %}The link doesn't work{% endif %} | Resonance{% endblock %}
+
+{% block continut %}
+{% if stare == "confirmat" %}
+  <section class="bun-venit">
+    <h1>Welcome to Resonance, {{ utilizator.first_name|default:utilizator.username }}!</h1>
+    <p class="introducere">Your email is confirmed, and your account is ready.</p>
+    <h2>What you can do now</h2>
+    <ul class="ce-poti">
+      <li><strong>Order in fewer steps.</strong> Checkout fills in what your account knows: your name, phone and saved addresses.</li>
+      <li><strong>Follow every order in one place,</strong> from our workshop to your door, and send one back within 30 days.</li>
+      <li><strong>Save addresses and cards</strong> for the next time, on "Your details".</li>
+      <li><strong>Get offers by email</strong> on the kinds of instruments you look at, if you want them.</li>
+    </ul>
+    <div class="formular-butoane">
+      <a class="buton" href="{% url 'instruments:profil' %}">Go to your profile</a>
+      <a class="buton-secundar-link" href="{% url 'instruments:produse' %}">Browse the instruments</a>
+      {% if not user.is_authenticated %}<p>Your profile asks you to log in first.</p>{% endif %}
+    </div>
+  </section>
+{% elif stare == "deja" %}
+  <h1>Your email is already confirmed</h1>
+  <p class="introducere">This link was opened before, so there's nothing left to do: the account {{ utilizator.username }} is ready.</p>
+  <div class="formular-butoane">
+    <a class="buton" href="{% url 'instruments:profil' %}">Go to your profile</a>
+  </div>
+{% elif stare == "expirat" %}
+  <h1>This link has run out</h1>
+  <p class="introducere">A confirmation link works for {{ ore }} hours, and this one is older. Get a new one: it goes to the same address, and this one stops working.</p>
+  <form class="formular-butoane" method="post" action="{% url 'instruments:retrimite_confirmarea' %}">
+    {% csrf_token %}
+    <input type="hidden" name="cod" value="{{ cod }}">
+    <button type="submit">Send me a new link</button>
+  </form>
+{% else %}
+  <h1>This link doesn't work</h1>
+  <p class="introducere">It may be from an older email: asking for a new link replaces the one before. Or only part of it was copied.</p>
+  <p>Log in: if the email isn't confirmed yet, the login page offers to send the link again.</p>
+  <div class="formular-butoane"><a class="buton" href="{% url 'instruments:login' %}">Log in</a></div>
+{% endif %}
+{% endblock %}

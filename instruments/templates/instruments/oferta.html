@@ -1,0 +1,39 @@
+{% extends "instruments/baza.html" %}
+{# type servicii: list[tuple] #}
+{# type cod: str #}
+{# Lab 8, task 3: the page the "50% off" banner opens. Only with the permission vizualizeaza_oferta, #}
+{# which the banner gives and logging out takes away (views_oferta.py).                              #}
+
+{% block titlu %}Half price on a setup | Resonance{% endblock %}
+
+{% block continut %}
+<section class="oferta">
+  <p class="oferta-eticheta">Your offer, for this visit</p>
+  <h1>Half price on a setup in our workshop</h1>
+  <p class="introducere">Bring any instrument to our workshop in Bucharest, bought here or anywhere else, and our luthiers set it up for half the usual price. Show this page, or tell us the code below.</p>
+
+  <p class="oferta-cod">Your code: <strong>{{ cod }}</strong></p>
+
+  {% if servicii %}
+    <div class="tabel-derulant">
+      <table class="tabel oferta-preturi">
+        <thead><tr><th scope="col">Service</th><th scope="col">Usually</th><th scope="col">With the offer</th></tr></thead>
+        <tbody>
+          {% for s, pret in servicii %}
+            <tr>
+              <th scope="row">{{ s.name }}</th>
+              <td><s>{{ s.price|floatformat:"-2g" }} lei</s></td>
+              <td><strong>{{ pret|floatformat:"-2g" }} lei</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+  <p>The offer lasts until you log out. Our workshop: {{ companie.address }}. {{ companie.opening_hours }}.</p>
+  <div class="formular-butoane">
+    <a class="buton" href="{% url 'instruments:services' %}">What a setup includes</a>
+  </div>
+</section>
+{% endblock %}

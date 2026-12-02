@@ -10,21 +10,24 @@ from . import accesari as jurnal
 
 class PaginiTest(TestCase):
     def setUp(self):
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Group
+
         # Every test starts with an empty log, and ids from 1 again.
         jurnal.accesari.clear()
         jurnal.Accesare._urmatorul_id = count(1)
+        # lab 8: /info, /log and a visit's page are for the site's administrators only (tests_permisiuni.py)
+        administrator = get_user_model().objects.create_user("site", "site@example.com", "parola-lunga-123")
+        administrator.groups.add(Group.objects.get(name="Administratori_site"))
+        self.client.force_login(administrator)
 
     def get(self, adresa):
         with redirect_stdout(StringIO()):  # every visit is printed to the terminal; keep tests quiet
             return self.client.get(adresa)
 
     def test_toate_paginile_raspund(self):
-        for adresa in ["/", "/info", "/log", "/despre", "/istoric", "/services", "/faq"]:
+        for adresa in ["/", "/info", "/log", "/despre", "/istoric", "/services", "/faq", "/cos_virtual"]:
             self.assertEqual(self.get(adresa).status_code, 200, adresa)
-
-    def test_paginile_neterminate_arata_in_lucru(self):
-        for adresa in ["/cos_virtual"]:
-            self.assertContains(self.get(adresa), "<title>In lucru</title>", html=False)
 
     def test_fiecare_pagina_e_inregistrata(self):
         self.get("/")
@@ -333,7 +336,7 @@ class PanouFiltreTest(CuInstrumente):
 
     def taguri(self, adresa):
         context = self.get(adresa).context
-        return [(tag, numar, bifat) for tag, numar, bifat in context["taguri_principale"] + context["taguri_restul"]]
+        return context["taguri_filtru"]
 
     def test_numerele_din_panou(self):
         taguri = {tag: (numar, bifat) for tag, numar, bifat in self.taguri("/produse?tag=beginner")}
@@ -349,6 +352,37 @@ class PanouFiltreTest(CuInstrumente):
     def test_pe_pagina_categoriei_doar_tagurile_ei(self):
         taguri = [tag for tag, _, _ in self.taguri("/categorii/Drums")]
         self.assertEqual(sorted(taguri), ["beginner", "compact"])  # not "stage": no drum has it
+
+    def test_fereastra_tagurilor(self):
+        raspuns = self.get("/produse?tag=beginner")
+        # every tag of the page, in the window, the ticked one ticked, and the button that opens it
+        self.assertContains(raspuns, 'commandfor="alege-taguri" command="show-modal"')
+        self.assertContains(raspuns, '<input type="checkbox" name="tag" value="beginner" checked autofocus>', html=True)
+        self.assertContains(raspuns, '<input type="checkbox" name="tag" value="stage">', html=True)
+        self.assertContains(raspuns, "Show 3 instruments")
+
+    def test_tagurile_pentru_numarat_in_fereastra(self):
+        # the instruments the window counts on: every other filter applies, the tags don't
+        lista = self.get("/produse?tag=stage&pret_min=200").context["taguri_instrumente"]
+        self.assertEqual(len(lista), self.get("/produse?pret_min=200").context["pagina"].paginator.count)
+        self.assertEqual(len(self.get("/produse?tag=stage").context["taguri_instrumente"]),
+                         self.get("/produse").context["pagina"].paginator.count)
+
+    def test_mesajele_se_inchid(self):
+        # every message has its own × (site.js closes it), loaded on every page
+        raspuns = self.get("/produse?nume=zzz")
+        text = raspuns.content.decode()
+        self.assertEqual(text.count('class="mesaj-site'), text.count("data-inchide-mesaj"))
+        self.assertContains(raspuns, "js/site.js")
+
+    def test_butonul_pentru_fara_javascript(self):
+        # the filters apply by themselves (filtre.js); the button stays for a browser without JavaScript
+        self.assertContains(self.get("/produse"), '<button type="submit">Apply filters</button>', html=True)
+
+    def test_ordinea_doar_cand_se_sorteaza(self):
+        # newest first: ascending or descending means nothing, so the Order list is switched off
+        self.assertContains(self.get("/produse"), '<select name="sort" disabled id="id_sort">', html=False)
+        self.assertNotContains(self.get("/produse?by=price"), 'name="sort" disabled')
 
     def test_meniul(self):
         raspuns = self.get("/")
@@ -384,6 +418,22 @@ class FiltreFormularTest(CuInstrumente):
     def test_filtru_dupa_cheie_straina(self):
         self.assertEqual(self.get("/produse?brand=Fender").context["pagina"].paginator.count, 4)
         self.assertContains(self.get("/produse?brand=Gibson"), "There&#x27;s no such brand in the shop.")
+
+    def test_filtrele_modelului_3d(self):
+        # the three columns the 3D models added: whether there's one, its finish, its credit
+        from .models import Instrument
+
+        Instrument.objects.filter(pk=self.ieftin.pk).update(
+            model_3d="modele3d/a.glb", model_3d_variant="Ocean Blue", model_3d_credit="Ana Pop, CC BY 4.0")
+        Instrument.objects.filter(pk=self.toba.pk).update(model_3d="modele3d/d.glb", model_3d_credit="Resonance")
+        self.assertEqual(sorted(self.nume(self.get("/produse?cu_model_3d=on"))), ["A cheap one", "D drum"])
+        self.assertEqual(self.nume(self.get("/produse?finisaj_3d=Ocean+Blue")), ["A cheap one"])
+        self.assertEqual(self.nume(self.get("/produse?credit_3d=cc+by")), ["A cheap one"])
+        # the finishes offered are the page's own: no drum comes in Ocean Blue
+        self.assertContains(self.get("/categorii/Drums?finisaj_3d=Ocean+Blue"), "No 3D model on this page comes in Ocean Blue.")
+        self.assertContains(self.get("/produse?credit_3d=..."), "Type a name or a licence, not only punctuation.")
+        # they're under More filters, and its button counts them
+        self.assertEqual(self.get("/produse?cu_model_3d=on&credit_3d=pop").context["numar_detalii"], 2)
 
     def test_fara_rezultate(self):
         self.assertContains(self.get("/produse?nume=zzz"), "No instruments match all these filters.")
@@ -436,8 +486,8 @@ class FiltreFormularTest(CuInstrumente):
         self.assertIn("B dear one", text)
 
 
-class ContactTest(TestCase):
-    """Task 3: the contact form, the saved JSON files and /mesaje."""
+class CuMesaje:
+    """For tests of the contact form: the messages go to a temporary folder, and a valid message's data."""
 
     def setUp(self):
         import tempfile
@@ -487,6 +537,10 @@ class ContactTest(TestCase):
 
     def fisiere(self, slug="workshop"):
         return sorted(p.name for p in (self.dosar / slug).glob("*.json"))
+
+
+class ContactTest(CuMesaje, TestCase):
+    """Task 3: the contact form, the saved JSON files and /mesaje."""
 
     def test_un_mesaj_bun_se_salveaza(self):
         import json
@@ -559,7 +613,11 @@ class ContactTest(TestCase):
 
         self.trimite(minim_zile_asteptare="2")
         self.assertEqual(self.client.get("/mesaje").status_code, 302)  # to the admin's login page
-        User.objects.create_user("personal", password="parola", is_staff=True)
+        from django.contrib.auth.models import Group
+
+        # lab 8: adding needs the permission, which the group Administratori_produse has
+        personal = User.objects.create_user("personal", password="parola")
+        personal.groups.add(Group.objects.get(name="Administratori_produse"))
         self.client.login(username="personal", password="parola")
         from django.utils import timezone
 
@@ -575,6 +633,75 @@ class ContactTest(TestCase):
             self.assertContains(self.client.get("/mesaje"), "Quality assurance")
 
 
+class DinContTest(CuMesaje, TestCase):
+    """What the site already knows is filled in from the account and locked, with a pencil that
+    changes it on the account (forms.din_cont); and the signature the message's label asks for."""
+
+    def setUp(self):
+        super().setUp()
+        from .models import Profile, User
+
+        self.ana = User.objects.create_user("ana", "ana@example.com", "parola-lunga-123", first_name="Ana-Maria",
+                                            last_name="Popescu", phone="0721 000 000")
+        Profile.objects.create(user=self.ana, date_of_birth="1990-05-15")
+        self.client.force_login(self.ana)
+
+    def test_contactul_ia_ce_stie_contul(self):
+        pagina = self.client.get("/contact")
+        form = pagina.context["form"]
+        for camp in ("nume", "prenume", "email", "confirmare_email", "telefon", "data_nasterii"):
+            with self.subTest(camp=camp):
+                self.assertTrue(form.fields[camp].disabled)
+        html = pagina.content.decode()
+        self.assertIn('value="Popescu" maxlength="10" required disabled id="id_nume"', html)
+        # the pencil: "Your details" at that field, and back here after saving
+        self.assertIn('href="/profil/date?next=/contact#id_last_name"', html)
+        self.assertIn('href="/profil/date?next=/contact#id_date_of_birth"', html)
+        self.assertNotIn('disabled id="id_cnp"', html)  # the account has no CNP: typed here
+
+    def test_ce_e_blocat_nu_se_poate_schimba(self):
+        import json
+
+        # what comes back for a locked field is ignored: the account's values are used
+        raspuns = self.trimite(nume="Ionescu", email="altul@example.com", confirmare_email="altul@example.com")
+        self.assertRedirects(raspuns, "/contact", fetch_redirect_response=False)
+        [nume] = self.fisiere()
+        continut = json.loads((self.dosar / "workshop" / nume).read_text(encoding="utf-8"))
+        self.assertEqual((continut["nume"], continut["email"]), ("Popescu", "ana@example.com"))
+
+    def test_o_valoare_gresita_ramane_de_scris(self):
+        # a family name too long for the contact form (10 characters): filled in, but open
+        self.ana.last_name = "Popescu-Ionescu"
+        self.ana.save()
+        form = self.client.get("/contact").context["form"]
+        self.assertFalse(form.fields["nume"].disabled)
+        self.assertEqual(form["nume"].value(), "Popescu-Ionescu")
+
+    def test_semnatura(self):
+        erori = self.erori(mesaj="Is the setup included in the price? Thanks")
+        self.assertIn("Sign your message: end it with your family name, Popescu.", erori["mesaj"])
+        # in any case, and with what follows the last word
+        raspuns = self.trimite(mesaj="Is the setup included in the price? Thanks, popescu!")
+        self.assertRedirects(raspuns, "/contact", fetch_redirect_response=False)
+        self.assertContains(self.client.get("/contact"), "Your message, signed with your family name at the end")
+
+    def test_creionul_duce_inapoi(self):
+        date_ = {"username": "ana", "first_name": "Ana-Maria", "last_name": "Pop", "email": "ana@example.com",
+                 "phone": "0721 000 000", "country": "Romania", "county": "", "city": "", "street": "",
+                 "date_of_birth": "1990-05-15", "level": "", "favorite_category": "", "next": "/contact"}
+        self.assertRedirects(self.client.post("/profil/date", date_), "/contact", fetch_redirect_response=False)
+        self.assertContains(self.client.get("/contact"), 'value="Pop" maxlength="10" required disabled')
+        # only an address of this site
+        date_["next"] = "https://elsewhere.example/"
+        self.assertRedirects(self.client.post("/profil/date", date_), "/profil", fetch_redirect_response=False)
+        self.assertContains(self.client.get("/profil/date?next=/cos/comanda"), 'name="next" value="/cos/comanda"')
+
+    def test_urmarirea_ia_emailul_contului(self):
+        form = self.client.get("/urmarire").context["form"]
+        self.assertTrue(form.fields["email"].disabled)
+        self.assertEqual(form["email"].value(), "ana@example.com")
+
+
 class InstrumentFormTest(CuInstrumente):
     """Task 4: adding an instrument with a ModelForm."""
 
@@ -583,7 +710,11 @@ class InstrumentFormTest(CuInstrumente):
 
         User = get_user_model()
 
-        User.objects.create_user("personal", password="parola", is_staff=True)
+        from django.contrib.auth.models import Group
+
+        # lab 8: adding needs the permission, which the group Administratori_produse has
+        personal = User.objects.create_user("personal", password="parola")
+        personal.groups.add(Group.objects.get(name="Administratori_produse"))
         self.client.login(username="personal", password="parola")
 
     def date(self, **schimbari):
@@ -627,8 +758,9 @@ class InstrumentFormTest(CuInstrumente):
                 self.assertIn(text, " ".join(raspuns.context["form"].errors[camp]))
 
     def test_doar_pentru_personal(self):
+        # lab 8: without the permission, the 403 page with the lab's title (tests_permisiuni.py has more)
         self.client.logout()
-        self.assertEqual(self.client.get("/produse/adauga").status_code, 302)
+        self.assertContains(self.client.get("/produse/adauga"), "Eroare adaugare produse", status_code=403)
 
 
 # =====================================================================================
@@ -646,14 +778,20 @@ class ConturiTest(TestCase):
             "username": "ana", "first_name": "Ana", "last_name": "Popescu", "email": "Ana@Example.com",
             "phone": "0721 000 000", "country": "Romania", "county": "Iasi", "city": "Iași",
             "street": "Strada Lăpușneanu 12", "password1": self.PAROLA, "password2": self.PAROLA,
-            "date_of_birth": "", "level": "", "favorite_category": "", "bio": "",
+            "date_of_birth": "", "level": "", "favorite_category": "",
         }
         date_.update(schimbari)
         return date_
 
     def inregistreaza(self, **schimbari):
+        """Signs up, and (lab 7) confirms the email straight in the database, so the tests below can log
+        in with the form. The link itself, and what happens before it's opened: tests_confirmare.py."""
+        from .models import User
+
         with redirect_stdout(StringIO()):
-            return self.client.post("/inregistrare", self.date(**schimbari))
+            raspuns = self.client.post("/inregistrare", self.date(**schimbari))
+        User.objects.filter(username=schimbari.get("username", "ana")).update(email_confirmat=True)
+        return raspuns
 
     def logheaza(self, pastreaza=False, **extra):
         date_ = {"username": "ana", "password": self.PAROLA, **extra}
@@ -666,7 +804,7 @@ class ConturiTest(TestCase):
         from .models import Profile, User
 
         raspuns = self.inregistreaza()
-        self.assertRedirects(raspuns, "/login?username=ana", fetch_redirect_response=False)
+        self.assertRedirects(raspuns, "/inregistrare/trimis", fetch_redirect_response=False)  # "check your email"
         ana = User.objects.get(username="ana")
         self.assertEqual(ana.email, "ana@example.com")
         self.assertEqual(ana.county, "Iași")  # spelled properly
@@ -677,9 +815,9 @@ class ConturiTest(TestCase):
     def test_cu_profil_se_creeaza_rand(self):
         from .models import Profile
 
-        self.inregistreaza(level="intermediate", bio="Bass, mostly.")
+        self.inregistreaza(level="intermediate", date_of_birth="1999-05-20")
         profil = Profile.objects.get()
-        self.assertEqual((profil.user.username, profil.level, profil.bio), ("ana", "intermediate", "Bass, mostly."))
+        self.assertEqual((profil.user.username, profil.level, str(profil.date_of_birth)), ("ana", "intermediate", "1999-05-20"))
 
     def test_validari(self):
         from .models import User
@@ -694,9 +832,12 @@ class ConturiTest(TestCase):
             ({"country": "Romania2"}, "country", "only letters"),
             ({"password2": "alta-parola-123"}, "password2", "The two passwords are different."),
             ({"email": "ALTA@example.com"}, "email", "There's already an account with this email."),
-            ({"first_name": ""}, "first_name", "Type your given name."),
+            ({"first_name": ""}, None, None),  # the name is optional: checkout asks for it
+            ({"city": ""}, "city", "Type the town or city too, or leave the address empty."),
             ({"date_of_birth": "2999-01-01"}, "date_of_birth", "in the future"),
-            ({"bio": "x" * 501}, "bio", "Keep it to 500 characters"),
+            # the country is optional too, but an address needs one
+            ({"country": ""}, "country", "Type the country too, or leave the address empty."),
+            ({"country": "", "street": "", "city": "", "county": ""}, None, None),
         ]
         for schimbari, camp, text in cazuri:
             with self.subTest(schimbari=schimbari):
@@ -708,6 +849,30 @@ class ConturiTest(TestCase):
                 self.assertEqual(raspuns.status_code, 200)
                 self.assertIn(text, " ".join(raspuns.context["form"].errors[camp]))
                 self.assertContains(raspuns, "mesaj-error")
+
+    def test_doar_cele_patru_campuri(self):
+        """A username, an email and the password twice are enough; the rest waits for checkout."""
+        from .models import Profile, User
+
+        pagina = self.client.get("/inregistrare")
+        self.assertContains(pagina, '<details class="mai-mult-acum">')  # folded, every field still in the form
+        for camp in ("first_name", "phone", "street", "county", "country", "level", "date_of_birth"):
+            self.assertContains(pagina, f'name="{camp}"')
+        self.assertNotContains(pagina, 'name="bio"')  # "About you" is gone: nothing needed it
+        # only the account's four boxes are required; the country is optional like the rest
+        self.assertEqual(pagina.content.decode().count("camp-obligatoriu"), 4)
+        raspuns = self.inregistreaza(first_name="", last_name="", phone="", county="", city="", street="")
+        self.assertRedirects(raspuns, "/inregistrare/trimis", fetch_redirect_response=False)
+        ana = User.objects.get(username="ana")
+        self.assertEqual((ana.phone, ana.street, ana.addresses.count()), ("", "", 0))
+        self.assertFalse(Profile.objects.filter(user=ana).exists())
+
+    def test_sectiunea_se_deschide_cand_are_ceva(self):
+        # a wrong phone, or anything typed in it: it comes back open, so nothing is hidden
+        self.assertContains(self.inregistreaza(phone="123"), '<details class="mai-mult-acum" open>')
+        self.assertContains(self.inregistreaza(password2="alta", level="beginner"), '<details class="mai-mult-acum" open>')
+        self.assertContains(self.inregistreaza(password2="alta", first_name="", last_name="", phone="", county="",
+                                               city="", street=""), '<details class="mai-mult-acum">')
 
     def test_pastrat_logat_o_zi(self):
         self.inregistreaza()
@@ -824,7 +989,7 @@ class ModeleUtilizatoriTest(TestCase):
     def test_comanda_cu_produse_si_cantitati(self):
         from .models import Order, OrderItem
 
-        comanda = Order.objects.create(user=self.ana, payment_method="card")
+        comanda = Order.objects.create(user=self.ana, email=self.ana.email, payment_method="card", by_courier=False)
         OrderItem.objects.create(order=comanda, instrument=self.chitara, quantity=2, unit_price=4000)
         self.assertEqual(list(comanda.products.all()), [self.chitara])  # the many-to-many through OrderItem
         self.assertEqual(comanda.total(), 8000)
@@ -835,7 +1000,9 @@ class ModeleUtilizatoriTest(TestCase):
         from .models import Order, Question, Review
 
         cazuri = [
-            lambda: Order.objects.create(user=self.ana, payment_method="cash_on_delivery", by_courier=False),
+            lambda: Order.objects.create(user=self.ana, email="a@example.com", payment_method="cash_on_delivery", by_courier=False),
+            lambda: Order.objects.create(user=None, email="", by_courier=False),  # every order has an email
+            lambda: Order.objects.create(email="a@example.com", by_courier=True, delivery_address=""),  # a courier needs an address
             lambda: Review.objects.create(user=self.ana, instrument=self.chitara, rating=6),
             lambda: Question.objects.create(user=self.ana, instrument=self.chitara, text="Weight?", answer="3.6 kg"),
         ]
