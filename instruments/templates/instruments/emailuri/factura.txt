@@ -1,12 +1,12 @@
-{% autoescape off %}Your invoice for order {{ comanda.pk }}
+{% load i18n %}{% autoescape off %}{% blocktranslate with numar=comanda.numar %}Your invoice for order {{ numar }}{% endblocktranslate %}
 
-Hello {{ comanda.full_name|default:comanda.email }},
+{% blocktranslate with nume=comanda.full_name|default:comanda.email %}Hello {{ nume }},{% endblocktranslate %}
 
-Order {{ comanda.pk }} is confirmed. Its invoice is attached to this email, as a PDF: every instrument, how many, and the total.
+{% blocktranslate with numar=comanda.numar %}Order {{ numar }} is confirmed. Its invoice is attached to this email, as a PDF: every instrument, how many, and the total.{% endblocktranslate %}
 
-See your order: {{ link }}
+{% translate "See your order" %}: {{ link }}
 
 --
 {{ companie.name }}, {{ companie.address }}
-You get this email because of an order at {{ companie.name }}.
+{% blocktranslate with firma=companie.name %}You get this email because of an order at {{ firma }}.{% endblocktranslate %}
 {% endautoescape %}

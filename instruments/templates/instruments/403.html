@@ -1,29 +1,31 @@
 {% extends "instruments/baza.html" %}
+{% load i18n %}
 {# type titlu: str #}
 {# type mesaj_personalizat: str #}
 {# type accesari_403: int #}
 {# type n_max_403: int #}
-{# Lab 8, task 1: the page for a 403 (forbidden), from interzis.raspuns_403(). In Romanian, because #}
-{# the lab dictates its texts; everything it shows is decided here, in the template:               #}
-{# the greeting by login, the title or "Eroare 403", the reason, and the session's count.         #}
+{# Lab 8, task 1: the page for a 403 (forbidden), from interzis.raspuns_403(). Everything it shows #}
+{# is decided here, in the template: the greeting by login, the title or "Error 403", the reason,  #}
+{# and the session's count. In Romanian, the texts are the lab's, word for word: "Salut [username]", #}
+{# "Salut preastimate anonim", "Eroare 403", "Nu ai voie să accesezi resursa de la această adresă". #}
 
-{% block titlu %}{{ titlu|default:"Eroare 403" }} | Resonance{% endblock %}
+{% block titlu %}{% if titlu %}{{ titlu }}{% else %}{% translate "Error 403" %}{% endif %} | Resonance{% endblock %}
 
 {% block continut %}
-<section class="pagina-403" lang="ro">
-  <p class="salut-403">{% if user.is_authenticated %}Salut {{ user.username }}{% else %}Salut preastimate anonim{% endif %}</p>
-  <h1>{% if titlu %}{{ titlu }}{% else %}Eroare 403{% endif %}</h1>
-  <p class="introducere">Nu ai voie să accesezi resursa de la această adresă.</p>
+<section class="pagina-403">
+  <p class="salut-403">{% if user.is_authenticated %}{% blocktranslate with cont=user.username %}Hello {{ cont }}{% endblocktranslate %}{% else %}{% translate "Hello, honoured stranger" %}{% endif %}</p>
+  <h1>{% if titlu %}{{ titlu }}{% else %}{% translate "Error 403" %}{% endif %}</h1>
+  <p class="introducere">{% translate "You aren't allowed to open what's at this address." %}</p>
   {% if mesaj_personalizat %}<p class="mesaj-403">{{ mesaj_personalizat }}</p>{% endif %}
 
-  <p class="numar-403">În această sesiune ai ajuns de <strong>{{ accesari_403 }}</strong> {% if accesari_403 == 1 %}dată{% else %}ori{% endif %} pe o pagină interzisă.</p>
+  <p class="numar-403">{% blocktranslate count numar=accesari_403 %}In this session you've reached a forbidden page <strong>{{ numar }}</strong> time.{% plural %}In this session you've reached a forbidden page <strong>{{ numar }}</strong> times.{% endblocktranslate %}</p>
   {% if accesari_403 > n_max_403 %}
-    <p class="avertisment-403" role="alert">Atenție: ai depășit {{ n_max_403 }} accesări interzise în această sesiune. Încercările repetate de a deschide pagini fără drept de acces pot fi semnalate administratorilor.</p>
+    <p class="avertisment-403" role="alert">{% blocktranslate count numar=n_max_403 %}Careful: you've passed {{ numar }} forbidden visit in this session. Trying again and again to open pages without the right to can be reported to the administrators.{% plural %}Careful: you've passed {{ numar }} forbidden visits in this session. Trying again and again to open pages without the right to can be reported to the administrators.{% endblocktranslate %}</p>
   {% endif %}
 
   <div class="formular-butoane">
-    <a class="buton" href="{% url 'instruments:index' %}">Înapoi la prima pagină</a>
-    {% if not user.is_authenticated %}<a class="buton-secundar-link" href="{% url 'instruments:login' %}?next={{ request.path|urlencode }}">Intră în cont</a>{% endif %}
+    <a class="buton" href="{% url 'instruments:index' %}">{% translate "Back to the home page" %}</a>
+    {% if not user.is_authenticated %}<a class="buton-secundar-link" href="{% url 'instruments:login' %}?next={{ request.path|urlencode }}">{% translate "Log in" %}</a>{% endif %}
   </div>
 </section>
 {% endblock %}

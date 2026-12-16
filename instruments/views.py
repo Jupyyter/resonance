@@ -13,18 +13,21 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.http import urlencode
-from django.utils.translation import get_language
-from django.utils.translation import gettext_lazy
+from django.utils.translation import get_language, gettext_lazy, ngettext
+from django.utils.translation import gettext as _
 
 from . import accesari as jurnal
 from . import cache_site, promotii
-from .accesari import COLOANE, cate
 from . import contact as mesaje_contact
+from .accesari import COLOANE, cate_accesari, cati_parametri
+from .emailuri import lei
 from .forms import PER_PAGINA, ContactForm, FiltruInstrumenteForm, InstrumentForm, genereaza_cod
 from .grupuri import administreaza_site
 from .interzis import raspuns_403
 from .models import Accesare, Brand, Category, Department, Instrument, MessageType
+from .vocabular import cuvant
 
 # gettext_lazy: translated when it's shown, in the page's language (lab 11, task 8)
 DESCRIERE = gettext_lazy(
@@ -32,7 +35,7 @@ DESCRIERE = gettext_lazy(
     "keyboards and synthesizers, drums and studio gear. Every product has its own page with full "
     "specifications and an interactive 3D model you can rotate and zoom, and you can hear how the "
     "instrument sounds right in the browser. Visitors can browse by category, filter and sort by "
-    "brand, price and specifications, save favourites and order online, while the shop's staff "
+    "brand, price and specifications, and order online, while the shop's staff "
     "manage products, stock and orders from an administration panel."
 )
 # lab 11, task 8: the city each language's time zone is named after on the home page
@@ -69,7 +72,7 @@ def doar_administratori_site(view):
     @wraps(view)
     def verificat(request, *args, **kwargs):
         if not administreaza_site(request.user):
-            return raspuns_403(request, mesaj_personalizat="Doar administratorii site-ului pot vedea această pagină.")
+            return raspuns_403(request, mesaj_personalizat=_("Only the site's administrators can see this page."))
         return view(request, *args, **kwargs)
 
     return verificat
@@ -94,7 +97,7 @@ def services(request):
 
 
 def faq(request):
-    return render(request, "instruments/faq.html")
+    return render(request, "instruments/faq.html", {"zile_retur": settings.RETURN_DAYS})
 
 
 
@@ -136,7 +139,10 @@ def _curata_adresa(request, categorie):
     """
     parametri = request.GET.copy()
     if "resetat" in parametri:
-        messages.info(request, "Filters cleared: showing every instrument" + (f" in {categorie.name}." if categorie else "."))
+        messages.info(request, (
+            _("Filters cleared: showing every instrument in %(categorie)s.") % {"categorie": categorie.nume_local}
+            if categorie else _("Filters cleared: showing every instrument.")
+        ))
         return redirect(request.path)
 
     schimbat = False
@@ -146,8 +152,8 @@ def _curata_adresa(request, categorie):
         if trimisa != categorie.name:
             messages.error(
                 request,
-                f"The category can't be changed on this page. Still showing {categorie.name}; "
-                "for other categories, use Instrument categories in the menu.",
+                _("The category can't be changed on this page. Still showing %(categorie)s; "
+                  "for other categories, use Instrument categories in the menu.") % {"categorie": categorie.nume_local},
             )
 
     anterior, curenta = parametri.pop("per_pagina_anterior", [""])[-1], parametri.pop("pagina_curenta", [""])[-1]
@@ -158,8 +164,9 @@ def _curata_adresa(request, categorie):
             parametri["page"] = curenta  # stay on the same page number, as the warning says
             messages.warning(
                 request,
-                f"Now showing {acum} instruments per page instead of {anterior}. On page {curenta}, you may have "
-                "skipped some instruments, or see again some you've already seen.",
+                _("Now showing %(acum)s instruments per page instead of %(inainte)s. On page %(pagina)s, you may have "
+                  "skipped some instruments, or see again some you've already seen.")
+                % {"acum": acum, "inainte": anterior, "pagina": curenta},
             )
 
     if parametri.get("by") == "":  # "Newest first": the order (sort) means nothing then
@@ -185,12 +192,20 @@ def _numara_taguri(qs):
     return Counter(tag for taguri in qs.values_list("tags", flat=True) for tag in taguri)
 
 
+def _in_descriere(text):
+    """The text, in the description the page shows: on the pages in Romanian, the Romanian one, or
+    the English one of an instrument that has no other (Instrument.descriere_locala)."""
+    if get_language() == "ro":
+        return Q(description_ro__icontains=text) | Q(description_ro="", description__icontains=text)
+    return Q(description__icontains=text)
+
+
 def _filtreaza(instrumente, date, categorie):
     """The QuerySet with the form's valid filters applied, and the names of those filters."""
     stoc_min = settings.STOC_MIN
     reguli = {
         "nume": lambda v: Q(name__icontains=v),
-        "descriere": lambda v: Q(description__icontains=v),
+        "descriere": _in_descriere,
         "pret_min": lambda v: Q(price__gte=v),
         "pret_max": lambda v: Q(price__lte=v),
         "brand": lambda v: Q(brand=v),
@@ -244,7 +259,7 @@ def _listare(request, instrumente, categorie=None):
 
     toate = instrumente
     taguri_pagina = _numara_taguri(toate)
-    materiale = sorted({m for lista in toate.values_list("materials", flat=True) for m in lista})
+    materiale = sorted({m for lista in toate.values_list("materials", flat=True) for m in lista}, key=lambda m: cuvant(m, "material"))
     # the finishes the page's 3D models are shown in; distinct(): each once, from the database
     finisaje = toate.exclude(model_3d_variant="").order_by("model_3d_variant").values_list("model_3d_variant", flat=True).distinct()
     date_form = request.GET.copy()
@@ -264,14 +279,14 @@ def _listare(request, instrumente, categorie=None):
     form = FiltruInstrumenteForm(
         date_form,
         categorie=categorie,
-        taguri=sorted(taguri_pagina, key=lambda t: (-taguri_pagina[t], t)),
+        taguri=sorted(taguri_pagina, key=lambda t: (-taguri_pagina[t], cuvant(t, "tag"))),
         materiale=materiale,
         finisaje=finisaje,
     )
     form.is_valid()  # fills form.cleaned_data with the fields that passed, form.errors with the rest
     date = form.cleaned_data
     if form.errors:
-        messages.error(request, "Some filters couldn't be used. The filters above say why, next to each one.")
+        messages.error(request, _("Some filters couldn't be used. The filters above say why, next to each one."))
 
     instrumente, aplicate = _filtreaza(toate, date, categorie)
     active = date.get("tag", [])
@@ -296,12 +311,12 @@ def _listare(request, instrumente, categorie=None):
     # The tags window: always the same list (this page's tags, most common first), each with how
     # many of the instruments shown now have it, which is also how many would stay if you ticked it.
     acum = _numara_taguri(instrumente) if aplicate else taguri_pagina
-    taguri_filtru = [(tag, acum.get(tag, 0), tag in active) for tag, _ in form.fields["tag"].choices]
+    taguri_filtru = [(tag, acum.get(tag, 0), tag in active) for tag, eticheta in form.fields["tag"].choices]
     # The tags of the instruments that pass every filter except the tags: with them, the window's
     # script recounts as you tick, without asking the server ("Show 4 instruments").
     fara_taguri_aplicate = [c for c in aplicate if c != "tag"]
     if fara_taguri_aplicate:
-        de_bifat, _ = _filtreaza(toate, {**date, "tag": []}, categorie)
+        de_bifat = _filtreaza(toate, {**date, "tag": []}, categorie)[0]
     else:
         de_bifat = toate
     taguri_instrumente = list(de_bifat.values_list("tags", flat=True))
@@ -317,9 +332,11 @@ def _listare(request, instrumente, categorie=None):
         # DEBUG (lab 7, task 4): what a listing was asked for, while following a filter that misbehaves
         jurnal_site.debug("Listing %s filtered by %s: %d of %d instruments.", request.path, etichete, paginator.count, toate.count())
         # only shown while developing (settings: MESSAGE_LEVEL is DEBUG when DEBUG is on)
-        messages.debug(request, f"Filters applied: {etichete}. {paginator.count} of {toate.count()} instruments match.")
+        messages.debug(request, _("Filters applied: %(filtre)s. %(gasite)s of %(toate)s instruments match.") % {
+            "filtre": etichete, "gasite": paginator.count, "toate": toate.count(),
+        })
         if not paginator.count:
-            messages.warning(request, "No instruments match all these filters. Try a wider price range, or untick a tag.")
+            messages.warning(request, _("No instruments match all these filters. Try a wider price range, or untick a tag."))
 
     # The links for tags on the cards. Clicking one adds it to the ticked ones and goes back to page 1.
     for instrument in pagina:
@@ -373,7 +390,7 @@ def categorie(request, nume):
     try:
         gasita = Category.objects.get(name=nume)
     except Category.DoesNotExist:
-        return _negasit(request, "No such category", f"The shop has no category called \u201c{nume}\u201d.")
+        return _negasit(request, _("No such category"), _("The shop has no category called “%(nume)s”.") % {"nume": nume})
     return _listare(request, _instrumente().filter(category=gasita), categorie=gasita)
 
 
@@ -382,13 +399,22 @@ def brand(request, id):
     try:
         gasit = Brand.objects.get(pk=id)
     except Brand.DoesNotExist:
-        return _negasit(request, "No such brand", f"The shop has no brand number {id}.")
-    instrumente = (
+        return _negasit(request, _("No such brand"), _("The shop has no brand number %(id)s.") % {"id": id})
+    instrumente = list(
         _instrumente().filter(brand=gasit)
         .annotate(epuizat=Case(When(stock=0, then=Value(1)), default=Value(0)))
         .order_by("epuizat", "name")
     )
+    for instrument in instrumente:
+        # the cards' tags, like on the listing; from here each opens the full listing filtered by it
+        instrument.linkuri_taguri = [(tag, adresa, False) for tag, adresa in _taguri_spre_lista(instrument)]
     return render(request, "instruments/brand.html", {"brand": gasit, "instrumente": instrumente})
+
+
+def _taguri_spre_lista(instrument):
+    """The instrument's tags, each with the address of the full listing filtered by it
+    ("solid top" → /produse?tag=solid+top), for the pages that have no filters of their own."""
+    return [(tag, reverse("instruments:produse") + "?" + urlencode({"tag": tag})) for tag in instrument.tags]
 
 
 def produs(request, id):
@@ -402,8 +428,8 @@ def produs(request, id):
     except Instrument.DoesNotExist:
         return _negasit(
             request,
-            "Instrument not found",
-            f"There's no instrument number {id} in the shop. It may have been sold and taken off the site.",
+            _("Instrument not found"),
+            _("There's no instrument number %(id)s in the shop. It may have been sold and taken off the site.") % {"id": id},
         )
     if request.user.is_authenticated:
         promotii.inregistreaza_vizualizare(request.user, instrument)  # lab 7: each account's last N
@@ -418,8 +444,7 @@ def produs(request, id):
         "instrument": instrument,
         "asemanatoare": asemanatoare,
         "nota_cumparatori": nota if nota["numar"] else None,
-        # from the product page, a tag opens the full listing filtered by it ("solid top" → ?tag=solid+top)
-        "taguri": [(tag, reverse("instruments:produse") + "?" + urlencode({"tag": tag})) for tag in instrument.tags],
+        "taguri": _taguri_spre_lista(instrument),
     })
 
 
@@ -436,15 +461,20 @@ def contact(request):
         if form.is_valid():
             cale = mesaje_contact.salveaza(form.cleaned_data, request.ip_client)
             tip, departament = form.cleaned_data["tip_mesaj"], form.cleaned_data["departament"]
+            zile = form.cleaned_data["minim_zile_asteptare"]
             messages.success(
                 request,
-                f"Thank you, {form.cleaned_data['nume']}. Your {tip.name.lower()} went to {departament.name}; "
-                f"expect an answer within {form.cleaned_data['minim_zile_asteptare']} days.",
+                ngettext(
+                    "Thank you, %(nume)s. Your %(tip)s went to %(departament)s; expect an answer within %(zile)s day.",
+                    "Thank you, %(nume)s. Your %(tip)s went to %(departament)s; expect an answer within %(zile)s days.",
+                    zile,
+                ) % {"nume": form.cleaned_data["nume"], "tip": tip.nume_local.lower(),
+                     "departament": departament.nume_local, "zile": zile},
             )
-            messages.debug(request, f"Saved as {cale.relative_to(mesaje_contact.DOSAR.parent)}.")
+            messages.debug(request, _("Saved as %(fisier)s.") % {"fisier": cale.relative_to(mesaje_contact.DOSAR.parent)})
             # Post/Redirect/Get: after a POST, redirect, so reloading the page doesn't send it twice
             return redirect("instruments:contact")
-        messages.error(request, "The message wasn't sent. The notes next to the fields say what to change.")
+        messages.error(request, _("The message wasn't sent. The notes next to the fields say what to change."))
     else:
         # logged in: what the account has is filled in and locked (forms.din_cont)
         form = ContactForm(initial={"cod_cerere": genereaza_cod()}, utilizator=request.user)
@@ -468,7 +498,7 @@ def mesaje_index(request):
 def _text_camp(valoare):
     """A value from a message file as text: a list joined with commas, true/false as yes/no."""
     if isinstance(valoare, bool):
-        return "yes" if valoare else "no"
+        return _("yes") if valoare else _("no")
     if isinstance(valoare, list):
         return ", ".join(map(str, valoare))
     return "" if valoare is None else str(valoare)
@@ -484,16 +514,22 @@ def mesaje(request, departament, an, luna=None, zi=None):
     try:
         date(an, luna or 1, zi or 1)  # a month 13 or a 31 February stops here
     except ValueError:
-        return _negasit(request, "No such date", "Check the year, month and day in the address.")
+        return _negasit(request, _("No such date"), _("Check the year, month and day in the address."))
 
     gasite = mesaje_contact.citeste(dep.slug, an, luna, zi)
     inceput = date(an, luna or 1, zi or 1)
-    # not strftime("%-d"): that format works on Linux but not on Windows
-    perioada = f"{inceput.day} {inceput:%B %Y}" if zi else f"{inceput:%B %Y}" if luna else str(an)
+    # date_format, not strftime(): the month's name is in the page's language
+    perioada = date_format(inceput, "j F Y") if zi else date_format(inceput, "F Y") if luna else str(an)
     if gasite:
-        messages.info(request, f"{len(gasite)} message{'s' if len(gasite) > 1 else ''} for {dep.name} in {perioada}.")
+        messages.info(request, ngettext(
+            "%(numar)s message for %(departament)s in %(perioada)s.",
+            "%(numar)s messages for %(departament)s in %(perioada)s.",
+            len(gasite),
+        ) % {"numar": len(gasite), "departament": dep.nume_local, "perioada": perioada})
     else:
-        messages.info(request, f"No messages for {dep.name} in {perioada}.")
+        messages.info(request, _("No messages for %(departament)s in %(perioada)s.") % {
+            "departament": dep.nume_local, "perioada": perioada,
+        })
     tipuri = {t.code: t for t in MessageType.objects.all()}
     for m in gasite:
         m["tip"] = tipuri.get(m["date"].get("tip_mesaj"))
@@ -511,7 +547,8 @@ def adauga_instrument(request):
     Lab 8: only for accounts with the permission to add instruments (the group
     Administratori_produse has it); anyone else gets the 403 page with its own title and text."""
     if not request.user.has_perm("instruments.add_instrument"):
-        return raspuns_403(request, "Eroare adaugare produse", "Nu ai voie să adaugi instrumente muzicale.")
+        # in Romanian, the lab's words: "Eroare adaugare produse", "Nu ai voie să adaugi instrumente muzicale."
+        return raspuns_403(request, _("Error adding products"), _("You aren't allowed to add musical instruments."))
     if request.method == "POST":
         form = InstrumentForm(request.POST)
         if form.is_valid():
@@ -521,9 +558,9 @@ def adauga_instrument(request):
             instrument.price = form.pret_vanzare()
             instrument.save()
             form.save_m2m()  # many-to-many fields need the saved instrument's id
-            messages.success(request, f"{instrument.name} is in the shop, at {instrument.price:,.0f} lei.")
+            messages.success(request, _("%(nume)s is in the shop, at %(pret)s.") % {"nume": instrument.name, "pret": lei(instrument.price)})
             return redirect(instrument)  # an object with get_absolute_url() redirects to its page
-        messages.error(request, "The instrument wasn't added. The notes next to the fields say what to change.")
+        messages.error(request, _("The instrument wasn't added. The notes next to the fields say what to change."))
     else:
         form = InstrumentForm()
     return render(request, "instruments/instrument_form.html", {"form": form})
@@ -537,7 +574,7 @@ def accesare(request, id):
     return render(
         request,
         "instruments/accesare.html",
-        {"a": gasita, "id_cerut": id_cerut},
+        {"a": gasita, "id_cerut": id_cerut, "zile_arhivare": settings.ACCESARI_ARHIVATE_DUPA_ZILE},
         status=200 if gasita else 404,  # "not found" for an id that doesn't exist
     )
 
@@ -557,7 +594,7 @@ def log(request):
     dubluri=true                    with iduri: a repeated id is shown every time (default false: once)
     ultimele=n                      only the last n visits (of those chosen by iduri, if given)
     tabel=tot or tabel=id,pagina    a table with all columns, or with these columns
-    accesari=nr                     how many visits there have been
+    accesari=nr                     how many visits since the server started, and how many in the table
     accesari=detalii                the date and time of every visit
     """
     mesaje = []  # (kind, text) shown at the top: kind "eroare" (bad parameter) or "atentie"
@@ -568,13 +605,13 @@ def log(request):
     if "iduri" in request.GET:
         dubluri_text = request.GET.get("dubluri", "false").lower()
         if dubluri_text not in ("true", "false"):
-            mesaje.append(("eroare", f"dubluri poate fi true sau false, nu „{dubluri_text}”; am folosit false."))
+            mesaje.append(("eroare", _("dubluri can be true or false, not “%(text)s”; false was used.") % {"text": dubluri_text}))
         dubluri = dubluri_text == "true"
 
         valori = _valori(request, "iduri")
         gresite = [v for v in valori if not v.isdecimal()]
         if gresite:
-            mesaje.append(("eroare", f"Id-urile sunt numere naturale; am ignorat: {', '.join(gresite)}."))
+            mesaje.append(("eroare", _("The ids are whole numbers; these were left out: %(lista)s.") % {"lista": ", ".join(gresite)}))
         iduri = [int(v) for v in valori if v.isdecimal()]
         if not dubluri:
             iduri = list(dict.fromkeys(iduri))  # keeps the first of each id, in order
@@ -582,7 +619,7 @@ def log(request):
         dupa_id = {a.id: a for a in toate.filter(pk__in=iduri)}
         lipsa = [i for i in dict.fromkeys(iduri) if i not in dupa_id]
         if lipsa:
-            mesaje.append(("atentie", f"Nu există accesări cu id-ul: {', '.join(map(str, lipsa))}."))
+            mesaje.append(("atentie", _("There are no visits with the id: %(lista)s.") % {"lista": ", ".join(map(str, lipsa))}))
         selectie = [dupa_id[i] for i in iduri if i in dupa_id]
 
     # --- ultimele
@@ -594,21 +631,23 @@ def log(request):
         if text.isdecimal():
             n = int(text)
             if n > len(selectie):
-                # The lab's exact wording, with k and n filled in.
-                mesaj_final = f"Există doar {len(selectie)} accesări față de {n} accesări cerute"
+                # In Romanian, the lab's exact wording, with k and n filled in.
+                mesaj_final = _("There are only %(k)s visits, not the %(n)s asked for") % {"k": len(selectie), "n": n}
             selectie = selectie[-n:] if n else []  # careful: selectie[-0:] would be the whole list
         else:
-            mesaje.append(("eroare", f"ultimele trebuie să fie un număr natural, nu „{text}”."))
+            mesaje.append(("eroare", _("ultimele has to be a whole number, not “%(text)s”.") % {"text": text}))
 
     # --- accesari=nr / accesari=detalii (about all the visits, not only the ones shown)
-    total = date = None
+    total = de_la_pornire = date = None
     ce = request.GET.get("accesari")
     if ce == "nr":
-        total = cate(toate.count(), "accesare", "accesări")
+        # lab 2 asks for the visits since the server started; since lab 9 the table keeps the older ones too
+        de_la_pornire = cate_accesari(jurnal.de_la_pornire())
+        total = cate_accesari(toate.count())
     elif ce == "detalii":
         date = [(a.id, a.data_text()) for a in toate]
     elif ce is not None:
-        mesaje.append(("eroare", f"accesari poate fi nr sau detalii, nu „{ce}”."))
+        mesaje.append(("eroare", _("accesari can be nr or detalii, not “%(text)s”.") % {"text": ce}))
 
     # --- tabel
     tabel = None
@@ -620,8 +659,8 @@ def log(request):
         if necunoscute or not coloane:
             mesaje.append((
                 "eroare",
-                (f"Coloane necunoscute: {', '.join(necunoscute)}. " if necunoscute else "")
-                + f"Coloanele posibile sunt: tot, {', '.join(COLOANE)}.",
+                (_("Unknown columns: %(lista)s.") % {"lista": ", ".join(necunoscute)} + " " if necunoscute else "")
+                + _("The possible columns are: tot, %(lista)s.") % {"lista": ", ".join(COLOANE)},
             ))
         coloane = [c for c in dict.fromkeys(coloane) if c in COLOANE]
         if coloane:
@@ -638,7 +677,7 @@ def log(request):
         if text in ("true", "false"):
             cu_sql = text == "true"
         else:
-            mesaje.append(("eroare", f"sql poate fi true sau false, nu „{request.GET.get('sql')}”."))
+            mesaje.append(("eroare", _("sql can be true or false, not “%(text)s”.") % {"text": request.GET.get("sql")}))
     total_sql = aceasta_afisata = None
     if cu_sql:
         # the lists are read only now, for the visits shown (toate() leaves the column out)
@@ -658,17 +697,19 @@ def log(request):
     return render(request, "instruments/log.html", {
         "parametri": request.accesare.parametri_text(),
         # repeated names (?iduri=1&iduri=2) count once: it's one parameter with several values
-        "numar_parametri": cate(len(request.GET), "parametru", "parametri"),
+        "numar_parametri": cati_parametri(len(request.GET)),
+        "zile_arhivare": settings.ACCESARI_ARHIVATE_DUPA_ZILE,
         "mesaje": mesaje,
         "mesaj_final": mesaj_final,
         "selectie": selectie,
         "tabel": tabel,
         "total": total,
+        "de_la_pornire": de_la_pornire,
         "date": date,
         "pagini_min": pagini_min,
-        "vizite_min": cate(vizite_min, "accesare", "accesări"),
+        "vizite_min": cate_accesari(vizite_min),
         "pagini_max": pagini_max,
-        "vizite_max": cate(vizite_max, "accesare", "accesări"),
+        "vizite_max": cate_accesari(vizite_max),
         "cu_sql": cu_sql,
         "total_sql": total_sql,  # the other visits'; the template adds this page's own
         "aceasta_afisata": aceasta_afisata,

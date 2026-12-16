@@ -1565,6 +1565,10 @@ html:has(.dialog-panou[open]) {
   color: var(--cerneala-slaba);
   text-decoration: none;
 }
+/* on the product page, right under the specifications, as on the cards */
+.specificatii + .taguri {
+  margin-top: 1rem;
+}
 .taguri a:hover {
   border-color: var(--spuma-inchis);
   color: var(--spuma-inchis);
@@ -3551,9 +3555,97 @@ div.cont-proprii {
 .alegeri-cu-eroare .alegere {
   border-color: var(--eroare);
 }
+/* Checkout keeps to about one screen, however many addresses and cards an account has saved: the
+   choices of a group are side by side, as many as fit, and only one saved address and one saved
+   card are among them, the chosen ones. "Change", in the tile's corner, opens the window with all
+   of them (.dialog-alege); the link to manage them is at the end of the group's title. */
+.comanda-noua .alegeri {
+  margin-bottom: 1.75rem;
+}
+.alegeri-rand {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
+  gap: 0.7rem;
+}
+/* on the title's own line, at its end: lifted by its height, so it takes no room under the title */
 .alegeri-link {
-  margin: 0.2rem 0 0;
+  justify-self: end;
+  margin: calc(-0.65rem - 1lh) 0 0.65rem;
+  font-size: 0.92rem;
   font-weight: 700;
+}
+.alegeri-link + .alegeri-rand {
+  margin-top: -0.7rem; /* the group's gap, for a row that's empty */
+}
+@media (width <= 22.5rem) {
+  .alegeri-link {
+    justify-self: start; /* no room next to the title: under it */
+    margin: 0;
+  }
+  .alegeri-link + .alegeri-rand {
+    margin-top: 0;
+  }
+}
+/* the button lies over the tile, not inside it: a label can't hold a button */
+.alegere-salvata {
+  display: grid;
+}
+.alegere-salvata > * {
+  grid-area: 1 / 1;
+}
+.alegere-schimba {
+  justify-self: end;
+  align-self: start;
+  margin: 0.75rem 0.6rem 0 0;
+  padding: 0.25rem 0.6rem;
+  border: 0;
+  border-radius: var(--raza-mica);
+  background: none;
+  color: var(--spuma-inchis);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.alegere-schimba:hover {
+  background: var(--nichel);
+}
+.alegere-salvata:has(.alegere-schimba) [data-titlu] {
+  padding-right: 4.75rem;
+}
+.alegere-text,
+.alegere-detaliu {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* the window with every saved address, or card: each a button that looks like the tiles */
+.dialog-alege .panou-corp {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  margin: 0;
+  list-style: none;
+}
+.dialog-alege .alegere {
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.dialog-alege .alegere .fa-check {
+  flex: none;
+  visibility: hidden;
+  color: var(--spuma-inchis);
+}
+.dialog-alege .alegere[aria-pressed="true"] {
+  border-color: var(--palisandru);
+  box-shadow: inset 0 0 0 1px var(--palisandru), var(--umbra-camp);
+}
+.dialog-alege .alegere[aria-pressed="true"] .fa-check {
+  visibility: visible;
 }
 
 /* ---------- orders: the status, as a small label ---------- */
@@ -3631,15 +3723,20 @@ div.cont-proprii {
 .anulare-simpla {
   margin: 1.5rem 0 0;
 }
-/* the sandbox's note at checkout: test cards only */
+/* the sandbox's note at checkout: test cards only, the cards themselves behind a click */
 .nota-test {
-  max-width: none;
-  margin: 0.4rem 0 0;
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 1rem;
   border: 1px dashed var(--linie-camp);
   border-radius: var(--raza);
   color: var(--cerneala-slaba);
   font-size: 0.92rem;
+}
+.nota-test summary {
+  cursor: pointer;
+}
+.nota-test ul {
+  margin: 0.4rem 0 0.25rem;
+  padding-left: 1.2rem;
 }
 .nota-test code {
   font-size: 0.95em;
@@ -3874,9 +3971,20 @@ div.cont-proprii {
   grid-column: 1;
   font-weight: 700;
 }
-.comanda-rand-ce {
+.comanda-rand-ce,
+.comanda-rand-plasata {
   grid-column: 1;
   color: var(--cerneala-slaba);
+}
+.comanda-rand-plasata {
+  font-size: 0.92rem;
+}
+/* an order's number, RES-4831-7059, stays on one line; in a title, on a very narrow phone, smaller */
+.numar-comanda {
+  white-space: nowrap;
+}
+h1:has(.numar-comanda) {
+  font-size: min(var(--pas-5), 15vw);
 }
 .comanda-rand-total {
   grid-column: 2;
@@ -4042,6 +4150,10 @@ div.cont-proprii {
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 1rem 2rem;
   margin: 1.3rem 0;
+}
+/* on a phone, the table scrolls sideways inside the receipt instead of widening the page */
+.chitanta-tabel {
+  overflow-x: auto;
 }
 .chitanta-parti h2 {
   margin: 0 0 0.3rem;

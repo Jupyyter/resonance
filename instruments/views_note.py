@@ -11,6 +11,8 @@ would rate everything 1 star before the customer reads it.
 from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from . import note
 from .models import Instrument, Nota, User
@@ -18,8 +20,8 @@ from .models import Instrument, Nota, User
 
 def _negasit(request):
     return render(request, "instruments/eroare.html", {
-        "titlu": "This rating link doesn't work",
-        "text": "It may have been changed or cut short. Open it again from the email, whole.",
+        "titlu": _("This rating link doesn't work"),
+        "text": _("It may have been changed or cut short. Open it again from the email, whole."),
     }, status=404)
 
 
@@ -38,11 +40,11 @@ def nota(request, cheie):
     eroare = None
     if text is not None and valoare is None:
         # the lab: the parameter is checked, a whole number from 1 to 5
-        eroare = f"“{text[:20]}” isn't a rating. A rating is a whole number of stars, from 1 to 5: choose one below."
+        eroare = _("“%(text)s” isn't a rating. A rating is a whole number of stars, from 1 to 5: choose one below.") % {"text": text[:20]}
 
     if request.method == "POST" and existenta is None and valoare is not None:
         if not note.cumparaturi(utilizator.pk, instrument.pk).exists():
-            eroare = "Only an instrument you bought, and didn't send back, can be rated from here."
+            eroare = _("Only an instrument you bought, and didn't send back, can be rated from here.")
         else:
             try:
                 with transaction.atomic():
@@ -50,7 +52,9 @@ def nota(request, cheie):
             except IntegrityError:  # sent twice at once: the first one counts
                 existenta = Nota.objects.get(utilizator=utilizator, instrument=instrument)
             else:
-                messages.success(request, f"Thank you! Your {valoare}-star rating is saved.")
+                messages.success(request, ngettext(
+                    "Thank you! Your rating is saved: %(numar)s star.", "Thank you! Your rating is saved: %(numar)s stars.", valoare,
+                ) % {"numar": valoare})
             return redirect(request.path)  # after a POST, a GET: reloading doesn't send it again
 
     return render(request, "instruments/nota.html", {

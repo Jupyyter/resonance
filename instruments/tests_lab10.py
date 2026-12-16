@@ -58,7 +58,7 @@ class FacturaTest(TestCase):
         comanda = self.comanda(self.ana)
         cale = facturi.trimite_factura(comanda)
         email = mail.outbox[-1]
-        self.assertEqual((email.to, email.subject), (["ana@example.com"], f"Your invoice for order {comanda.pk}"))
+        self.assertEqual((email.to, email.subject), (["ana@example.com"], f"Your invoice for order {comanda.numar}"))
         nume, continut, tip = email.attachments[0]
         self.assertEqual((nume, tip), (cale.name, "application/pdf"))
         self.assertEqual(continut, cale.read_bytes())
@@ -72,4 +72,4 @@ class FacturaTest(TestCase):
         confirma(comanda)  # twice (a reload): one invoice
         facturile = list((self.dosar / "ana").glob("factura-*.pdf"))
         self.assertEqual(len(facturile), 1)
-        self.assertEqual([m.subject for m in mail.outbox].count(f"Your invoice for order {comanda.pk}"), 1)
+        self.assertEqual([m.subject for m in mail.outbox].count(f"Your invoice for order {comanda.numar}"), 1)

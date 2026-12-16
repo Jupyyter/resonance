@@ -159,7 +159,7 @@ class PlataTest(TestCase):
     def test_intoarcerea_de_pe_stripe(self):
         _, comanda = self.oaspete_cu_cardul()
         raspuns = self.client.get(f"/comanda/{comanda.cod}/platita", follow=True)
-        self.assertContains(raspuns, f"Paid. Thank you! Order {comanda.pk} is confirmed")
+        self.assertContains(raspuns, f"Paid. Thank you! Order {comanda.numar} is confirmed")
         self.assertEqual(raspuns.redirect_chain[-1][0], f"/comanda/{comanda.cod}")  # the order's own page
         self.assertFalse(self.client.session.get("cos"))  # paid: its instruments left the cart
         comanda.refresh_from_db()
@@ -167,7 +167,7 @@ class PlataTest(TestCase):
         self.assertEqual(comanda.receipt_url, "https://pay.stripe.com/receipts/pi_1")
         self.assertIsNotNone(comanda.paid_at)
         # the confirmation, then (lab 10) the invoice: an order paid by card gets it once it's paid
-        self.assertEqual([m.subject for m in mail.outbox], [f"Order {comanda.pk} is confirmed", f"Your invoice for order {comanda.pk}"])
+        self.assertEqual([m.subject for m in mail.outbox], [f"Order {comanda.numar} is confirmed", f"Your invoice for order {comanda.numar}"])
         self.assertIn("You paid 4,599.90 lei by card (Visa •••• 4242).", mail.outbox[0].body)
         self.assertEqual(mail.outbox[0].to, ["maria@example.com"])
         # coming back twice (a reload) confirms it once: one confirmation, one invoice (lab 10)
@@ -212,7 +212,7 @@ class PlataTest(TestCase):
         # the same choices as before, ready to change
         self.assertContains(pagina, 'value="Strada Florilor 12"')
         self.assertContains(pagina, 'value="maria@example.com"')
-        self.assertContains(pagina, '<input type="radio" name="plata" value="card" id="id_plata_0" required checked>', html=False)
+        self.assertContains(pagina, '<input type="radio" name="plata" value="card" id="id_plata_card" checked>', html=False)
         self.assertEqual(mail.outbox, [])
 
     def test_platita_intre_timp(self):
@@ -256,7 +256,7 @@ class PlataTest(TestCase):
         self.assertEqual((p["amount"], p["currency"], p["customer"], p["payment_method"], p["confirm"]),
                          (459990, "ron", "cus_1", "pm_1", True))
         self.assertTrue(p["return_url"].endswith(f"/comanda/{comanda.cod}/platita"))
-        self.assertRedirects(self.client.get(raspuns["Location"]), f"/profil/comenzi/{comanda.pk}", fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(raspuns["Location"]), f"/profil/comenzi/{comanda.numar}", fetch_redirect_response=False)
         comanda.refresh_from_db()
         self.assertEqual((comanda.status, comanda.stripe_payment, comanda.card), ("processing", "pi_2", "Visa •••• 4242"))
         self.assertEqual(len(mail.outbox), 2)  # confirmed, and its invoice (lab 10)

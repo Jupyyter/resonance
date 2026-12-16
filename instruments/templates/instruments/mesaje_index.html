@@ -1,28 +1,29 @@
 {% extends "instruments/baza.html" %}
+{% load i18n %}
 {# type departamente: list[tuple[instruments.models.Department, int]] #}
 {# type azi: datetime.date #}
 
-{% block titlu %}Messages | Resonance{% endblock %}
+{% block titlu %}{% translate "Messages" %} | Resonance{% endblock %}
 
 {% block continut %}
-<h1>Messages</h1>
-<p class="introducere">The contact form's messages, by department. Each department has a folder in <code>instruments/Mesaje_nerezolvate/</code>.</p>
+<h1>{% translate "Messages" %}</h1>
+<p class="introducere">{% translate "The contact form's messages, by department. Each department has a folder in <code>instruments/Mesaje_nerezolvate/</code>." %}</p>
 
 <div class="tabel-derulant">
 <table class="tabel tabel-mesaje">
   <thead>
-    <tr><th scope="col">Department</th><th scope="col" class="numar">Messages</th><th scope="col">See</th></tr>
+    <tr><th scope="col">{% translate "Department" %}</th><th scope="col" class="numar">{% translate "Messages" %}</th><th scope="col">{% translate "See" %}</th></tr>
   </thead>
   <tbody>
     {% for departament, numar in departamente %}
       <tr>
-        <th scope="row">{{ departament.name }}</th>
+        <th scope="row">{{ departament.nume_local }}</th>
         <td class="numar">{{ numar }}</td>
         <td>
           {# the date in the address: a year, a year and month, or a full day #}
           <a href="{% url 'instruments:mesaje_departament' departament.slug azi.year %}">{{ azi.year }}</a>,
           <a href="{% url 'instruments:mesaje_departament' departament.slug azi.year azi.month %}">{{ azi|date:"F Y" }}</a>,
-          <a href="{% url 'instruments:mesaje_departament' departament.slug azi.year azi.month azi.day %}">today</a>
+          <a href="{% url 'instruments:mesaje_departament' departament.slug azi.year azi.month azi.day %}">{% translate "today" %}</a>
         </td>
       </tr>
     {% endfor %}

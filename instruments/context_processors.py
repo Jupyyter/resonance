@@ -12,6 +12,7 @@ from django.utils.functional import SimpleLazyObject
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
 
+from .emailuri import firma as detalii_firma
 from .grupuri import administreaza_site
 from .models import Category
 
@@ -51,15 +52,15 @@ SECTIUNI_MENIU = {
 
 
 # Lab 11, task 8: settings.COMPANY_INFO's opening hours, marked so makemessages puts them in the .po
-# file (gettext_noop marks a string without translating it here; companie() translates it per page)
+# file (gettext_noop marks a string without translating it here; emailuri.firma() translates it, for
+# the pages and the emails)
 gettext_noop("Monday to Saturday, 10:00 to 19:00")
 
 
 def companie(request):
     """The company's details from settings.COMPANY_INFO ({{ companie.name }} etc.)
     and the copyright line built from them ({{ copyright }})."""
-    # lab 11, task 8: the opening hours in the page's language (the string is marked for translation below)
-    firma = {**settings.COMPANY_INFO, "opening_hours": _(settings.COMPANY_INFO["opening_hours"])}
+    firma = detalii_firma()  # lab 11, task 8: the opening hours in the page's language
     an_curent = timezone.localdate().year
     ani = f"{firma['founded']}–{an_curent}" if an_curent > firma["founded"] else str(an_curent)
     return {

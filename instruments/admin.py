@@ -1,3 +1,6 @@
+"""The admin, /admin: the shop's tables, for its staff. Its texts are in both languages too, in the
+one the site is in (docs/limbi.md): Django's own come translated, ours are in _(...).
+"""
 import csv
 import json
 
@@ -10,6 +13,8 @@ from django.http import HttpResponse
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.html import format_html
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 
 from .grupuri import e_moderator
 from .models import (
@@ -24,6 +29,7 @@ from .models import (
     IncercareLogare,
     Instrument,
     MessageType,
+    Nota,
     Order,
     OrderItem,
     Profile,
@@ -36,11 +42,13 @@ from .models import (
     User,
     Vizualizare,
 )
+from .emailuri import lei
+from .vocabular import cuvant
 
 # The admin's own texts. The look (colours, logo) is in templates/admin/base_site.html and css/admin.css.
-admin.site.site_title = "Resonance back office"  # the browser tab
-admin.site.site_header = "Resonance back office"  # the header of every admin page
-admin.site.index_title = "Catalogue and workshop"  # the admin's main page
+admin.site.site_title = _("Resonance back office")  # the browser tab
+admin.site.site_header = _("Resonance back office")  # the header of every admin page
+admin.site.index_title = _("Catalogue and workshop")  # the admin's main page
 # "View site" opens the shop's home page. reverse_lazy: the URLs aren't loaded yet when this file runs.
 admin.site.site_url = reverse_lazy("instruments:index")
 
@@ -66,16 +74,16 @@ class MesajeDinModel:
 
 @admin.register(Category)
 class CategoryAdmin(MesajeDinModel, admin.ModelAdmin):
-    list_display = ["name", "swatch", "icon", "display_order", "instrument_count"]
+    list_display = ["name", "name_ro", "swatch", "icon", "display_order", "instrument_count"]
     list_editable = ["display_order"]
-    search_fields = ["name", "description"]
-    search_help_text = "Searches category names and descriptions. Part of a word is enough."
+    search_fields = ["name", "name_ro", "description", "description_ro"]
+    search_help_text = _("Searches category names and descriptions. Part of a word is enough.")
 
     def get_queryset(self, request):
         # counts each category's instruments in the same query as the list
         return super().get_queryset(request).annotate(numar_instrumente=Count("instruments"))
 
-    @admin.display(description="colour")
+    @admin.display(description=_("colour"))
     def swatch(self, obj):
         return format_html(
             '<span style="display:inline-block;width:1.1em;height:1.1em;border-radius:3px;'
@@ -84,7 +92,7 @@ class CategoryAdmin(MesajeDinModel, admin.ModelAdmin):
             obj.color,
         )
 
-    @admin.display(description="instruments", ordering="numar_instrumente")
+    @admin.display(description=_("instruments"), ordering="numar_instrumente")
     def instrument_count(self, obj):
         return obj.numar_instrumente
 
@@ -96,24 +104,24 @@ class BrandAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["name", "country", "founded_year", "website"]
     list_filter = ["country"]
     search_fields = ["name", "country"]
-    search_help_text = "Searches brand names and countries, like Fender or Japan."
+    search_help_text = _("Searches brand names and countries, like Fender or Japan.")
 
 
 @admin.register(Distributor)
 class DistributorAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["name", "email", "phone"]
     search_fields = ["name", "email"]
-    search_help_text = "Searches distributor names and email addresses."
+    search_help_text = _("Searches distributor names and email addresses.")
 
 
 @admin.register(Service)
 class ServiceAdmin(MesajeDinModel, admin.ModelAdmin):
     # The description moves to the end of the form, after the fields people change most often.
-    fields = ["name", "price", "duration_days", "available", "description"]
-    list_display = ["name", "price", "duration_days", "available"]
+    fields = ["name", "name_ro", "price", "duration_days", "available", "description", "description_ro"]
+    list_display = ["name", "name_ro", "price", "duration_days", "available"]
     list_filter = ["available"]
-    search_fields = ["name", "description"]
-    search_help_text = "Searches service names and descriptions, like setup or frets."
+    search_fields = ["name", "name_ro", "description", "description_ro"]
+    search_help_text = _("Searches service names and descriptions, like setup or frets.")
 
 
 class RecordingInline(MesajeDinModel, admin.TabularInline):
@@ -121,7 +129,7 @@ class RecordingInline(MesajeDinModel, admin.TabularInline):
 
     model = Recording
     extra = 1
-    fields = ["number", "title", "audio_file", "duration_s", "sound"]
+    fields = ["number", "title", "title_ro", "audio_file", "duration_s", "sound"]
 
 
 @admin.register(Instrument)
@@ -129,55 +137,55 @@ class InstrumentAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["name", "category_name", "brand", "brand_country", "condition", "price", "stock_status", "date_added"]
     list_select_related = ["category", "brand"]  # one query with joins, instead of one more per row
     list_filter = ["category", "brand", "condition", "left_handed", "date_added"]
-    search_fields = ["name", "description"]
-    search_help_text = "Searches instrument names and descriptions, like Stratocaster or maple."
+    search_fields = ["name", "description", "description_ro"]
+    search_help_text = _("Searches instrument names and descriptions, like Stratocaster or maple.")
     ordering = ["-price"]  # the list starts with the most expensive; a column title still re-sorts it
     list_per_page = 5
     date_hierarchy = "date_added"
     filter_horizontal = ["services"]
     inlines = [RecordingInline]
     fieldsets = [
-        (None, {"fields": ["name", "description", "category", "brand"]}),
-        ("Price and stock", {"fields": ["price", "stock", "condition", "distributor", "date_added"]}),
+        (None, {"fields": ["name", "description", "description_ro", "category", "brand"]}),
+        (_("Price and stock"), {"fields": ["price", "stock", "condition", "distributor", "date_added"]}),
         (
-            "Details",
+            _("Details"),
             {
                 # "collapse": a section that starts closed and opens on click; only optional fields here
                 "classes": ["collapse"],
-                "description": "All optional. They fill the product page and the tag filters.",
+                "description": _("All optional. They fill the product page and the tag filters."),
                 "fields": ["image", "tags", "materials", "weight_kg", "left_handed", "services"],
             },
         ),
         (
-            "3D model",
+            _("3D model"),
             {
                 "classes": ["collapse"],
-                "description": "Optional. A .glb file shows on the product page as a model people can turn and zoom.",
+                "description": _("Optional. A .glb file shows on the product page as a model people can turn and zoom."),
                 "fields": ["model_3d", "model_3d_variant", "model_3d_credit"],
             },
         ),
     ]
     actions = ["export_csv", "export_json", "mark_sold_out"]
 
-    @admin.display(description="category", ordering="category__name")
+    @admin.display(description=_("category"), ordering="category__name")
     def category_name(self, obj):
         # bold, in the colour the category has in the database
-        return format_html('<b style="color:{}">{}</b>', obj.category.color, obj.category.name)
+        return format_html('<b style="color:{}">{}</b>', obj.category.color, obj.category.nume_local)
 
-    @admin.display(description="brand country", ordering="brand__country")
+    @admin.display(description=_("brand country"), ordering="brand__country")
     def brand_country(self, obj):
         # a field of the brand, the "1" side of the one-to-many relationship
-        return obj.brand.country
+        return cuvant(obj.brand.country, "country")
 
-    @admin.display(description="stock", ordering="stock")
+    @admin.display(description=_("stock"), ordering="stock")
     def stock_status(self, obj):
         if obj.out_of_stock:
-            return format_html('<b style="color:#9b2c2c">sold out</b>')
+            return format_html('<b style="color:#9b2c2c">{}</b>', _("sold out"))
         if obj.limited_stock:
-            return format_html('<b style="color:#8a5a12"><i>only {} left</i></b>', obj.stock)
+            return format_html('<b style="color:#8a5a12"><i>{}</i></b>', _("only %(numar)s left") % {"numar": obj.stock})
         return obj.stock
 
-    @admin.action(description="Export the selected instruments as CSV")
+    @admin.action(description=_("Export the selected instruments as CSV"))
     def export_csv(self, request, queryset):
         raspuns = HttpResponse(content_type="text/csv; charset=utf-8")
         raspuns["Content-Disposition"] = f'attachment; filename="instruments-{timezone.localdate()}.csv"'
@@ -191,7 +199,7 @@ class InstrumentAdmin(MesajeDinModel, admin.ModelAdmin):
             ])
         return raspuns  # an action that returns a response sends it instead of reloading the list
 
-    @admin.action(description="Export the selected instruments as JSON")
+    @admin.action(description=_("Export the selected instruments as JSON"))
     def export_json(self, request, queryset):
         randuri = list(
             queryset.values(
@@ -205,19 +213,21 @@ class InstrumentAdmin(MesajeDinModel, admin.ModelAdmin):
         raspuns["Content-Disposition"] = f'attachment; filename="instruments-{timezone.localdate()}.json"'
         return raspuns
 
-    @admin.action(description="Mark the selected instruments as sold out")
+    @admin.action(description=_("Mark the selected instruments as sold out"))
     def mark_sold_out(self, request, queryset):
         numar = queryset.update(stock=0)  # one UPDATE for all of them
-        self.message_user(request, f"{numar} instruments marked as sold out.", messages.SUCCESS)
+        self.message_user(request, ngettext(
+            "%(numar)s instrument marked as sold out.", "%(numar)s instruments marked as sold out.", numar,
+        ) % {"numar": numar}, messages.SUCCESS)
 
 
 @admin.register(Recording)
 class RecordingAdmin(MesajeDinModel, admin.ModelAdmin):
-    list_display = ["instrument", "number", "title", "sound", "duration_s"]
+    list_display = ["instrument", "number", "title", "title_ro", "sound", "duration_s"]
     list_display_links = ["title"]
     list_filter = ["sound"]
-    search_fields = ["title", "instrument__name"]
-    search_help_text = "Searches recording titles and the names of their instruments."
+    search_fields = ["title", "title_ro", "instrument__name"]
+    search_help_text = _("Searches recording titles and the names of their instruments.")
     autocomplete_fields = ["instrument"]
 
 
@@ -226,32 +236,32 @@ class RecordingAdmin(MesajeDinModel, admin.ModelAdmin):
 
 @admin.register(Department)
 class DepartmentAdmin(MesajeDinModel, admin.ModelAdmin):
-    list_display = ["name", "slug", "head"]
-    search_fields = ["name", "slug"]
-    search_help_text = "Searches department names and their slugs (the name in the /mesaje addresses)."
+    list_display = ["name", "name_ro", "slug", "head"]
+    search_fields = ["name", "name_ro", "slug"]
+    search_help_text = _("Searches department names and their slugs (the name in the /mesaje addresses).")
     prepopulated_fields = {"slug": ["name"]}  # the slug is typed for you from the name
     autocomplete_fields = ["head"]
 
 
 @admin.register(MessageType)
 class MessageTypeAdmin(MesajeDinModel, admin.ModelAdmin):
-    list_display = ["name", "code", "min_days", "culoare", "lista_departamente"]
-    search_fields = ["name", "code"]
-    search_help_text = "Searches the names of the kinds of message and their codes."
+    list_display = ["name", "name_ro", "code", "min_days", "culoare", "lista_departamente"]
+    search_fields = ["name", "name_ro", "code"]
+    search_help_text = _("Searches the names of the kinds of message and their codes.")
     list_filter = ["departments"]
     # the link table: tick which departments may receive this kind of message
     filter_horizontal = ["departments"]
 
-    @admin.display(description="Colour")
+    @admin.display(description=_("Colour"))
     def culoare(self, tip):
         return format_html(
             '<span style="display:inline-block;width:1em;height:1em;border-radius:50%;background:{};vertical-align:middle"></span> {}',
             tip.color, tip.color,
         )
 
-    @admin.display(description="Departments")
+    @admin.display(description=_("Departments"))
     def lista_departamente(self, tip):
-        return ", ".join(d.name for d in tip.departments.all())
+        return ", ".join(d.nume_local for d in tip.departments.all())
 
     def get_queryset(self, request):
         # the departments of every row in one query, instead of one per row
@@ -291,16 +301,16 @@ class UserAdmin(MesajeDinModel, UserAdminDjango):
     list_display = ["username", "email", "first_name", "last_name", "email_confirmat", "blocare", "is_staff"]
     list_filter = ["is_staff", "is_active", "email_confirmat", "blocat", "groups", "county"]
     search_fields = ["username", "first_name", "last_name", "email", "city"]
-    search_help_text = "Searches usernames, names, emails and cities."
+    search_help_text = _("Searches usernames, names, emails and cities.")
     fieldsets = [
         *UserAdminDjango.fieldsets,
-        ("Delivery details", {"fields": ["phone", "country", "county", "city", "street"]}),
-        ("Email (lab 7)", {"fields": ["email_confirmat", "cod", "cod_generat_la", "primeste_oferte"]}),
-        ("Suspended or blocked (labs 7 and 8)", {"fields": ["suspendat_pana_la", "blocat", "data_blocarii"]}),
+        (_("Delivery details"), {"fields": ["phone", "country", "county", "city", "street"]}),
+        (_("Email and language (labs 7 and 11)"), {"fields": ["limba", "email_confirmat", "cod", "cod_generat_la", "primeste_oferte"]}),
+        (_("Suspended or blocked (labs 7 and 8)"), {"fields": ["suspendat_pana_la", "blocat", "data_blocarii"]}),
     ]
     add_fieldsets = [
         *UserAdminDjango.add_fieldsets,
-        ("Contact and delivery", {"fields": ["email", "first_name", "last_name", "phone", "country", "county", "city", "street"]}),
+        (_("Contact and delivery"), {"fields": ["email", "first_name", "last_name", "phone", "country", "county", "city", "street"]}),
     ]
     readonly_fields = ["cod", "cod_generat_la", "data_blocarii"]
     inlines = [ProfileInline, EmployeeInline]
@@ -308,19 +318,19 @@ class UserAdmin(MesajeDinModel, UserAdminDjango):
     # what a moderator sees on a user's page; of these, they may change only CAMPURI_MODERATOR
     FIELDSETS_MODERATOR = [
         (None, {"fields": ["username"]}),
-        ("Name and email", {"fields": ["first_name", "last_name", "email"]}),
-        ("Blocked", {"fields": ["blocat", "data_blocarii"]}),
-        ("The account", {"fields": ["email_confirmat", "is_active", "is_staff", "last_login", "date_joined"]}),
+        (_("Name and email"), {"fields": ["first_name", "last_name", "email"]}),
+        (_("Blocked"), {"fields": ["blocat", "data_blocarii"]}),
+        (_("The account"), {"fields": ["email_confirmat", "is_active", "is_staff", "last_login", "date_joined"]}),
     ]
     CAMPURI_MODERATOR = {"first_name", "last_name", "email"}
 
-    @admin.display(description="blocked", ordering="blocat")
+    @admin.display(description=_("blocked"), ordering="blocat")
     def blocare(self, utilizator):
         """Lab 8: the blocked ones' rows are grey in the list (css/admin.css finds this class)."""
         if not utilizator.blocat:
             return "—"
-        return format_html('<span class="utilizator-blocat">since {}</span>',
-                           timezone.localtime(utilizator.data_blocarii).strftime("%d.%m.%Y") if utilizator.data_blocarii else "?")
+        data = timezone.localtime(utilizator.data_blocarii).strftime("%d.%m.%Y") if utilizator.data_blocarii else "?"
+        return format_html('<span class="utilizator-blocat">{}</span>', _("since %(data)s") % {"data": data})
 
     def get_fieldsets(self, request, obj=None):
         if obj is not None and e_moderator(request.user):
@@ -333,7 +343,7 @@ class UserAdmin(MesajeDinModel, UserAdminDjango):
             editabile = set(self.CAMPURI_MODERATOR)
             if request.user.has_perm("instruments.blocheaza_utilizatori"):
                 editabile.add("blocat")
-            campuri += [c for _, fs in self.FIELDSETS_MODERATOR for c in fs["fields"] if c not in editabile and c not in campuri]
+            campuri += [c for titlu, fs in self.FIELDSETS_MODERATOR for c in fs["fields"] if c not in editabile and c not in campuri]
         return campuri
 
     def get_inlines(self, request, obj):
@@ -359,7 +369,7 @@ class ProfileAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["user", "level", "favorite_category", "date_of_birth"]
     list_filter = ["level", "favorite_category"]
     search_fields = ["user__username", "user__email"]
-    search_help_text = "Searches the usernames and emails of the profiles' users."
+    search_help_text = _("Searches the usernames and emails of the profiles' users.")
     autocomplete_fields = ["user"]
 
 
@@ -368,7 +378,7 @@ class EmployeeAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["__str__", "job_title", "department", "hired_on"]
     list_filter = ["department"]
     search_fields = ["user__first_name", "user__last_name", "user__username", "job_title"]
-    search_help_text = "Searches names, usernames and job titles."
+    search_help_text = _("Searches names, usernames and job titles.")
     autocomplete_fields = ["user"]
 
 
@@ -395,18 +405,22 @@ class TrackingEventInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(MesajeDinModel, admin.ModelAdmin):
-    list_display = ["__str__", "placed_at", "status", "by_courier", "payment_method", "total_lei"]
+    list_display = ["numar", "client", "placed_at", "status", "by_courier", "payment_method", "total_lei"]
     list_filter = ["status", "by_courier", "payment_method", "placed_at"]
-    search_fields = ["email", "full_name", "user__username"]
-    search_help_text = "Searches the email, the customer's name and the username."
+    search_fields = ["numar", "email", "full_name", "user__username"]
+    search_help_text = _("Searches the order's number, the email, the customer's name and the username.")
     autocomplete_fields = ["user"]
     inlines = [OrderItemInline, TrackingEventInline]
-    # set by the site, never typed: the order's secret link, and its payment on Stripe
-    readonly_fields = ["cod", "stripe_session", "stripe_payment", "refund_id"]
+    # set by the site, never typed: the order's number and secret link, and its payment on Stripe
+    readonly_fields = ["numar", "cod", "stripe_session", "stripe_payment", "refund_id"]
 
-    @admin.display(description="Total")
+    @admin.display(description=_("customer"), ordering="email")
+    def client(self, comanda):
+        return comanda.user or comanda.email
+
+    @admin.display(description=_("Total"))
     def total_lei(self, comanda):
-        return f"{comanda.total():,.2f} lei"
+        return lei(comanda.total())
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("user").prefetch_related("items")
@@ -417,7 +431,7 @@ class AddressAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["label", "user", "city", "county", "is_default"]
     list_filter = ["county"]
     search_fields = ["user__username", "full_name", "city"]
-    search_help_text = "Searches usernames, recipients and cities."
+    search_help_text = _("Searches usernames, recipients and cities.")
     autocomplete_fields = ["user"]
 
 
@@ -426,7 +440,7 @@ class ReviewAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["instrument", "user", "rating", "created_at"]
     list_filter = ["rating"]
     search_fields = ["instrument__name", "user__username", "text"]
-    search_help_text = "Searches instrument names, usernames and the reviews' text."
+    search_help_text = _("Searches instrument names, usernames and the reviews' text.")
     autocomplete_fields = ["user", "instrument"]
 
 
@@ -435,7 +449,7 @@ class FavoriteAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["instrument", "user", "added_at", "price_alert"]
     list_filter = ["price_alert"]
     search_fields = ["instrument__name", "user__username"]
-    search_help_text = "Searches instrument names and usernames."
+    search_help_text = _("Searches instrument names and usernames.")
     autocomplete_fields = ["user", "instrument"]
 
 
@@ -444,10 +458,10 @@ class QuestionAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["instrument", "user", "asked_at", "answered"]
     list_filter = ["asked_at"]
     search_fields = ["instrument__name", "user__username", "text", "answer"]
-    search_help_text = "Searches instrument names, usernames, questions and answers."
+    search_help_text = _("Searches instrument names, usernames, questions and answers.")
     autocomplete_fields = ["user", "instrument", "answered_by"]
 
-    @admin.display(description="Answered", boolean=True)
+    @admin.display(description=_("Answered"), boolean=True)
     def answered(self, intrebare):
         return bool(intrebare.answer)
 
@@ -462,7 +476,7 @@ class VizualizareAdmin(admin.ModelAdmin):
     list_display = ["utilizator", "instrument", "data"]
     list_filter = ["instrument__category"]
     search_fields = ["utilizator__username", "instrument__name"]
-    search_help_text = "Searches usernames and instrument names."
+    search_help_text = _("Searches usernames and instrument names.")
     autocomplete_fields = ["utilizator", "instrument"]
     date_hierarchy = "data"
 
@@ -474,13 +488,13 @@ class PromotieAdmin(admin.ModelAdmin):
     list_display = ["nume", "subiect", "lista_categorii", "data_creare", "data_expirare", "vizualizari_minime", "trimise"]
     list_filter = ["categorii", "data_creare"]
     search_fields = ["nume", "subiect", "mesaj"]
-    search_help_text = "Searches names, subjects and messages."
+    search_help_text = _("Searches names, subjects and messages.")
     readonly_fields = ["trimise"]
     filter_horizontal = ["categorii"]
 
-    @admin.display(description="categories")
+    @admin.display(description=_("categories"))
     def lista_categorii(self, promotie):
-        return ", ".join(c.name for c in promotie.categorii.all())
+        return ", ".join(c.nume_local for c in promotie.categorii.all())
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("categorii")
@@ -492,7 +506,25 @@ class IncercareLogareAdmin(admin.ModelAdmin):
 
     list_display = ["username", "ip", "data"]
     search_fields = ["username", "ip"]
-    search_help_text = "Searches usernames and IP addresses."
+    search_help_text = _("Searches usernames and IP addresses.")
+    date_hierarchy = "data"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Nota)
+class NotaAdmin(admin.ModelAdmin):
+    """Lab 11, task 2: the ratings given from the monthly emails (views_note.py). Read-only: they're
+    the customers' own."""
+
+    list_display = ["instrument", "utilizator", "valoare", "data"]
+    list_filter = ["valoare", "data"]
+    search_fields = ["instrument__name", "utilizator__username"]
+    search_help_text = _("Searches instrument names and usernames.")
     date_hierarchy = "data"
 
     def has_add_permission(self, request):
@@ -510,7 +542,7 @@ class AccesareAdmin(admin.ModelAdmin):
     list_display = ["id", "data", "url", "ip_client", "utilizator"]
     list_select_related = ["utilizator"]
     search_fields = ["url", "ip_client", "utilizator__username"]
-    search_help_text = "Searches the addresses, IP addresses and usernames."
+    search_help_text = _("Searches the addresses, IP addresses and usernames.")
     date_hierarchy = "data"
 
     def has_add_permission(self, request):

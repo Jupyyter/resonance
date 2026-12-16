@@ -19,7 +19,7 @@
     const permise = departamentePeTip[tip.value] || toateDepartamentele.filter(([v]) => v !== NESELECTAT);
     // only the options go: the list's <button> (django/forms/widgets/select.html) stays
     for (const optiune of Array.from(departament.options)) optiune.remove();
-    departament.add(new Option("Not selected", NESELECTAT));
+    departament.add(new Option(gettext("Not selected"), NESELECTAT));
     for (const [slug, nume] of permise) departament.add(new Option(nume, slug));
     // keep the earlier choice if the new kind of message allows it
     departament.value = permise.some(([slug]) => slug === ales) ? ales : NESELECTAT;
@@ -31,7 +31,7 @@
   const contor = document.getElementById("contor-cnp");
   function actualizeazaContor() {
     const cifre = (cnp.value.match(/\d/g) || []).length;
-    contor.textContent = `${cifre} of 13 digits`;
+    contor.textContent = interpolate(gettext("%(cifre)s of 13 digits"), { cifre }, true);
     contor.classList.toggle("complet", cifre === 13);
   }
   cnp.addEventListener("input", actualizeazaContor);

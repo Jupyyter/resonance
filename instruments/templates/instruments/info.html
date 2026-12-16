@@ -1,13 +1,15 @@
 {% extends "instruments/baza.html" %}
+{% load i18n %}
 
-{% block limba %}ro{% endblock %}
-{% block titlu %}Informații despre server{% endblock %}
+{# In Romanian, the title and the section's heading are the lab's: "Informații despre server", "Data și ora". #}
+{% block titlu %}{% translate "Information about the server" %}{% endblock %}
 
 {% block continut %}
-<h1>Informații despre server</h1>
+<h1>{% translate "Information about the server" %}</h1>
 
 {# calculeaza_data() returns HTML already marked safe (format_html), so it's shown as it is. #}
 {{ sectiune_data }}
 
-<p class="ajutor">Doar data: <a href="{% url 'instruments:info' %}?data=zi">?data=zi</a>. Doar ora: <a href="{% url 'instruments:info' %}?data=timp">?data=timp</a>. Amândouă: <a href="{% url 'instruments:info' %}">fără parametru</a>.</p>
+{% url 'instruments:info' as info %}
+<p class="ajutor">{% blocktranslate %}Only the date: <a href="{{ info }}?data=zi">?data=zi</a>. Only the time: <a href="{{ info }}?data=timp">?data=timp</a>. Both: <a href="{{ info }}">no parameter</a>.{% endblocktranslate %}</p>
 {% endblock %}

@@ -1,11 +1,11 @@
 {% load static versiune i18n %}<!DOCTYPE html>
 {# The base template: every page extends it and fills in its blocks. #}
-<html lang="{% block limba %}{{ LANGUAGE_CODE|default:"en" }}{% endblock %}">
+<html lang="{{ LANGUAGE_CODE|default:"en" }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titlu %}Resonance{% endblock %}</title>
-  <meta name="description" content="{% block descriere %}Guitars, basses, keyboards, drums and studio gear, checked and set up in our Bucharest workshop before they ship.{% endblock %}">
+  <meta name="description" content="{% block descriere %}{% translate "Guitars, basses, keyboards, drums and studio gear, checked and set up in our Bucharest workshop before they ship." %}{% endblock %}">
   {# before anything is drawn: the page knows JavaScript runs, so what needs it can show (.cu-js) #}
   <script>document.documentElement.classList.add("cu-js");</script>
   <link rel="icon" href="{% static 'imagini/favicon.svg' %}" type="image/svg+xml">
@@ -13,6 +13,11 @@
   {% block inainte %}{% endblock %}
   <link rel="preload" href="{% static 'fonturi/big-shoulders-display-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'fonturi/karla-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  {% if LANGUAGE_CODE == "ro" %}
+    {# ă, ș and ț are in the fonts' second files: asked for now, they're not drawn in another font first #}
+    <link rel="preload" href="{% static 'fonturi/big-shoulders-display-latin-ext-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'fonturi/karla-latin-ext-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  {% endif %}
   {# Font Awesome's free solid icons, served from static/ like the fonts: the category icons use them #}
   <link rel="stylesheet" href="{% static 'fontawesome/css/fontawesome.min.css' %}">
   <link rel="stylesheet" href="{% static 'fontawesome/css/solid.min.css' %}">
@@ -90,6 +95,8 @@
       </form>
     </div>
   </footer>
+  {# the scripts' own texts in the page's language: Django's JavaScript catalogue (views_limba.py) #}
+  <script src="{% catalog_js %}" defer></script>
   <script src="{% static_v 'js/site.js' %}" defer></script>
   {# lab 10: the cart, in the browser (localStorage): the number in the menu, the controls, the cart page #}
   <script src="{% static_v 'js/cos.js' %}" defer></script>

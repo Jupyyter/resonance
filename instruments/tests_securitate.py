@@ -100,10 +100,10 @@ class LogariEsuateTest(TestCase):
         self.assertContains(raspuns, "This account is suspended for a while")
         self.assertContains(raspuns, f"{timezone.localtime(ana.suspendat_pana_la):%H:%M}")
         self.assertContains(raspuns, "Email me an unlock link")
-        # the email to the account, with the "cere deblocare" link
+        # the email to the account, with the link that asks for the unlock email
         [email] = self.emailuri("Your account is suspended for a while")
-        self.assertIn("cere deblocare: http", email.body)
-        self.assertIn(">cere deblocare</a>", email.alternatives[0].content)
+        self.assertIn("ask to unlock it: http", email.body)
+        self.assertIn(">ask to unlock it</a>", email.alternatives[0].content)
         # even the right password is refused now
         raspuns = self.logheaza(PAROLA)
         self.assertContains(raspuns, "This account is suspended")
@@ -157,12 +157,14 @@ class LogariEsuateTest(TestCase):
         self.assertContains(self.client.get("/deblocare/cere/inventat", follow=True), "isn&#x27;t suspended any more")
 
     def test_textul_cere_deblocare_e_in_emailul_suspendarii(self):
-        self.suspendata()
-        ana = User.objects.get(pk=self.ana.pk)
-        from . import emailuri
-
-        emailuri.cont_suspendat(ana, "http://x/deblocare/cere/abc")
-        self.assertIn("cere deblocare", mail.outbox[-1].body)
+        """An account that uses the site in Romanian gets the lab's own words."""
+        User.objects.filter(pk=self.ana.pk).update(limba="ro")
+        for _ in range(6):
+            self.logheaza()
+        email = mail.outbox[-1]
+        self.assertEqual(email.to, [self.ana.email])
+        self.assertIn("cere deblocare: http", email.body)
+        self.assertIn(">cere deblocare</a>", email.alternatives[0].content)
 
 
 @override_settings(ADMINS=["admin@resonance.example", "tehnic@resonance.example"], STRIPE_SECRET_KEY="")
@@ -215,7 +217,7 @@ class AdminTest(TestCase):
         self.assertEqual(raspuns.status_code, 500)  # Stripe sends it again later
         # ours (Django also sends its own short "Internal Server Error" email for the 500, with DEBUG off)
         [email] = [e for e in mail.outbox if "couldn't be recorded" in e.subject]
-        self.assertIn(f"order {comanda.pk}", email.subject)
+        self.assertIn(f"order {comanda.numar}", email.subject)
         self.assertIn("RuntimeError: the database went away", email.body)
         html = email.alternatives[0].content
         self.assertRegex(html, r'<pre style="[^"]*background:#b3261e;[^"]*">[^<]*RuntimeError: the database went away')

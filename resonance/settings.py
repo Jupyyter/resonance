@@ -58,11 +58,11 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
-    # lab 11, task 8: the language chosen in the footer (a cookie), English by default
-    "instruments.middleware.LimbaMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # lab 11, task 8: the language chosen in the footer (a cookie), or the account's; English by default
+    "instruments.middleware.LimbaMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "instruments.middleware.IpMiddleware",
@@ -144,12 +144,13 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-# Lab 11, task 8: English, and Romanian for the pages translated so far (docs/lab11.md). The
-# language is chosen in the footer and kept in a cookie (middleware.LimbaMiddleware); the
-# translations are in locale/ro/LC_MESSAGES/django.po.
+# Lab 11, task 8: the whole site, its emails and its admin, in English and Romanian (docs/limbi.md).
+# The language is chosen in the footer and kept in a cookie (middleware.LimbaMiddleware); the
+# translations are in locale/ro/LC_MESSAGES: django.po, and djangojs.po for the scripts' texts.
 LANGUAGE_CODE = "en"
 LANGUAGES = [("en", "English"), ("ro", "Română")]
 LOCALE_PATHS = [BASE_DIR / "locale"]
+LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60  # a year; without it, the choice is forgotten when the browser closes
 # the time zone each language's pages show the local time in (the home page)
 FUSURI_ORARE = {"en": "Europe/London", "ro": "Europe/Bucharest"}
 
@@ -342,6 +343,9 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "cache_resonance",
         "TIMEOUT": 24 * 3600,  # one day, for whatever doesn't say otherwise
+        # part of every key: one more, and what's in the cache from before is ignored (the menu and
+        # the profile page from when the site wasn't all in two languages)
+        "VERSION": 2,
         "OPTIONS": {"MAX_ENTRIES": 5000},
     }
 }

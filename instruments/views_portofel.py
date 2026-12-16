@@ -16,6 +16,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from . import plati
@@ -58,7 +59,7 @@ def adresa(request, id=None):
             request.user.addresses.exclude(pk=noua.pk).update(is_default=False)
             noua.is_default = True
         noua.save()
-    messages.success(request, f"Saved: {noua.label}.", extra_tags="adrese")
+    messages.success(request, _("Saved: %(eticheta)s.") % {"eticheta": noua.label}, extra_tags="adrese")
     return _inapoi_la_adrese(request)
 
 
@@ -70,7 +71,7 @@ def adresa_implicita(request, id):
         request.user.addresses.update(is_default=False)
         aleasa.is_default = True
         aleasa.save(update_fields=["is_default"])
-    messages.success(request, f"{aleasa.label} is chosen first at checkout now.", extra_tags="adrese")
+    messages.success(request, _("%(eticheta)s is chosen first at checkout now.") % {"eticheta": aleasa.label}, extra_tags="adrese")
     return _inapoi_la_adrese(request)
 
 
@@ -83,7 +84,7 @@ def sterge_adresa(request, id):
     if era_implicita and (urmatoarea := request.user.addresses.first()):
         urmatoarea.is_default = True
         urmatoarea.save(update_fields=["is_default"])
-    messages.info(request, f"Deleted: {aleasa.label}.", extra_tags="adrese")
+    messages.info(request, _("Deleted: %(eticheta)s.") % {"eticheta": aleasa.label}, extra_tags="adrese")
     return _inapoi_la_adrese(request)
 
 
@@ -114,8 +115,8 @@ def card_nou(request):
     except stripe.StripeError:
         jurnal.exception("Stripe didn't open the page for adding a card.")
         if in_pagina:  # the window offers Stripe's own page instead
-            return JsonResponse({"eroare": "Stripe didn't answer."}, status=502)
-        messages.error(request, "The card payment service didn't answer. Try again in a minute.", extra_tags="carduri")
+            return JsonResponse({"eroare": _("Stripe didn't answer.")}, status=502)
+        messages.error(request, _("The card payment service didn't answer. Try again in a minute."), extra_tags="carduri")
         return redirect(inapoi_la(request, "carduri"))
     return spre_stripe(sesiune.url)
 
@@ -128,7 +129,7 @@ def sterge_card(request):
     except stripe.StripeError:
         sters = False
     if sters:
-        messages.info(request, "The card is removed. Stripe no longer keeps it for this account.", extra_tags="carduri")
+        messages.info(request, _("The card is removed. Stripe no longer keeps it for this account."), extra_tags="carduri")
     else:
-        messages.error(request, "That card couldn't be removed. Reload the page and try again.", extra_tags="carduri")
+        messages.error(request, _("That card couldn't be removed. Reload the page and try again."), extra_tags="carduri")
     return redirect(inapoi_la(request, "carduri"))

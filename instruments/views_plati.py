@@ -9,6 +9,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import HttpResponse
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
@@ -34,23 +35,25 @@ def plata_gata(request, cod):
     try:
         schimbare = plati.sincronizeaza(comanda)
     except stripe.StripeError:
-        messages.warning(request, "We couldn't check the payment with Stripe just now. Reload this page in a minute.")
+        messages.warning(request, _("We couldn't check the payment with Stripe just now. Reload this page in a minute."))
         return redirect(comanda)
     a_acestui_browser = request.session.get(CHEIE_PLATA) == str(comanda.cod)
     if schimbare == "anulata":
         # let go (comenzi.anuleaza_neplatita): the order is gone, the cart still has its instruments
         if a_acestui_browser:
             del request.session[CHEIE_PLATA]
-        messages.error(request, "The payment didn't go through, so nothing was ordered and nothing was charged. Your cart is as it was: try again, or pay another way.")
+        messages.error(request, _("The payment didn't go through, so nothing was ordered and nothing was charged. Your cart is as it was: try again, or pay another way."))
         return redirect("instruments:cos_comanda")
     if comanda.paid_at:
         if a_acestui_browser:
             Cos(request).goleste()  # its instruments are in the order now
             request.session.pop(CHEIE_PLATA, None)
             request.session.pop(CHEIE_ALEGERI, None)
-        messages.success(request, f"Paid. Thank you! Order {comanda.pk} is confirmed, and we've emailed {comanda.email}.")
+        messages.success(request, _("Paid. Thank you! Order %(numar)s is confirmed, and we've emailed %(email)s.") % {
+            "numar": comanda.numar, "email": comanda.email,
+        })
     elif comanda.asteapta_plata:
-        messages.info(request, "Stripe hasn't confirmed the payment yet. This page will show it once it does.")
+        messages.info(request, _("Stripe hasn't confirmed the payment yet. This page will show it once it does."))
     return redirect(comanda)
 
 
@@ -64,12 +67,12 @@ def plateste(request, cod):
         schimbare = plati.sincronizeaza(comanda)
         sesiune = plati.citeste_sesiune(comanda.stripe_session) if schimbare is None else None
     except stripe.StripeError:
-        messages.error(request, "The card payment service didn't answer. Try again in a minute.")
+        messages.error(request, _("The card payment service didn't answer. Try again in a minute."))
         return redirect(comanda)
     if schimbare == "platita":
-        messages.success(request, "This order is already paid. Thank you!")
+        messages.success(request, _("This order is already paid. Thank you!"))
     elif schimbare == "anulata":
-        messages.info(request, "The time to pay ran out, so nothing was ordered and the instruments are back on sale.")
+        messages.info(request, _("The time to pay ran out, so nothing was ordered and the instruments are back on sale."))
         return redirect("instruments:cos_virtual")
     elif sesiune is not None and sesiune.status == "open":
         return spre_stripe(sesiune.url)
@@ -110,17 +113,17 @@ def stripe_webhook(request):
             # admins are told at once, with the error, to settle it in Stripe's Dashboard by hand.
             eroare = traceback.format_exc()
             # CRITICAL (lab 7, task 4): money may have moved without the shop knowing
-            jurnal.critical("Stripe's event %s for order %s couldn't be recorded.", eveniment.type, comanda.pk, exc_info=True)
+            jurnal.critical("Stripe's event %s for order %s couldn't be recorded.", eveniment.type, comanda.numar, exc_info=True)
             emailuri.catre_admini(
-                f"A card payment couldn't be recorded: order {comanda.pk}",
+                f"A card payment couldn't be recorded: order {comanda.numar}",
                 [
-                    f"Stripe told the site about the payment of order {comanda.pk}, and recording it failed. "
+                    f"Stripe told the site about the payment of order {comanda.numar}, and recording it failed. "
                     "The customer may have paid for an order the site still shows as waiting for payment.",
                     "Look the payment up in Stripe's Dashboard: if it's paid, check the order in the admin; "
                     "Stripe sends the event again for up to three days, and each try that fails sends this email again.",
                 ],
                 detalii=[
-                    ("Order", f"{comanda.pk}, {comanda.email}"),
+                    ("Order", f"{comanda.numar}, {comanda.email}"),
                     ("Total", emailuri.lei(comanda.total())),
                     ("Stripe event", f"{eveniment.type} ({eveniment.id})"),
                     ("Stripe payment", comanda.stripe_session or comanda.stripe_payment),

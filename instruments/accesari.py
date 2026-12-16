@@ -9,8 +9,10 @@ from collections import Counter
 from urllib.parse import urlsplit
 
 from django.urls import URLPattern, reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.html import format_html
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy, ngettext
 
 from .dates import FORMAT_DATA, FORMAT_ORA, formateaza_data
 
@@ -33,7 +35,10 @@ class MetodeAccesare:
             parametri=dict(request.GET.lists()),  # {"a": ["1", "2"]}: a name can appear several times
             utilizator=utilizator if utilizator is not None and utilizator.is_authenticated else None,
         )
-        print(accesare, end="\n\n")  # shows in the terminal where "runserver" is running
+        # shows in the terminal where "runserver" is running; in Romanian, as lab 1 asks, whatever
+        # language the page is in
+        with translation.override("ro"):
+            print(accesare, end="\n\n")
         return accesare
 
     def lista_parametri(self):
@@ -53,7 +58,7 @@ class MetodeAccesare:
     def parametri_text(self):
         """lista_parametri() as readable text, for the pages: [("data", "zi"), ("a", "1, 2")]."""
         return [
-            (nume, "(fără valoare)" if valoare is None else ", ".join(valoare) if isinstance(valoare, list) else valoare)
+            (nume, _("(no value)") if valoare is None else ", ".join(valoare) if isinstance(valoare, list) else valoare)
             for nume, valoare in self.lista_parametri()
         ]
 
@@ -66,7 +71,8 @@ class MetodeAccesare:
         return pagina_din_cale(urlsplit(self.url).path)
 
     def data_text(self):
-        """Date and time of the visit, as text: "Joi, 19 Noiembrie 2026, 14:03:51"."""
+        """Date and time of the visit, as text: "Joi, 19 Noiembrie 2026, 14:03:51" (in English on the
+        pages in English)."""
         return formateaza_data(timezone.localtime(self.data), f"{FORMAT_DATA}, {FORMAT_ORA}")
 
     def calculeaza_data(self, ce="", format=FORMAT_DATA):
@@ -87,8 +93,8 @@ class MetodeAccesare:
         elif ce == "timp":
             text = ora
         else:
-            text = f"{zi}, ora {ora}"
-        return format_html("<section><h2>Data și ora</h2><p>{}</p></section>", text)
+            text = _("%(zi)s, at %(ora)s") % {"zi": zi, "ora": ora}
+        return format_html("<section><h2>{}</h2><p>{}</p></section>", _("Date and time"), text)
 
     def __str__(self):
         campuri = {
@@ -100,6 +106,16 @@ class MetodeAccesare:
             "lista_parametri": self.lista_parametri(),
         }
         return "\n".join(f"{camp}: {valoare}" for camp, valoare in campuri.items())
+
+
+# When this server started: the module is loaded once, at the start. /log?accesari=nr counts the
+# visits since then (lab 2), next to all those in the table (lab 9 keeps them across restarts).
+PORNIT_LA = timezone.now()
+
+
+def de_la_pornire():
+    """How many visits there have been since the server started."""
+    return toate().filter(data__gte=PORNIT_LA).count()
 
 
 def toate():
@@ -156,21 +172,23 @@ def pagini_extreme():
     )
 
 
-def cate(numar, singular, plural):
-    """A number with its noun, the Romanian way: "1 accesare", "5 accesări", "20 de accesări"."""
-    if numar == 1:
-        return f"1 {singular}"
-    rest = numar % 100
-    de = " de" if rest >= 20 or (rest == 0 and numar != 0) else ""
-    return f"{numar}{de} {plural}"
+def cate_accesari(numar):
+    """ "5 visits"; in Romanian, with its three plural forms: 1 accesare, 5 accesări, 20 de accesări
+    (the .po file's Plural-Forms line says which number takes which)."""
+    return ngettext("%(numar)s visit", "%(numar)s visits", numar) % {"numar": numar}
+
+
+def cati_parametri(numar):
+    """1 parametru, 2 parametri, 20 de parametri."""
+    return ngettext("%(numar)s parameter", "%(numar)s parameters", numar) % {"numar": numar}
 
 
 # The columns /log?tabel=... can show: name in the address → (column title, how to get the value).
 COLOANE = {
     "id": ("Id", lambda a: a.id),
-    "ip_client": ("IP client", lambda a: a.ip_client or "necunoscut"),
+    "ip_client": (gettext_lazy("Client's IP"), lambda a: a.ip_client or _("unknown")),
     "url": ("URL", lambda a: a.string_url()),
-    "pagina": ("Pagina", lambda a: a.pagina()),
-    "data": ("Data", lambda a: a.data_text()),
-    "parametri": ("Parametri", lambda a: "; ".join(f"{n} = {v}" for n, v in a.parametri_text()) or "—"),
+    "pagina": (gettext_lazy("Page"), lambda a: a.pagina()),
+    "data": (gettext_lazy("When"), lambda a: a.data_text()),
+    "parametri": (gettext_lazy("Parameters"), lambda a: "; ".join(f"{n} = {v}" for n, v in a.parametri_text()) or "—"),
 }

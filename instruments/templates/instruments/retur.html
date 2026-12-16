@@ -1,26 +1,27 @@
 {% extends "instruments/baza.html" %}
-{% load comenzi_extra %}
+{% load i18n %}
 {# type comanda: instruments.models.Order #}
 {# type form: instruments.forms.ReturForm #}
 
-{% block titlu %}Send back order {{ comanda.pk }} | Resonance{% endblock %}
+{% block titlu %}{% blocktranslate with numar=comanda.numar %}Send back order {{ numar }}{% endblocktranslate %} | Resonance{% endblock %}
 
 {% block continut %}
-<nav class="firimituri" aria-label="You are here">
-  <a href="{{ comanda.get_absolute_url }}">Order {{ comanda.pk }}</a>
+<nav class="firimituri" aria-label="{% translate 'You are here' %}">
+  <a href="{{ comanda.get_absolute_url }}">{% blocktranslate with numar=comanda.numar %}Order {{ numar }}{% endblocktranslate %}</a>
 </nav>
-<h1>Send it back</h1>
-<p class="introducere">You get all {{ comanda.total|floatformat:"-2g" }} lei back once it's with us again. You have until {{ comanda.termen_retur|date:"j F Y" }}.</p>
+<h1>{% translate "Send it back" %}</h1>
+<p class="introducere">{% blocktranslate with suma=comanda.total|floatformat:"-2g" data=comanda.termen_retur|date:"j F Y" %}You get all {{ suma }} lei back once it's with us again. You have until {{ data }}.{% endblocktranslate %}</p>
 
 <div class="profil">
   <section class="fisa">
-    <h2>What happens</h2>
+    <h2>{% translate "What happens" %}</h2>
     <ol class="pasi-rambursare">
-      <li>Pack it the way it arrived, in its case if it had one.</li>
-      <li>A courier collects it from {{ comanda.delivery_city|default:"your address" }}. You pay nothing for it.</li>
-      <li>Our workshop checks it, and the money goes back:
-        {% if comanda.payment_method == "card" %}to {{ comanda.card|default:"the card you paid with" }}{% else %}by bank transfer, to the IBAN below{% endif %}.</li>
-      <li>We email {{ comanda.email }} at each step, and this order's page shows where it is.</li>
+      <li>{% translate "Pack it the way it arrived, in its case if it had one." %}</li>
+      <li>{% if comanda.delivery_city %}{% blocktranslate with oras=comanda.delivery_city %}A courier collects it from {{ oras }}. You pay nothing for it.{% endblocktranslate %}{% else %}{% translate "A courier collects it from your address. You pay nothing for it." %}{% endif %}</li>
+      <li>{% if comanda.payment_method != "card" %}{% translate "Our workshop checks it, and the money goes back by bank transfer, to the IBAN below." %}
+        {% elif comanda.card %}{% blocktranslate with card=comanda.card %}Our workshop checks it, and the money goes back to {{ card }}.{% endblocktranslate %}
+        {% else %}{% translate "Our workshop checks it, and the money goes back to the card you paid with." %}{% endif %}</li>
+      <li>{% blocktranslate with email=comanda.email %}We email {{ email }} at each step, and this order's page shows where it is.{% endblocktranslate %}</li>
     </ol>
   </section>
   <form class="fisa formular" method="post" novalidate>
@@ -36,8 +37,8 @@
     {% include "instruments/camp.html" with camp=form.detalii %}
     {% if form.iban %}{% include "instruments/camp.html" with camp=form.iban %}{% endif %}
     <div class="formular-butoane">
-      <button type="submit">Start the return</button>
-      <a class="buton-secundar" href="{{ comanda.get_absolute_url }}">Keep it</a>
+      <button type="submit">{% translate "Start the return" %}</button>
+      <a class="buton-secundar" href="{{ comanda.get_absolute_url }}">{% translate "Keep it" %}</a>
     </div>
   </form>
 </div>

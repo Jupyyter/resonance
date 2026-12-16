@@ -75,7 +75,7 @@ class CosTest(TestCase):
     def test_cumpara_nu_trece_de_stoc(self):
         self.cumpara({str(self.strat.pk): 7})
         self.assertEqual(self.in_cos(), {str(self.strat.pk): 3})
-        self.assertContains(self.client.get("/cos/comanda"), "Only 3 of the Stratocaster left")
+        self.assertContains(self.client.get("/cos/comanda"), "Stratocaster: only 3 left")
 
     def test_cumpara_epuizat_sau_inexistent(self):
         raspuns = self.cumpara({str(self.epuizat.pk): 1, "9999": 1})
@@ -125,8 +125,8 @@ class CosTest(TestCase):
         Instrument.objects.filter(pk=self.strat.pk).update(stock=1)
         Instrument.objects.filter(pk=self.tele.pk).update(stock=0)
         pagina = self.client.get("/cos_virtual")
-        self.assertContains(pagina, "Only 1 of the Stratocaster left now")
-        self.assertContains(pagina, "The Telecaster sold out since you added it")
+        self.assertContains(pagina, "Stratocaster: only 1 left now")
+        self.assertContains(pagina, "Telecaster sold out since you added it")
         self.assertEqual(list(pagina.context["de_restaurat"]), [str(self.strat.pk)])
         self.assertEqual(pagina.context["de_restaurat"][str(self.strat.pk)]["cantitate"], 1)
 
@@ -185,16 +185,16 @@ class CosTest(TestCase):
         # the confirmation, in HTML and text, with the order's own link and the offer of an account;
         # then (lab 10) the invoice, with its PDF, kept in temporar-facturi/oaspeti for a guest
         self.assertEqual(len(mail.outbox), 2)
-        self.assertEqual(mail.outbox[1].subject, f"Your invoice for order {comanda.pk}")
+        self.assertEqual(mail.outbox[1].subject, f"Your invoice for order {comanda.numar}")
         email = mail.outbox[0]
-        self.assertEqual((email.to, email.subject), (["maria@example.com"], f"Order {comanda.pk} is confirmed"))
+        self.assertEqual((email.to, email.subject), (["maria@example.com"], f"Order {comanda.numar} is confirmed"))
         self.assertIn(f"/comanda/{comanda.cod}", email.body)
         self.assertIn("2 × Stratocaster", email.body)
         self.assertIn(f"/inregistrare?comanda={comanda.cod}", email.body)
         self.assertEqual(email.alternatives[0].mimetype, "text/html")
 
         pagina = self.client.get(raspuns["Location"]).content.decode()
-        self.assertIn(f"Order {comanda.pk} is confirmed", pagina)
+        self.assertIn(f"Order {comanda.numar} is confirmed", pagina)
         self.assertIn("Order confirmed", pagina)  # the journey's first step
         self.assertIn("Create an account with that email", pagina)
 
@@ -226,7 +226,7 @@ class CosTest(TestCase):
         self.comanda(**OASPETE)
         comanda = Order.objects.get()
         self.client.logout()  # another browser: the link alone opens it
-        self.assertContains(self.client.get(f"/comanda/{comanda.cod}"), f"Order {comanda.pk}")
+        self.assertContains(self.client.get(f"/comanda/{comanda.cod}"), comanda.numar)
         self.assertEqual(self.client.get(f"/comanda/{uuid.uuid4()}").status_code, 404)
         self.assertEqual(self.client.get("/comanda/not-a-code").status_code, 404)
 
@@ -240,11 +240,11 @@ class CosTest(TestCase):
         self.assertContains(pagina, "Strada Lăpușneanu 12")
         self.assertContains(pagina, f'value="{self.acasa.pk}"')
         # managed on "Your details", which comes back here after
-        self.assertContains(pagina, '<a href="/profil/date?next=/cos/comanda#adrese">Manage your addresses</a>', html=True)
+        self.assertContains(pagina, '<a class="alegeri-link" href="/profil/date?next=/cos/comanda#adrese">Manage your addresses</a>', html=True)
 
         raspuns = self.comanda(adresa=self.acasa.pk)
         comanda = Order.objects.get()
-        self.assertRedirects(raspuns, f"/profil/comenzi/{comanda.pk}", fetch_redirect_response=False)
+        self.assertRedirects(raspuns, f"/profil/comenzi/{comanda.numar}", fetch_redirect_response=False)
         self.assertEqual((comanda.user, comanda.email), (self.ana, "ana@example.com"))
         self.assertIn("Strada Lăpușneanu 12", comanda.delivery_address)
         self.assertEqual(comanda.delivery_county, "Iași")
@@ -327,7 +327,7 @@ class CosTest(TestCase):
         self.adauga(self.strat)
         self.client.force_login(self.ana)
         pagina = self.client.get("/cos/comanda")
-        self.assertContains(pagina, '<input type="radio" name="adresa" value="cont" id="id_adresa_0" checked>', html=False)
+        self.assertContains(pagina, '<input type="radio" name="adresa" value="cont" id="id_adresa_salvata" checked>', html=False)
         self.assertContains(pagina, "Your address")
         self.comanda(adresa="cont")
         comanda = Order.objects.get()
@@ -359,15 +359,15 @@ class CosTest(TestCase):
         self.comanda(adresa=self.acasa.pk)
         comanda = Order.objects.get()
         lista = self.client.get("/profil/comenzi")
-        self.assertContains(lista, f"Order {comanda.pk}")
+        self.assertContains(lista, comanda.numar)
         self.assertContains(lista, "Arrives by")
         # a card payment still on Stripe's page isn't an order yet: not listed
         Order.objects.filter(pk=comanda.pk).update(status="placed")
-        self.assertNotContains(self.client.get("/profil/comenzi"), f"Order {comanda.pk}")
+        self.assertNotContains(self.client.get("/profil/comenzi"), comanda.numar)
         Order.objects.filter(pk=comanda.pk).update(status="processing")
         alt_client = get_user_model().objects.create_user("ion", "ion@example.com", "parola-lunga-123")
         self.client.force_login(alt_client)
-        self.assertEqual(self.client.get(f"/profil/comenzi/{comanda.pk}").status_code, 404)
+        self.assertEqual(self.client.get(f"/profil/comenzi/{comanda.numar}").status_code, 404)
         self.assertContains(self.client.get("/profil/comenzi"), "You haven't ordered anything yet.")
 
     def test_urmarire_trimite_linkul(self):
@@ -376,9 +376,9 @@ class CosTest(TestCase):
         comanda = Order.objects.get()
         mail.outbox.clear()
         # wrong email: the same page, and nothing sent
-        self.assertContains(self.client.post("/urmarire", {"numar": comanda.pk, "email": "alt@example.com"}), "Check your email")
+        self.assertContains(self.client.post("/urmarire", {"numar": comanda.numar, "email": "alt@example.com"}), "Check your email")
         self.assertEqual(len(mail.outbox), 0)
-        self.client.post("/urmarire", {"numar": comanda.pk, "email": "MARIA@example.com"})
+        self.client.post("/urmarire", {"numar": comanda.numar, "email": "MARIA@example.com"})
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn(f"/comanda/{comanda.cod}", mail.outbox[0].body)
 

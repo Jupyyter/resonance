@@ -252,7 +252,7 @@ class NoteTest(TestCase):
         self.assertContains(pagina, 'id="nota-4" name="nota" value="4" checked', html=False)
         self.assertEqual(Nota.objects.count(), 0)  # opening the link saves nothing yet
         raspuns = liniste(self.client.post, adresa, {"nota": "4"}, follow=True)
-        self.assertContains(raspuns, "Your 4-star rating is saved")
+        self.assertContains(raspuns, "Your rating is saved: 4 stars.")
         nota = Nota.objects.get()
         self.assertEqual((nota.utilizator, nota.instrument, nota.valoare), (self.ana, self.chitara, 4))
         # once only
@@ -282,6 +282,7 @@ class LogSqlTest(TestCase):
         self.admin = User.objects.create_user("site", "site@example.com", "parola-lunga-123")
         self.admin.groups.add(Group.objects.get(name=SITE))
         self.client.force_login(self.admin)
+        self.client.cookies["django_language"] = "ro"  # the lab's own texts
 
     def test_fiecare_accesare_cu_comenzile_ei(self):
         liniste(self.client.get, "/despre")

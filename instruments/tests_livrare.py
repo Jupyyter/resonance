@@ -78,23 +78,23 @@ class LivrareTest(TestCase):
     def test_pas_cu_pas(self):
         comanda = self.comanda()
         # lab 10: the invoice follows the confirmation, in its own email, with the PDF
-        self.assertEqual(self.subiecte(), [f"Order {comanda.pk} is confirmed", f"Your invoice for order {comanda.pk}"])
+        self.assertEqual(self.subiecte(), [f"Order {comanda.numar} is confirmed", f"Your invoice for order {comanda.numar}"])
         self.assertEqual(mail.outbox[1].attachments[0].mimetype, "application/pdf")
         self.assertEqual(list(comanda.events.values_list("step", flat=True)), ["confirmata"])
 
         livrare.avanseaza(comanda, self.la(comanda, 6))
         self.assertEqual(comanda.status, "shipped")
-        self.assertEqual(self.subiecte()[-1], f"Order {comanda.pk} is on its way")
+        self.assertEqual(self.subiecte()[-1], f"Order {comanda.numar} is on its way")
 
         livrare.avanseaza(comanda, self.la(comanda, 36))
-        self.assertEqual(self.subiecte()[-1], f"Order {comanda.pk} arrives today")
+        self.assertEqual(self.subiecte()[-1], f"Order {comanda.numar} arrives today")
         self.assertIn("Have 4,599 lei ready for the courier", mail.outbox[-1].body)
 
         livrare.avanseaza(comanda, self.la(comanda, 38))
         self.assertEqual(comanda.status, "delivered")
         self.assertIsNotNone(comanda.delivered_at)
         self.assertIsNotNone(comanda.paid_at)  # cash: paid to the courier on delivery
-        self.assertEqual(self.subiecte()[-1], f"Order {comanda.pk} was delivered")
+        self.assertEqual(self.subiecte()[-1], f"Order {comanda.numar} was delivered")
         self.assertEqual(comanda.events.count(), 8)
         self.assertTrue(comanda.se_poate_returna)
 
@@ -104,7 +104,7 @@ class LivrareTest(TestCase):
         livrare.avanseaza(comanda, self.la(comanda, 50))
         self.assertEqual(comanda.status, "delivered")
         self.assertEqual(self.subiecte(), [
-            f"Order {comanda.pk} is confirmed", f"Your invoice for order {comanda.pk}", f"Order {comanda.pk} was delivered",
+            f"Order {comanda.numar} is confirmed", f"Your invoice for order {comanda.numar}", f"Order {comanda.numar} was delivered",
         ])
         # each step at its own moment, not all at the moment of catching up
         momente = list(comanda.events.values_list("happened_at", flat=True))
@@ -127,7 +127,7 @@ class LivrareTest(TestCase):
         confirma(comanda)
         livrare.avanseaza(comanda, self.la(comanda, 5))
         self.assertEqual(comanda.status, "ready")
-        self.assertEqual(self.subiecte()[-1], f"Order {comanda.pk} is ready to collect")
+        self.assertEqual(self.subiecte()[-1], f"Order {comanda.numar} is ready to collect")
         self.assertTrue(comanda.se_poate_anula)  # not collected yet
 
     def test_estimare_si_traseu(self):

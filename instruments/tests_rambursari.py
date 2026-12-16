@@ -67,7 +67,7 @@ class AnulareReturTest(TestCase):
         self.client.post(f"/comanda/{comanda.cod}/anuleaza/confirma")
         comanda.refresh_from_db()
         self.assertEqual((comanda.status, self.stoc()), ("cancelled", 5))
-        self.assertEqual(mail.outbox[-1].subject, f"Order {comanda.pk} is cancelled")
+        self.assertEqual(mail.outbox[-1].subject, f"Order {comanda.numar} is cancelled")
         self.assertIn("Nothing was charged.", mail.outbox[-1].body)
         self.client.post(f"/comanda/{comanda.cod}/anuleaza/confirma")  # twice: the stock comes back once
         self.assertEqual(self.stoc(), 5)
@@ -116,14 +116,14 @@ class AnulareReturTest(TestCase):
         comanda.refresh_from_db()
         self.assertEqual(comanda.status, "returning")
         self.assertEqual(comanda.return_reason, "It arrived damaged: A crack in the neck.")
-        self.assertEqual(mail.outbox[-1].subject, f"Return of order {comanda.pk}")
+        self.assertEqual(mail.outbox[-1].subject, f"Return of order {comanda.numar}")
         self.assertEqual(self.stoc(), 4)  # still with the customer
 
         livrare.avanseaza(comanda, comanda.return_started_at + timedelta(seconds=27 * 60))
         self.assertEqual((comanda.status, comanda.refund_id), ("refunded", "re_1"))
         self.assertEqual(self.stoc(), 5)  # back on sale
         self.assertEqual(ramburseaza.call_count, 1)
-        self.assertEqual(mail.outbox[-1].subject, f"Refund for order {comanda.pk}")
+        self.assertEqual(mail.outbox[-1].subject, f"Refund for order {comanda.numar}")
         self.assertIn("back to your card (Visa •••• 4242)", mail.outbox[-1].body)
         # its page shows both journeys: there, and back
         pagina = self.client.get(f"/comanda/{comanda.cod}").content.decode()

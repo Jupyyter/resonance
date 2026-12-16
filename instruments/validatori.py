@@ -12,6 +12,8 @@ from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 # A "word": letters and digits only. [^\W_] is "a word character, but not _", so any Unicode letter
 # (ă, ș, é...) counts, and everything else (spaces, punctuation, _) separates words.
@@ -32,9 +34,9 @@ def cuvinte(text):
 def majuscula_si_litere(text):
     """Starts with a capital letter and has only letters, spaces and hyphens."""
     if not text[0].isupper():
-        raise ValidationError("Start with a capital letter.", code="fara_majuscula")
+        raise ValidationError(_("Start with a capital letter."), code="fara_majuscula")
     if not all(c.isalpha() or c in " -" for c in text):
-        raise ValidationError("Use only letters, spaces and hyphens.", code="caractere_nepermise")
+        raise ValidationError(_("Use only letters, spaces and hyphens."), code="caractere_nepermise")
 
 
 def majuscula_dupa_separator(text):
@@ -43,8 +45,9 @@ def majuscula_dupa_separator(text):
     for parte in re.split(r"[ -]+", text.strip(" -"))[1:]:
         if parte and not parte[0].isupper():
             raise ValidationError(
-                f"Each part of the name starts with a capital letter, “{parte}” too.",
+                _("Each part of the name starts with a capital letter, “%(parte)s” too."),
                 code="parte_fara_majuscula",
+                params={"parte": parte},
             )
 
 
@@ -55,10 +58,10 @@ def fara_linkuri(text):
     """No word starting with http:// or https://, and no three words joined by dots (a.b.c)."""
     for bucata in text.split():
         if bucata.lower().startswith(("http://", "https://")):
-            raise ValidationError("Links aren't allowed here.", code="link")
+            raise ValidationError(_("Links aren't allowed here."), code="link")
     if CUVINTE_CU_PUNCTE.search(text):
         raise ValidationError(
-            "Words joined by dots, like an address (shop.example.com), aren't allowed here.", code="adresa"
+            _("Words joined by dots, like an address (shop.example.com), aren't allowed here."), code="adresa"
         )
 
 
@@ -66,7 +69,7 @@ def fara_strigat(text):
     """Not written all in capitals (more than 3 letters and none of them lowercase)."""
     litere = [c for c in text if c.isalpha()]
     if len(litere) > 3 and all(c.isupper() for c in litere):
-        raise ValidationError("Please don't write it all in capitals.", code="majuscule")
+        raise ValidationError(_("Please don't write it all in capitals."), code="majuscule")
 
 
 # ---------- email, birth date, CNP ----------
@@ -75,7 +78,7 @@ def fara_strigat(text):
 def fara_email_temporar(email):
     domeniu = email.rsplit("@", 1)[-1].lower()
     if any(domeniu == d or domeniu.endswith("." + d) for d in EMAIL_TEMPORAR):
-        raise ValidationError("Temporary email addresses can't receive our answer. Use your usual one.", code="temporar")
+        raise ValidationError(_("Temporary email addresses can't receive our answer. Use your usual one."), code="temporar")
 
 
 def varsta(nascut, azi=None):
@@ -91,9 +94,9 @@ def varsta(nascut, azi=None):
 def major(nascut):
     """At least 18 years old. Uses varsta(), the same function that saves the sender's age."""
     if nascut > date.today():
-        raise ValidationError("The birth date can't be in the future.", code="viitor")
+        raise ValidationError(_("The birth date can't be in the future."), code="viitor")
     if varsta(nascut)[0] < 18:
-        raise ValidationError("You need to be at least 18 to send us a message.", code="minor")
+        raise ValidationError(_("You need to be at least 18 to send us a message."), code="minor")
 
 
 def data_din_cnp(cnp):
@@ -109,13 +112,13 @@ def data_din_cnp(cnp):
 def cnp_valid(cnp):
     """13 digits, starting with 1, 2, 5 or 6, and the next 6 digits are a real date (YYMMDD)."""
     if not cnp.isdigit():
-        raise ValidationError("A CNP has only digits.", code="cnp_cifre")
+        raise ValidationError(_("A CNP has only digits."), code="cnp_cifre")
     if len(cnp) != 13:
-        raise ValidationError(f"A CNP has exactly 13 digits; this one has {len(cnp)}.", code="cnp_lungime")
+        raise ValidationError(_("A CNP has exactly 13 digits; this one has %(n)s."), code="cnp_lungime", params={"n": len(cnp)})
     if cnp[0] not in "1256":
-        raise ValidationError("A CNP starts with 1, 2, 5 or 6.", code="cnp_inceput")
+        raise ValidationError(_("A CNP starts with 1, 2, 5 or 6."), code="cnp_inceput")
     if data_din_cnp(cnp) is None:
-        raise ValidationError("Digits 2 to 7 of a CNP are a birth date (YYMMDD), and these aren't a real date.", code="cnp_data")
+        raise ValidationError(_("Digits 2 to 7 of a CNP are a birth date (YYMMDD), and these aren't a real date."), code="cnp_data")
 
 
 # ---------- accounts and addresses (lab 6) ----------
@@ -124,7 +127,7 @@ def cnp_valid(cnp):
 # Used by the contact form and by the users' phone column.
 telefon_valid = RegexValidator(
     r"^(\+[1-9][0-9 ]{7,17}|0[0-9 ]{9,12})$",
-    "Write the number as 0721 000 000, or with + and the country code.",
+    gettext_lazy("Write the number as 0721 000 000, or with + and the country code."),
     code="telefon_invalid",
 )
 
@@ -158,7 +161,7 @@ def judet_roman(text):
         if fara_diacritice(judet) == cautat:
             return judet
     raise ValidationError(
-        "“%(judet)s” isn't a Romanian county. Write it like Cluj, Iași or București.",
+        _("“%(judet)s” isn't a Romanian county. Write it like Cluj, Iași or București."),
         code="judet_necunoscut",
         params={"judet": text},
     )
@@ -167,17 +170,17 @@ def judet_roman(text):
 def strada_cu_numar(text):
     """A street address has the street's name and a number: Strada Rezonanței 7."""
     if not any(c.isalpha() for c in text):
-        raise ValidationError("Write the street's name too, like Strada Rezonanței 7.", code="fara_nume_strada")
+        raise ValidationError(_("Write the street's name too, like Strada Rezonanței 7."), code="fara_nume_strada")
     if not any(c.isdigit() for c in text):
-        raise ValidationError("Add the number too, like Strada Rezonanței 7.", code="fara_numar")
+        raise ValidationError(_("Add the number too, like Strada Rezonanței 7."), code="fara_numar")
 
 
 def data_nasterii_plauzibila(nascut):
     """Not in the future, and not before 1900."""
     if nascut > date.today():
-        raise ValidationError("That date is in the future.", code="in_viitor")
+        raise ValidationError(_("That date is in the future."), code="in_viitor")
     if nascut.year < 1900:
-        raise ValidationError("Check the year: it's before 1900.", code="prea_vechi")
+        raise ValidationError(_("Check the year: it's before 1900."), code="prea_vechi")
 
 
 # ---------- 3D models (the Instrument's model_3d field) ----------
@@ -196,8 +199,8 @@ def model_glb(fisier):
         return
     if fisier.size > MARIME_MAXIMA_MODEL:
         raise ValidationError(
-            "This model is %(mb).0f MB; the most a product page can load quickly is 20 MB. "
-            "docs/model3d.md says how to make a model smaller.",
+            _("This model is %(mb).0f MB; the most a product page can load quickly is 20 MB. "
+              "docs/model3d.md says how to make a model smaller."),
             params={"mb": fisier.size / 1024 / 1024},
         )
     fisier.seek(0)
@@ -205,7 +208,7 @@ def model_glb(fisier):
     fisier.seek(0)  # back to the start, so saving it copies the whole file
     if antet[:4] != b"glTF" or int.from_bytes(antet[4:8], "little") != 2:
         raise ValidationError(
-            "This isn't a glTF 2 binary file (.glb). Export the model as .glb (glTF binary) and upload that."
+            _("This isn't a glTF 2 binary file (.glb). Export the model as .glb (glTF binary) and upload that.")
         )
 
 
@@ -254,11 +257,28 @@ def iban_valid(text):
     (A=10 ... Z=35), and the whole number divided by 97 leaves 1. A typo almost never passes."""
     iban = iban_curat(text)
     if not re.fullmatch(r"[A-Z]{2}[0-9]{2}[A-Z0-9]+", iban):
-        raise ValidationError("Write the IBAN as it is on your bank statement, like RO49 AAAA 1B31 0075 9384 0000.", code="iban_forma")
+        raise ValidationError(_("Write the IBAN as it is on your bank statement, like RO49 AAAA 1B31 0075 9384 0000."), code="iban_forma")
     if iban.startswith("RO") and len(iban) != 24:
-        raise ValidationError("A Romanian IBAN has 24 characters; this one has %(n)s.", code="iban_lungime", params={"n": len(iban)})
+        raise ValidationError(_("A Romanian IBAN has 24 characters; this one has %(n)s."), code="iban_lungime", params={"n": len(iban)})
     if not 15 <= len(iban) <= 34:
-        raise ValidationError("An IBAN has between 15 and 34 characters; this one has %(n)s.", code="iban_lungime", params={"n": len(iban)})
+        raise ValidationError(_("An IBAN has between 15 and 34 characters; this one has %(n)s."), code="iban_lungime", params={"n": len(iban)})
     cifre = "".join(str(int(c, 36)) for c in iban[4:] + iban[:4])
     if int(cifre) % 97 != 1:
-        raise ValidationError("This IBAN has a typo somewhere: its check digits don't match. Copy it from your bank's app.", code="iban_control")
+        raise ValidationError(_("This IBAN has a typo somewhere: its check digits don't match. Copy it from your bank's app."), code="iban_control")
+
+
+# ---------- Order numbers ----------
+
+PREFIX_COMANDA = "RES"  # the first letters of every order's number: RES-4831-7059 (models.numar_de_comanda)
+
+
+def numar_comanda_curat(text):
+    """An order's number the way it's stored, RES-4831-7059, however it was typed: "res 4831 7059",
+    "48317059"... An error when it can't be one, so a digit left out is noticed while typing it."""
+    cifre = re.sub(r"\D", "", text or "")
+    if len(cifre) != 8:
+        raise ValidationError(
+            _("An order number has 8 digits, like RES-4831-7059; this one has %(n)s."),
+            code="numar_comanda", params={"n": len(cifre)},
+        )
+    return f"{PREFIX_COMANDA}-{cifre[:4]}-{cifre[4:]}"

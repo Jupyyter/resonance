@@ -25,9 +25,10 @@ from django.core.management.base import BaseCommand
 
 from instruments.models import Instrument
 from instruments.validatori import finisaje_glb
+from instruments.vocabular import CREDIT_EXEMPLU
 
 DOSAR = Path(settings.BASE_DIR) / "date_exemplu"
-CREDIT = "a simplified stand-in made by Resonance, not this exact model"
+CREDIT = CREDIT_EXEMPLU  # shown translated under the model (vocabular.py)
 MEDIA = "exemplu"  # the copies go to media/exemplu/modele3d/ and media/exemplu/poze/
 
 # For each category: its usual model, then (words in the name, another model) rules. The first

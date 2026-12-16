@@ -16,11 +16,14 @@ from django.contrib.sessions.models import Session
 from django.core import serializers
 from django.db import transaction
 from django.db.models import Avg, Count
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy, ngettext
 
 from . import emailuri, note
 from .grupuri import PRODUSE
 from .models import Accesare, Instrument, Nota, Profile, User
+from .vocabular import minute
 
 jurnal = logging.getLogger(__name__)
 
@@ -49,11 +52,12 @@ def sterge_neconfirmati():
 # ---------- task 3.2: the newsletter ----------
 
 def _instrument_pentru_email(instrument):
+    """Its name, price and category, in the language active now (the reader's)."""
     return {
         "nume": instrument.name,
         "pret": emailuri.lei(instrument.price),
         "link": emailuri.adresa_completa(instrument.get_absolute_url()),
-        "categorie": instrument.category.name,
+        "categorie": instrument.category.nume_local,
         "stoc": instrument.stock,
     }
 
@@ -86,13 +90,13 @@ def continut_newsletter(utilizator, azi=None, noroc=None):
                      .filter(cate__gt=0).order_by("-nota", "-cate")[:3])
     ultimele = list(in_stoc.filter(stock__lte=settings.STOC_SCAZUT).order_by("stock", "name")[:4])
 
-    an, saptamana, _ = azi.isocalendar()
+    an, saptamana, zi = azi.isocalendar()
     return {
         "utilizator": utilizator,
         "numar": f"{an}/{saptamana}",
         "al_saptamanii": al_saptamanii and _instrument_pentru_email(al_saptamanii),
         "noi": [_instrument_pentru_email(i) for i in noi],
-        "categorie": categorie.name if categorie else "",
+        "categorie": categorie.nume_local if categorie else "",
         "alese": [_instrument_pentru_email(i) for i in alese],
         "ultimele": [_instrument_pentru_email(i) for i in ultimele],
         "link_produse": emailuri.adresa_completa("/produse"),
@@ -107,18 +111,31 @@ def destinatari_newsletter():
 
 
 def trimite_newsletter():
-    """Every Z at O: the newsletter, to each account older than X minutes. Returns how many went."""
+    """Every Z at O: the newsletter, to each account older than X minutes, in the language of each.
+    Returns how many went."""
     trimise = 0
     noroc = random.Random()
     for utilizator in destinatari_newsletter():
-        context = continut_newsletter(utilizator, noroc=noroc)
-        if emailuri.trimite(utilizator.email, f"Resonance this week, no. {context['numar']}", "newsletter", context):
-            trimise += 1
+        with translation.override(utilizator.limba):
+            context = continut_newsletter(utilizator, noroc=noroc)
+            subiect = _("Resonance this week, no. %(numar)s") % {"numar": context["numar"]}
+            if emailuri.trimite(utilizator.email, subiect, "newsletter", context):
+                trimise += 1
     jurnal.info("Newsletter sent to %s accounts.", trimise)
     return trimise
 
 
 # ---------- task 3.3, ours: low stock, every M minutes ----------
+
+def _rest_in_stoc(instrument):
+    """ "2 left; distributor Audio Nord, comenzi@audionord.example" """
+    rest = _("%(numar)s left") % {"numar": instrument.stock}
+    if instrument.distributor:
+        rest += "; " + _("distributor %(nume)s, %(email)s") % {
+            "nume": instrument.distributor.name, "email": instrument.distributor.email,
+        }
+    return rest
+
 
 def alerta_stoc():
     """Every M minutes: the instruments sold in the last M minutes that are down to STOC_SCAZUT or
@@ -134,24 +151,25 @@ def alerta_stoc():
     )
     if not scazute:
         return []
-    adrese = list(User.objects.filter(groups__name=PRODUSE, is_active=True).exclude(email="").values_list("email", flat=True))
-    detalii = [
-        (i.name, f"{i.stock} left" + (f"; distributor {i.distributor.name}, {i.distributor.email}" if i.distributor else ""))
-        for i in scazute
-    ]
-    subiect = f"Low stock: {len(scazute)} instrument{'s' if len(scazute) > 1 else ''}"
-    for adresa in adrese:
-        emailuri.trimite(adresa, subiect, "admin", {
-            "subiect": subiect,
-            "paragrafe": [
-                f"These sold in the last {settings.STOC_VERIFICARE_MINUTE} minutes and are down to "
-                f"{settings.STOC_SCAZUT} or fewer. At 0 they show as unavailable, and nobody can buy them.",
-            ],
-            "detalii": detalii,
-            "moment": timezone.localtime().strftime("%d.%m.%Y %H:%M"),
-            "logo": False,
-        })
-    jurnal.info("Low stock announced to %s product admins: %s.", len(adrese), ", ".join(i.name for i in scazute))
+    admini = list(User.objects.filter(groups__name=PRODUSE, is_active=True).exclude(email=""))
+    for admin in admini:
+        with translation.override(admin.limba):  # each in their own language
+            subiect = ngettext("Low stock: %(numar)s instrument", "Low stock: %(numar)s instruments", len(scazute)) % {
+                "numar": len(scazute),
+            }
+            emailuri.trimite(admin.email, subiect, "admin", {
+                "subiect": subiect,
+                "paragrafe": [
+                    _("These sold in the last %(minute)s and are down to %(prag)s or fewer. At 0 they show as "
+                      "unavailable, and nobody can buy them.") % {
+                        "minute": minute(settings.STOC_VERIFICARE_MINUTE), "prag": settings.STOC_SCAZUT,
+                    },
+                ],
+                "detalii": [(i.name, _rest_in_stoc(i)) for i in scazute],
+                "moment": timezone.localtime().strftime("%d.%m.%Y %H:%M"),
+                "logo": False,
+            })
+    jurnal.info("Low stock announced to %s product admins: %s.", len(admini), ", ".join(i.name for i in scazute))
     return scazute
 
 
@@ -173,7 +191,7 @@ def curatenie():
         for subdosar in dosar.iterdir():
             if subdosar.is_dir() and not any(subdosar.iterdir()):
                 subdosar.rmdir()
-    sesiuni, _ = Session.objects.filter(expire_date__lt=timezone.now()).delete()
+    sesiuni = Session.objects.filter(expire_date__lt=timezone.now()).delete()[0]
     jurnal.info("Clean-up: %s old invoices and %s expired sessions deleted.", facturi, sesiuni)
     return facturi, sesiuni
 
@@ -227,14 +245,14 @@ def arhiveaza_accesari():
 
 # The details of DATE_IMPORTANTE, as the messages name them, and how to tell one is missing
 DETALII_IMPORTANTE = {
-    "phone": ("phone number", lambda u: not u.phone),
-    "adresa": ("delivery address", lambda u: not u.addresses.exists()),
+    "phone": (gettext_lazy("phone number"), lambda u: not u.phone),
+    "adresa": (gettext_lazy("delivery address"), lambda u: not u.addresses.exists()),
 }
 
 
 def date_importante_lipsa(utilizator):
     """The names of the important details this account hasn't filled in: ["phone number", ...]."""
-    return [nume for camp, (nume, lipseste) in DETALII_IMPORTANTE.items()
+    return [str(nume) for camp, (nume, lipseste) in DETALII_IMPORTANTE.items()
             if camp in settings.DATE_IMPORTANTE and lipseste(utilizator)]
 
 
@@ -281,13 +299,15 @@ def cere_nota(utilizator_id, instrument_id):
         return False  # not now; next month, if that changes
     baza = emailuri.adresa_completa(f"/nota/{note.cheie(utilizator_id, instrument_id)}")
     cumparat = note.cumparaturi(utilizator_id, instrument_id).order_by("order__confirmed_at").first().order.confirmed_at
-    context = {
-        "utilizator": utilizator,
-        "instrument": _instrument_pentru_email(instrument),
-        "cumparat": timezone.localtime(cumparat),
-        "stele": [(n, f"{baza}?nota={n}") for n in range(1, 6)],
-    }
-    trimis = emailuri.trimite(utilizator.email, f"How is your {instrument.name}? Rate it in one click", "nota", context)
+    with translation.override(utilizator.limba):
+        trimis = emailuri.trimite(
+            utilizator.email, _("How is your %(instrument)s? Rate it in one click") % {"instrument": instrument.name}, "nota", {
+                "utilizator": utilizator,
+                "instrument": _instrument_pentru_email(instrument),
+                "cumparat": timezone.localtime(cumparat),
+                "stele": [(n, f"{baza}?nota={n}") for n in range(1, 6)],
+            },
+        )
     if trimis:
         jurnal.info("Asked %s to rate %s.", utilizator.username, instrument.name)
     return trimis
@@ -296,4 +316,4 @@ def cere_nota(utilizator_id, instrument_id):
 def cere_note_acum():
     """For the presentation (programare --acum note): every rating request there is, now, instead
     of on its day of the month. Returns how many emails went."""
-    return sum(cere_nota(u, i) is True for u, i, _ in note.cumparari_fara_nota())
+    return sum(cere_nota(u, i) is True for u, i, moment in note.cumparari_fara_nota())

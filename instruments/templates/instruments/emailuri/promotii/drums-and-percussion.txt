@@ -1,20 +1,20 @@
-{% comment %}Lab 7, task 2: the promotion email for drums and percussion. Plain text: send_mass_mail() can't send HTML. Its variables: subiect (the subject), data_expirare (when it ends), nume_promotie, mesaj, nume_client, instrumente (the ones of this category the person looked at), link, link_dezabonare.{% endcomment %}{% autoescape off %}{{ subiect }}
+{% load i18n %}{% comment %}Lab 7, task 2: the promotion email for drums and percussion. Plain text: send_mass_mail() can't send HTML. Its variables: subiect (the subject), data_expirare (when it ends), nume_promotie, mesaj, nume_client, instrumente (the ones of this category the person looked at), link, link_dezabonare. In the account's language, like its other emails (promotii.mesaj).{% endcomment %}{% autoescape off %}{{ subiect }}
 
-Hello {{ nume_client }},
+{% blocktranslate with nume=nume_client %}Hello {{ nume }},{% endblocktranslate %}
 
 {{ mesaj }}
 
-You've been looking at drums and percussion lately{% if instrumente %}: {{ instrumente|join:", " }}{% endif %}.
+{% if instrumente %}{% blocktranslate with lista=instrumente|join:", " %}You've been looking at drums and percussion lately: {{ lista }}.{% endblocktranslate %}{% else %}{% translate "You've been looking at drums and percussion lately." %}{% endif %}
 
-Our kits leave the workshop with the heads seated and tuned, the hardware tightened and, for electronic kits, every pad and trigger checked, so the first rehearsal starts with playing, not with a drum key.
+{% translate "Our kits leave the workshop with the heads seated and tuned, the hardware tightened and, for electronic kits, every pad and trigger checked, so the first rehearsal starts with playing, not with a drum key." %}
 
-See the drums and percussion: {{ link }}
+{% translate "See the drums and percussion" %}: {{ link }}
 
-{{ nume_promotie }} lasts until {{ data_expirare }}.
+{% blocktranslate with nume=nume_promotie data=data_expirare %}{{ nume }} lasts until {{ data }}.{% endblocktranslate %}
 
 {{ companie.name }}, {{ companie.address }}
 {{ companie.phone }}, {{ companie.email }}
 
-You get this email because you looked at drums and percussion on our site, and your account takes offers.
-To stop them: {{ link_dezabonare }}
+{% translate "You get this email because you looked at drums and percussion on our site, and your account takes offers." %}
+{% translate "To stop them:" %} {{ link_dezabonare }}
 {% endautoescape %}

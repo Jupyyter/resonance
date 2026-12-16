@@ -1,23 +1,23 @@
-{% autoescape off %}Newsletter no. {{ numar }}
+{% load i18n %}{% autoescape off %}{% blocktranslate %}Newsletter no. {{ numar }}{% endblocktranslate %}
 
-Hello {{ utilizator.first_name|default:utilizator.username }}, here's the shop this week.
+{% blocktranslate with nume=utilizator.first_name|default:utilizator.username %}Hello {{ nume }}, here's the shop this week{% endblocktranslate %}
 {% if al_saptamanii %}
-INSTRUMENT OF THE WEEK
+{% filter upper %}{% translate "Instrument of the week" %}{% endfilter %}
 {{ al_saptamanii.nume }} ({{ al_saptamanii.categorie }}), {{ al_saptamanii.pret }}
 {{ al_saptamanii.link }}
 {% endif %}{% if noi %}
-NEW IN THE SHOP
+{% filter upper %}{% translate "New in the shop" %}{% endfilter %}
 {% for i in noi %}- {{ i.nume }}, {{ i.pret }}: {{ i.link }}
 {% endfor %}{% endif %}{% if alese %}
-{% if categorie %}PICKED FOR YOU, FROM {{ categorie|upper }}{% else %}OUR CUSTOMERS' FAVOURITES{% endif %}
+{% filter upper %}{% if categorie %}{% blocktranslate %}Picked for you: {{ categorie }}{% endblocktranslate %}{% else %}{% translate "Our customers' favourites" %}{% endif %}{% endfilter %}
 {% for i in alese %}- {{ i.nume }}, {{ i.pret }}: {{ i.link }}
 {% endfor %}{% endif %}{% if ultimele %}
-THE LAST FEW
-{% for i in ultimele %}- {{ i.nume }}, {{ i.pret }}: only {{ i.stoc }} left. {{ i.link }}
+{% filter upper %}{% translate "The last few" %}{% endfilter %}
+{% for i in ultimele %}- {{ i.nume }}, {{ i.pret }}: {% blocktranslate with numar=i.stoc %}only {{ numar }} left{% endblocktranslate %}. {{ i.link }}
 {% endfor %}{% endif %}
-Every instrument: {{ link_produse }}
+{% translate "See every instrument" %}: {{ link_produse }}
 
 --
 {{ companie.name }}, {{ companie.address }}
-You get this newsletter because you have an account at {{ companie.name }}.
+{% blocktranslate with firma=companie.name %}You get this newsletter because you have an account at {{ firma }}.{% endblocktranslate %}
 {% endautoescape %}

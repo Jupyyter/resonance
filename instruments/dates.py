@@ -1,4 +1,5 @@
-"""Dates written in Romanian, e.g. "Joi, 2 Octombrie 2025".
+"""Dates written the way lab 1 asks, e.g. "Joi, 2 Octombrie 2025"; on the pages in English,
+"Thursday, 2 October 2025".
 
 Written once here and imported wherever a date is shown (the /info page, the Accesare class,
 later the /log page), so the same code never exists in two places.
@@ -10,10 +11,18 @@ So the names come from our own lists instead.
 
 from datetime import datetime
 
+from django.utils.translation import get_language
+
 ZILE = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"]  # weekday() 0 = Monday
 LUNI = [
     "Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie",
     "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie",
+]
+# the same for the pages in English: not strftime()'s, which follow the computer's own language
+ZILE_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+LUNI_EN = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
 ]
 
 # The format the lab asks for: [zi din săptămână], [zi din lună] [numele lunii] [an]
@@ -21,8 +30,9 @@ FORMAT_DATA = "%A, %-d %B %Y"
 FORMAT_ORA = "%H:%M:%S"
 
 
-def formateaza_data(moment: datetime, format: str = FORMAT_DATA) -> str:
-    """Like moment.strftime(format), but with Romanian day and month names.
+def formateaza_data(moment: datetime, format: str = FORMAT_DATA, limba: str | None = None) -> str:
+    """Like moment.strftime(format), but with Romanian day and month names (English ones on the
+    pages in English: limba is "ro" or "en", by default the page's language).
 
     Understands every strftime code (%Y, %H, %M ...) plus:
       %A / %a  the weekday, in full / first 3 letters  (Joi / Joi)
@@ -30,6 +40,7 @@ def formateaza_data(moment: datetime, format: str = FORMAT_DATA) -> str:
       %-d, %-m, %-H ...  the number without a leading zero (2 instead of 02).
       Python on Linux understands "%-d" but Windows doesn't, so we handle it ourselves.
     """
+    zile, luni = (ZILE_EN, LUNI_EN) if (limba or get_language()) == "en" else (ZILE, LUNI)
     parts = []
     i = 0
     while i < len(format):
@@ -44,13 +55,13 @@ def formateaza_data(moment: datetime, format: str = FORMAT_DATA) -> str:
             code = format[i + 2]
 
         if code == "A":
-            text = ZILE[moment.weekday()]
+            text = zile[moment.weekday()]
         elif code == "a":
-            text = ZILE[moment.weekday()][:3]
+            text = zile[moment.weekday()][:3]
         elif code == "B":
-            text = LUNI[moment.month - 1]
+            text = luni[moment.month - 1]
         elif code == "b":
-            text = LUNI[moment.month - 1][:3]
+            text = luni[moment.month - 1][:3]
         else:
             # Any other code: let Python do it. One code at a time, so strftime() only ever
             # sees plain ASCII (Windows has trouble with letters like "ă" inside formats).

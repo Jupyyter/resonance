@@ -18,6 +18,8 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.translation import get_language
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from . import plati
@@ -32,11 +34,13 @@ jurnal = logging.getLogger(__name__)
 def _spune_ce_s_a_schimbat(request, schimbate):
     for instrument in schimbate:
         if instrument is None:
-            messages.warning(request, "An instrument in your cart is no longer sold here, so it was taken out.")
+            messages.warning(request, _("An instrument in your cart is no longer sold here, so it was taken out."))
         elif instrument.stock == 0:
-            messages.warning(request, f"The {instrument.name} sold out since you added it, so it was taken out.")
+            messages.warning(request, _("%(instrument)s sold out since you added it, so it was taken out.") % {"instrument": instrument.name})
         else:
-            messages.warning(request, f"Only {instrument.stock} of the {instrument.name} left now: your cart was changed to that.")
+            messages.warning(request, _("%(instrument)s: only %(numar)s left now, so your cart was changed to that.") % {
+                "instrument": instrument.name, "numar": instrument.stock,
+            })
 
 
 def date_produs(instrument):
@@ -47,7 +51,7 @@ def date_produs(instrument):
         "stoc": instrument.stock,
         "url": instrument.get_absolute_url(),
         "imagine": instrument.image.url if instrument.image else "",
-        "categorie": instrument.category.name,
+        "categorie": instrument.category.nume_local,
     }
 
 
@@ -69,7 +73,7 @@ def cumpara(request):
         produse = json.loads(request.body or b"{}")["produse"]
         cerute = {int(id): int(rand["cantitate"] if isinstance(rand, dict) else rand) for id, rand in produse.items()}
     except (ValueError, KeyError, TypeError, AttributeError):
-        return JsonResponse({"ok": False, "mesaj": "The cart couldn't be read. Reload the page and try again."}, status=400)
+        return JsonResponse({"ok": False, "mesaj": _("The cart couldn't be read. Reload the page and try again.")}, status=400)
     _dupa_plata(request)  # a card payment still open was for the cart as it was: it's settled first
     cos = Cos(request)
     cos.goleste()
@@ -80,13 +84,15 @@ def cumpara(request):
             continue
         if cos.seteaza(instrument, cerut) < cerut:
             if instrument.out_of_stock:
-                messages.warning(request, f"The {instrument.name} sold out meanwhile, so it isn't in this order.")
+                messages.warning(request, _("%(instrument)s sold out meanwhile, so it isn't in this order.") % {"instrument": instrument.name})
             else:
-                messages.warning(request, f"Only {instrument.stock} of the {instrument.name} left: the order has that many.")
+                messages.warning(request, _("%(instrument)s: only %(numar)s left, so the order has that many.") % {
+                    "instrument": instrument.name, "numar": instrument.stock,
+                })
     if not cos.continut:
         return JsonResponse({
             "ok": False,
-            "mesaj": "None of these can be bought right now: they sold out or left the shop.",
+            "mesaj": _("None of these can be bought right now: they sold out or left the shop."),
             "produse": {str(i.pk): date_produs(i) for i in instrumente.values()},
         })
     return JsonResponse({"ok": True, "redirect": reverse("instruments:cos_comanda")})
@@ -157,11 +163,11 @@ def _dupa_plata(request):
         platita = termina_plata(request)
     except stripe.StripeError:
         jurnal.warning("Couldn't settle a card payment with Stripe.", exc_info=True)
-        messages.warning(request, "The card payment service didn't answer, so the payment you started is still open. Try again in a minute.")
+        messages.warning(request, _("The card payment service didn't answer, so the payment you started is still open. Try again in a minute."))
         comanda = Order.objects.filter(cod=request.session.get(CHEIE_PLATA)).first()
         return {str(r.instrument_id): r.quantity for r in comanda.items.all()} if comanda else {}
     if platita is not None:
-        messages.success(request, f"Order {platita.pk} is paid. Thank you! Its instruments left your cart.")
+        messages.success(request, _("Order %(numar)s is paid. Thank you! Its instruments left your cart.") % {"numar": platita.numar})
     return {}
 
 
@@ -176,10 +182,10 @@ def plaseaza(request):
         platita = termina_plata(request)  # back from Stripe without paying, or here again meanwhile
     except stripe.StripeError:
         jurnal.warning("Couldn't settle a card payment with Stripe.", exc_info=True)
-        messages.error(request, "The card payment service didn't answer, so the payment you started is still open. Try again in a minute.")
+        messages.error(request, _("The card payment service didn't answer, so the payment you started is still open. Try again in a minute."))
         return redirect("instruments:cos_virtual")
     if platita is not None:
-        messages.success(request, f"Order {platita.pk} is paid already. Thank you!")
+        messages.success(request, _("Order %(numar)s is paid already. Thank you!") % {"numar": platita.numar})
         return redirect(platita)
 
     cos = Cos(request)
@@ -189,7 +195,7 @@ def plaseaza(request):
         _spune_ce_s_a_schimbat(request, schimbate)
         return redirect("instruments:cos_virtual")
     if not randuri:
-        messages.info(request, "Your cart is empty: add an instrument first.")
+        messages.info(request, _("Your cart is empty: add an instrument first."))
         return redirect("instruments:cos_virtual")
 
     cont = request.user if request.user.is_authenticated else None
@@ -208,6 +214,7 @@ def plaseaza(request):
         "form": form,
         "randuri": randuri,
         "total": total(randuri),
+        "zile_retur": settings.RETURN_DAYS,
         "plata_card": plati.configurat(),
         "sandbox": plati.in_sandbox(),
         # while developing, say why there's no card payment, instead of just leaving it out
@@ -222,7 +229,7 @@ def plaseaza(request):
         try:
             comanda = plaseaza_comanda(cos, **date_)
         except StocInsuficient:
-            messages.error(request, "Someone bought some of these while you were ordering. Here's what's left.")
+            messages.error(request, _("Someone bought some of these while you were ordering. Here's what's left."))
             return redirect("instruments:cos_virtual")
         if cont and form.adresa_noua and form.cleaned_data.get("salveaza"):
             _salveaza_adresa(cont, date_)
@@ -239,11 +246,13 @@ def plaseaza(request):
         cos.goleste()
         request.session.pop(CHEIE_ALEGERI, None)
         confirma(comanda)  # cash on delivery: confirmed now, and the confirmation email goes
-        messages.success(request, f"Thank you! Order {comanda.pk} is confirmed. We've emailed {comanda.email}.")
+        messages.success(request, _("Thank you! Order %(numar)s is confirmed. We've emailed %(email)s.") % {
+            "numar": comanda.numar, "email": comanda.email,
+        })
         return redirect(comanda)
 
     if request.method == "POST":
-        messages.error(request, "The order wasn't placed. The notes next to the fields say what to change.")
+        messages.error(request, _("The order wasn't placed. The notes next to the fields say what to change."))
     return render(request, "instruments/comanda_noua.html", context)
 
 
@@ -257,7 +266,8 @@ def _salveaza_adresa(cont, date_):
     numar = cont.addresses.count()
     Address.objects.create(
         user=cont,
-        label="Home" if numar == 0 else f"Address {numar + 1}",
+        # a name it can be told apart by, in the language of the page; it can be changed later
+        label=_("Home") if numar == 0 else _("Address %(numar)s") % {"numar": numar + 1},
         full_name=date_["nume"],
         phone=date_["telefon"],
         street=date_["strada"],
@@ -277,10 +287,10 @@ def _spre_pagina_stripe(request, comanda):
             request.build_absolute_uri(reverse("instruments:cos_comanda")),
         )
     except stripe.StripeError:
-        jurnal.exception("Stripe didn't make a payment page for order %s.", comanda.pk)
+        jurnal.exception("Stripe didn't make a payment page for order %s.", comanda.numar)
         renunta_la_comanda(comanda)  # back on sale, the hold deleted; the cart is still full
         request.session.pop(CHEIE_PLATA, None)
-        messages.error(request, "The card payment service didn't answer, so nothing was ordered. Try again in a minute.")
+        messages.error(request, _("The card payment service didn't answer, so nothing was ordered. Try again in a minute."))
         return redirect("instruments:cos_comanda")
     comanda.stripe_session = sesiune.id
     comanda.save(update_fields=["stripe_session"])
@@ -297,13 +307,17 @@ def _plateste_cu_cardul_salvat(request, cos, comanda, id_card):
     except stripe.CardError as eroare:
         renunta_la_comanda(comanda)
         request.session.pop(CHEIE_PLATA, None)
-        messages.error(request, f"{eroare.user_message or 'Your bank refused the payment.'} Nothing was charged: try another card.")
+        # Stripe says why in English only; in Romanian, the bank's refusal is enough
+        motiv = eroare.user_message if get_language() == "en" else ""
+        messages.error(request, _("%(motiv)s Nothing was charged: try another card.") % {
+            "motiv": motiv or _("Your bank refused the payment."),
+        })
         return redirect("instruments:cos_comanda")
     except stripe.StripeError:
-        jurnal.exception("Stripe didn't take the payment for order %s.", comanda.pk)
+        jurnal.exception("Stripe didn't take the payment for order %s.", comanda.numar)
         renunta_la_comanda(comanda)
         request.session.pop(CHEIE_PLATA, None)
-        messages.error(request, "The card payment service didn't answer, so nothing was ordered. Try again in a minute.")
+        messages.error(request, _("The card payment service didn't answer, so nothing was ordered. Try again in a minute."))
         return redirect("instruments:cos_comanda")
     comanda.stripe_payment = plata.id
     comanda.save(update_fields=["stripe_payment"])

@@ -1,0 +1,20 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+{# An error in the site's own code, with DEBUG off. Django shows this file by its name, and gives it #}
+{# nothing: no user, no menu, no styles, because the error may be in any of them. So it stands alone. #}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% translate "Something went wrong" %} | Resonance</title>
+  <style>
+    body { max-width: 34rem; margin: 0 auto; padding: 15vh 1.25rem 2rem; background: #e8eceb; color: #2b1b21; font: 1.06rem/1.6 system-ui, sans-serif; }
+    h1 { margin: 0 0 1rem; font-size: 2.2rem; line-height: 1.1; }
+    a { color: #2d6b5d; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>{% translate "Something went wrong" %}</h1>
+  <p>{% translate "The page couldn't be made, and the mistake is ours, not yours. Try again in a minute." %}</p>
+  <p><a href="/">{% translate "Back to the home page" %}</a></p>
+</body>
+</html>

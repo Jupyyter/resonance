@@ -1,15 +1,15 @@
-{% autoescape off %}Hello {{ user.first_name|default:user.username }},
+{% load i18n %}{% autoescape off %}{% blocktranslate with nume=user.first_name|default:user.username %}Hello {{ nume }},{% endblocktranslate %}
 
-Someone, we hope you, asked for a new password for your {{ companie.name }} account.
+{% blocktranslate with firma=companie.name %}Someone, we hope you, asked for a new password for your {{ firma }} account.{% endblocktranslate %}
 
-Your username is: {{ user.username }}
+{% translate "Your username is:" %} {{ user.username }}
 {% if not user.has_usable_password %}
-Your account has no password: you sign in with {% if user.google_id and user.github_id %}Google or GitHub{% elif user.github_id %}GitHub{% else %}Google{% endif %}, and that still works, with the button on the log in page. If you'd also like to log in with your username, the link below sets a password.
+{% if user.google_id and user.github_id %}{% translate "Your account has no password: you sign in with Google or GitHub, and that still works." %}{% elif user.github_id %}{% translate "Your account has no password: you sign in with GitHub, and that still works." %}{% else %}{% translate "Your account has no password: you sign in with Google, and that still works." %}{% endif %} {% translate "If you'd also like to log in with your username, the link below sets a password." %}
 {% endif %}
-To choose a new password, open this link. It works for an hour, and only once:
+{% translate "To choose a new password, open this link. It works for an hour, and only once:" %}
 {{ protocol }}://{{ domain }}{% url 'instruments:parola_noua' uidb64=uid token=token %}
 
-If you didn't ask for this, ignore this email: nothing changes until the link is used.
+{% translate "If you didn't ask for this, ignore this email: nothing changes until the link is used." %}
 
 {{ companie.name }}
 {{ companie.phone }}, {{ companie.email }}

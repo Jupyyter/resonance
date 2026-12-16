@@ -1,3 +1,4 @@
+{% load i18n %}
 {# type carduri: list[dict] #}
 {# type carduri_pe_pagina: list[dict] #}
 {# type eroare_carduri: bool #}
@@ -13,12 +14,12 @@
 {% partialdef fisa %}
 <li class="fisa card-salvat">
   <span class="card-eticheta"><i class="fa-solid fa-credit-card" aria-hidden="true"></i> {{ c.eticheta }}</span>
-  <span class="card-expira">Expires {{ c.expira }}</span>
+  <span class="card-expira">{% blocktranslate with data=c.expira %}Expires {{ data }}{% endblocktranslate %}</span>
   <form method="post" action="{% url 'instruments:sterge_card' %}">
     {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <input type="hidden" name="card" value="{{ c.id }}">
     {% if in_panou %}<input type="hidden" name="toate" value="carduri">{% endif %}
-    <button type="submit" class="buton-link">Remove<span class="vizual-ascuns"> {{ c.eticheta }}</span></button>
+    <button type="submit" class="buton-link">{% translate "Remove" %}<span class="vizual-ascuns"> {{ c.eticheta }}</span></button>
   </form>
 </li>
 {% endpartialdef %}
@@ -31,37 +32,37 @@
   {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   {% if in_panou %}<input type="hidden" name="toate" value="carduri">{% endif %}
   <button type="submit" class="{{ clasa }}"{% if card_in_pagina %}{% if not in_panou %} data-panou="panou-carduri"{% endif %} data-vedere="card-nou"{% endif %}>
-    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add a card
+    <i class="fa-solid fa-plus" aria-hidden="true"></i> {% translate "Add a card" %}
   </button>
 </form>
 {% endpartialdef %}
 
 <section class="parte-cont" id="carduri" aria-labelledby="titlu-carduri">
-  <h2 id="titlu-carduri">Saved cards</h2>
-  <p class="ajutor-grup">A saved card pays at checkout in one click, without going to Stripe's page. Stripe keeps the card; this site only knows its last four digits.</p>
+  <h2 id="titlu-carduri">{% translate "Saved cards" %}</h2>
+  <p class="ajutor-grup">{% translate "A saved card pays at checkout in one click, without going to Stripe's page. Stripe keeps the card; this site only knows its last four digits." %}</p>
   {% include "instruments/mesaje_site.html" with messages=mesaje_carduri %}
 
   {% if not plata_card %}
-    <p class="nota-dezvoltare">Card payments are off on this copy of the site: <code>.env</code> has no <code>STRIPE_SECRET_KEY</code>. docs/plati.md shows how to get a free sandbox key.</p>
+    <p class="nota-dezvoltare">{% translate "Card payments are off on this copy of the site: <code>.env</code> has no <code>STRIPE_SECRET_KEY</code>. docs/plati.md shows how to get a free sandbox key." %}</p>
   {% elif eroare_carduri %}
-    <p class="nota-dezvoltare">Stripe didn't answer, so your cards can't be shown right now. Reload the page in a minute.</p>
+    <p class="nota-dezvoltare">{% translate "Stripe didn't answer, so your cards can't be shown right now. Reload the page in a minute." %}</p>
   {% else %}
     {% if carduri %}
       <ul class="lista-carduri">
         {% for c in carduri_pe_pagina %}{% partial fisa %}{% endfor %}
       </ul>
     {% else %}
-      <p>No saved cards yet. Tick "Save my payment details" on Stripe's page when you pay, or add one here.</p>
+      <p>{% translate "No saved cards yet. Stripe's page can save the one you pay with, or add one here." %}</p>
     {% endif %}
     <div class="parte-butoane">
       {% with clasa="buton-principal-mic" %}{% partial adauga %}{% endwith %}
       {% if mai_multe_carduri %}
         <button type="button" class="buton-secundar-link" commandfor="panou-carduri" command="show-modal" data-vedere="carduri-toate">
-          See all {{ carduri|length }} cards
+          {% blocktranslate count numar=carduri|length %}See the {{ numar }} card{% plural %}See all {{ numar }} cards{% endblocktranslate %}
         </button>
       {% endif %}
     </div>
-    <p class="cos-nota">{% if card_in_pagina %}Adding a card opens Stripe's card form in a window.{% else %}Adding a card opens Stripe's page.{% endif %} Nothing is charged.{% if sandbox %} In the sandbox, use the test card 4242 4242 4242 4242.{% endif %}</p>
+    <p class="cos-nota">{% if card_in_pagina %}{% translate "Adding a card opens Stripe's card form in a window." %}{% else %}{% translate "Adding a card opens Stripe's page." %}{% endif %} {% translate "Nothing is charged." %}{% if sandbox %} {% translate "In the sandbox, use the test card 4242 4242 4242 4242." %}{% endif %}</p>
   {% endif %}
 </section>
 
@@ -72,12 +73,12 @@
 <dialog id="panou-carduri" class="dialog dialog-panou" aria-labelledby="carduri-toate-titlu" closedby="any" data-panou{% if card_in_pagina %} data-stripe="{{ card_in_pagina }}" data-stripe-js="{{ stripe_js }}"{% endif %}{% if panou_carduri.vedere %} open{% endif %}>
   <div class="panou-vedere" data-vedere="carduri-toate" data-lista>
     <div class="dialog-antet">
-      <h2 id="carduri-toate-titlu">Your cards</h2>
-      <button type="button" class="dialog-inchide" commandfor="panou-carduri" command="close" aria-label="Close">
+      <h2 id="carduri-toate-titlu">{% translate "Your cards" %}</h2>
+      <button type="button" class="dialog-inchide" commandfor="panou-carduri" command="close" aria-label="{% translate 'Close' %}">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="dialog-ajutor">A saved card pays at checkout in one click. Stripe keeps it; this site only knows its last four digits.</p>
+    <p class="dialog-ajutor">{% translate "A saved card pays at checkout in one click. Stripe keeps it; this site only knows its last four digits." %}</p>
     {% include "instruments/mesaje_site.html" with messages=mesaje_panou_carduri %}
     <div class="panou-corp">
       {% if carduri %}
@@ -85,7 +86,7 @@
           {% with in_panou=True %}{% for c in carduri %}{% partial fisa %}{% endfor %}{% endwith %}
         </ul>
       {% else %}
-        <p>No saved cards yet.</p>
+        <p>{% translate "No saved cards yet." %}</p>
       {% endif %}
     </div>
     <div class="dialog-butoane">
@@ -98,29 +99,29 @@
     {# straight to Stripe. Once the card is saved, Stripe sends the whole page back here (?card=). #}
     <div class="panou-vedere" data-vedere="card-nou" hidden>
       <div class="dialog-antet">
-        <button type="button" class="dialog-inapoi" data-vedere="carduri-toate" aria-label="Back to all your cards">
+        <button type="button" class="dialog-inapoi" data-vedere="carduri-toate" aria-label="{% translate 'Back to all your cards' %}">
           <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
         </button>
-        <h2 id="card-nou-titlu">A new card</h2>
-        <button type="button" class="dialog-inchide" commandfor="panou-carduri" command="close" aria-label="Close">
+        <h2 id="card-nou-titlu">{% translate "A new card" %}</h2>
+        <button type="button" class="dialog-inchide" commandfor="panou-carduri" command="close" aria-label="{% translate 'Close' %}">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
-      <p class="dialog-ajutor">Type it into Stripe's form below: the number goes straight to Stripe, and this site only ever sees its last four digits. Nothing is charged.{% if sandbox %} In the sandbox, use the test card 4242 4242 4242 4242.{% endif %}</p>
+      <p class="dialog-ajutor">{% translate "Type it into Stripe's form below: the number goes straight to Stripe, and this site only ever sees its last four digits." %} {% translate "Nothing is charged." %}{% if sandbox %} {% translate "In the sandbox, use the test card 4242 4242 4242 4242." %}{% endif %}</p>
       <div class="panou-corp">
-        <p class="stripe-asteapta" data-stripe-asteapta role="status">Loading Stripe's card form…</p>
+        <p class="stripe-asteapta" data-stripe-asteapta role="status">{% translate "Loading Stripe's card form…" %}</p>
         <div class="stripe-formular" data-stripe-loc></div>
         <div class="stripe-eroare" data-stripe-eroare hidden>
-          <p role="alert">Stripe's form didn't load here. You can add the card on Stripe's own page instead.</p>
+          <p role="alert">{% translate "Stripe's form didn't load here. You can add the card on Stripe's own page instead." %}</p>
           <form method="post" action="{% url 'instruments:card_nou' %}">
             {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
             <input type="hidden" name="toate" value="carduri" data-camp-lista disabled>
-            <button type="submit" class="buton-principal-mic">Continue on Stripe's page</button>
+            <button type="submit" class="buton-principal-mic">{% translate "Continue on Stripe's page" %}</button>
           </form>
         </div>
       </div>
       <div class="dialog-butoane">
-        <button type="button" class="buton-secundar" commandfor="panou-carduri" command="close" data-renunta>Cancel</button>
+        <button type="button" class="buton-secundar" commandfor="panou-carduri" command="close" data-renunta>{% translate "Cancel" %}</button>
       </div>
     </div>
   {% endif %}

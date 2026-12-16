@@ -1,4 +1,5 @@
 {% extends "instruments/baza.html" %}
+{% load i18n %}
 {# Shown with the 404 status for an instrument or category that doesn't exist. #}
 
 {% block titlu %}{{ titlu }} | Resonance{% endblock %}
@@ -7,6 +8,7 @@
 <section class="in-lucru">
   <h1>{{ titlu }}</h1>
   <p class="introducere">{{ text }}</p>
-  <p>Browse <a href="{% url 'instruments:produse' %}">all instruments</a>, or pick a category from the menu.</p>
+  {% url 'instruments:produse' as produse %}
+  <p>{% blocktranslate %}Browse <a href="{{ produse }}">all instruments</a>, or pick a category from the menu.{% endblocktranslate %}</p>
 </section>
 {% endblock %}

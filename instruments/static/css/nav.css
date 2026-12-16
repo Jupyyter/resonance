@@ -148,6 +148,17 @@
   color: var(--spuma);
 }
 
+/* just wide enough for the bar: its entries closer together, so the longer words fit too
+   ("Intră în cont", "Creează cont") */
+@media (60rem < width <= 68rem) {
+  .meniu {
+    gap: 1rem;
+  }
+  .meniu-lista > li > a {
+    padding: 0 0.6rem;
+  }
+}
+
 /* ---------- Narrow screens ---------- */
 
 @media (max-width: 60rem) {

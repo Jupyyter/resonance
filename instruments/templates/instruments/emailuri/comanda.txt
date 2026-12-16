@@ -1,18 +1,18 @@
-{% autoescape off %}{{ titlu }}
-Order {{ comanda.pk }}
+{% load i18n %}{% autoescape off %}{{ titlu }}
+{% blocktranslate with numar=comanda.numar %}Order {{ numar }}{% endblocktranslate %}
 
 {% for p in paragrafe %}{{ p }}
 
 {% endfor %}{{ buton }}: {{ link }}
 {% if cu_detalii %}
 {% for rand in comanda.items.all %}{% if rand.quantity > 1 %}{{ rand.quantity }} × {% endif %}{{ rand.instrument.name }}: {{ rand.subtotal|floatformat:"-2g" }} lei
-{% endfor %}Delivery: free
-Total, VAT included: {{ comanda.total|floatformat:"-2g" }} lei
+{% endfor %}{% translate "Delivery" %}: {% translate "Free" %}
+{% translate "Total, VAT included" %}: {{ comanda.total|floatformat:"-2g" }} lei
 
-{% if comanda.by_courier %}Delivering to:
-{{ comanda.delivery_address }}{% else %}Collect it from: {{ companie.address }}{% endif %}
+{% if comanda.by_courier %}{% translate "Delivering to" %}:
+{{ comanda.adresa_afisata }}{% else %}{% translate "Collect it from" %}: {{ companie.address }}{% endif %}
 {% endif %}{% if link_cont %}
-You ordered without an account. Create one with this email, and this order joins it: {{ link_cont }}
+{% blocktranslate %}You ordered without an account. Create one with this email, and this order joins it: {{ link_cont }}{% endblocktranslate %}
 {% endif %}
 --
 {{ companie.name }}, {{ companie.address }}

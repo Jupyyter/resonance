@@ -2,11 +2,12 @@ import os
 import sys
 
 from django.apps import AppConfig
+from django.utils.translation import gettext_lazy as _
 
 
 class InstrumentsConfig(AppConfig):
     name = "instruments"
-    verbose_name = "Shop"  # the heading of this app's tables in the admin
+    verbose_name = _("Shop")  # the heading of this app's tables in the admin
 
     def ready(self):
         """The signals (semnale.py, and lab 11's note.py), always; then, when the development server starts, what's set

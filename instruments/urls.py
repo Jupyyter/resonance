@@ -81,7 +81,8 @@ urlpatterns = [
     path("cos/comanda", views_cos.plaseaza, name="cos_comanda"),
     # an account's orders, addresses and cards
     path("profil/comenzi", views_comenzi.comenzi, name="comenzi"),
-    path("profil/comenzi/<int:id>", views_comenzi.comanda, name="comanda"),
+    # by its number, RES-4831-7059 (a slug: letters, digits and hyphens)
+    path("profil/comenzi/<slug:numar>", views_comenzi.comanda, name="comanda"),
     # the saved addresses and cards are shown on "Your details" (profil/date); these take its small forms
     path("profil/adrese/noua", views_portofel.adresa, name="adresa_noua"),
     path("profil/adrese/<int:id>", views_portofel.adresa, name="adresa"),

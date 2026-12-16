@@ -1,4 +1,5 @@
 {% extends "instruments/emailuri/baza.html" %}
+{% load i18n %}
 {# An email about an account (emailuri.despre_cont): a heading, a greeting, paragraphs, maybe a button and a note. #}
 {# type utilizator: instruments.models.User #}
 {# type titlu: str #}
@@ -9,7 +10,7 @@
 
 {% block continut %}
 <h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;">{{ titlu }}</h1>
-<p style="margin:0 0 12px;font-size:16px;line-height:1.55;">Hello {{ utilizator.first_name|default:utilizator.username }},</p>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.55;">{% blocktranslate with nume=utilizator.first_name|default:utilizator.username %}Hello {{ nume }},{% endblocktranslate %}</p>
 {% for p in paragrafe %}
   <p style="margin:0 0 12px;font-size:16px;line-height:1.55;">{{ p }}</p>
 {% endfor %}

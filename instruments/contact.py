@@ -12,6 +12,8 @@ from html import escape
 from pathlib import Path
 
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from .models import Department
 from .validatori import varsta
@@ -43,10 +45,13 @@ def pregateste_dosare():
 
 
 def text_varsta(nascut, azi=None):
-    """ "34 years and 8 months": the age that's saved instead of the date of birth.
-    It reuses varsta(), the function the over-18 check uses."""
+    """ "34 years and 8 months" ("34 de ani și 8 luni"): the age that's saved instead of the date
+    of birth. It reuses varsta(), the function the over-18 check uses."""
     ani, luni = varsta(nascut, azi)
-    return f"{ani} year{'s' if ani != 1 else ''} and {luni} month{'s' if luni != 1 else ''}"
+    return _("%(ani)s and %(luni)s") % {
+        "ani": ngettext("%(numar)s year", "%(numar)s years", ani) % {"numar": ani},
+        "luni": ngettext("%(numar)s month", "%(numar)s months", luni) % {"numar": luni},
+    }
 
 
 def majuscule_dupa_punct(text):

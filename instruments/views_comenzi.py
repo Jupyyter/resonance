@@ -2,7 +2,7 @@
 sending back, the receipt, and "Track an order" for guests.
 
 An order is reached two ways:
-- /profil/comenzi/<id>, for its account: only the logged-in owner sees it;
+- /profil/comenzi/<number>, for its account (RES-4831-7059): only the logged-in owner sees it;
 - /comanda/<cod>, its own link, sent in every email about it: the code is a random UUID, so the
   link works like a key. That's how a guest comes back to their order, without an account.
 Its buttons (cancel, send back, pay) work through the link's address, so they're the same for both.
@@ -15,6 +15,7 @@ from django.db.models import Prefetch
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from . import emailuri, livrare, plati
@@ -44,10 +45,10 @@ def comenzi(request):
 
 
 @login_required
-def comanda(request, id):
-    """/profil/comenzi/<id>: one order. Only its owner sees it: anyone else gets "not found",
+def comanda(request, numar):
+    """/profil/comenzi/<number>: one order. Only its owner sees it: anyone else gets "not found",
     which doesn't even confirm that the order exists."""
-    gasita = get_object_or_404(Order.objects.prefetch_related(RANDURI, "events"), pk=id, user=request.user)
+    gasita = get_object_or_404(Order.objects.prefetch_related(RANDURI, "events"), numar=numar.upper(), user=request.user)
     return _pagina(request, gasita)
 
 
@@ -59,7 +60,7 @@ def comanda_link(request, cod):
 def _pagina(request, comanda):
     if not _la_zi(request, comanda):
         # a card payment that never came: the hold was let go, so there's no order to show
-        messages.info(request, "The payment didn't go through in time, so nothing was ordered and the instruments are back on sale.")
+        messages.info(request, _("The payment didn't go through in time, so nothing was ordered and the instruments are back on sale."))
         return redirect("instruments:cos_virtual")
     context = {
         "comanda": comanda,
@@ -98,17 +99,19 @@ def anuleaza_comanda(request, cod):
     if comanda.asteapta_plata:
         return _anuleaza_neplatita(request, comanda)
     if not comanda.se_poate_anula:
-        messages.error(request, "This order has left the shop, so it can't be cancelled now. Once it arrives, you can send it back.")
+        messages.error(request, _("This order has left the shop, so it can't be cancelled now. Once it arrives, you can send it back."))
         return redirect(comanda)
     try:
         anulata = anuleaza(comanda)
     except stripe.StripeError:
-        messages.error(request, "The card payment service didn't answer, so the order wasn't cancelled. Try again in a minute.")
+        messages.error(request, _("The card payment service didn't answer, so the order wasn't cancelled. Try again in a minute."))
         return redirect(comanda)
     if anulata and comanda.status == Order.Status.REFUNDED:
-        messages.success(request, f"Order {comanda.pk} is cancelled. {emailuri.lei(comanda.total())} are on their way back to your card.")
+        messages.success(request, _("Order %(numar)s is cancelled. %(suma)s are on their way back to your card.") % {
+            "numar": comanda.numar, "suma": emailuri.lei(comanda.total()),
+        })
     elif anulata:
-        messages.success(request, f"Order {comanda.pk} is cancelled, and its instruments are back on sale.")
+        messages.success(request, _("Order %(numar)s is cancelled, and its instruments are back on sale.") % {"numar": comanda.numar})
     return redirect(comanda)
 
 
@@ -122,13 +125,13 @@ def _anuleaza_neplatita(request, comanda):
     except stripe.InvalidRequestError:
         # Stripe refuses when it can't be closed: paid already, or closed already. Ask which.
         if plati.sincronizeaza(comanda) == "platita":
-            messages.info(request, "This order was paid in the meantime, so it wasn't cancelled.")
+            messages.info(request, _("This order was paid in the meantime, so it wasn't cancelled."))
             return redirect(comanda)
     except stripe.StripeError:
-        messages.error(request, "The card payment service didn't answer, so the order wasn't cancelled. Try again in a minute.")
+        messages.error(request, _("The card payment service didn't answer, so the order wasn't cancelled. Try again in a minute."))
         return redirect(comanda)
     if anuleaza_neplatita(comanda):
-        messages.success(request, "Nothing was ordered or charged, and the instruments are back on sale.")
+        messages.success(request, _("Nothing was ordered or charged, and the instruments are back on sale."))
     return redirect("instruments:cos_virtual")
 
 
@@ -146,13 +149,13 @@ def retur(request, cod):
     comanda = _dupa_cod(cod)
     if not comanda.se_poate_returna:
         if comanda.status == Order.Status.DELIVERED:
-            messages.info(request, "The time to send this order back has passed. Call us if something's wrong with it.")
+            messages.info(request, _("The time to send this order back has passed. Call us if something's wrong with it."))
         return redirect(comanda)
     cu_iban = comanda.payment_method != Order.Payment.CARD
     form = ReturForm(request.POST or None, cu_iban=cu_iban)
     if request.method == "POST" and form.is_valid():
         if porneste_retur(comanda, form.text_motiv(), form.cleaned_data.get("iban", "")):
-            messages.success(request, "Your return has started. We've emailed you what happens next.")
+            messages.success(request, _("Your return has started. We've emailed you what happens next."))
         return redirect(comanda)
     return render(request, "instruments/retur.html", {"comanda": comanda, "form": form})
 
@@ -172,7 +175,7 @@ def urmarire(request):
     form = UrmarireForm(request.POST or None, utilizator=request.user)
     if request.method == "POST" and form.is_valid():
         gasita = (Order.objects.exclude(status=Order.Status.PLACED)
-                  .filter(pk=form.cleaned_data["numar"], email__iexact=form.cleaned_data["email"]).first())
+                  .filter(numar=form.cleaned_data["numar"], email__iexact=form.cleaned_data["email"]).first())
         if gasita:
             emailuri.link_comanda(gasita)
         return render(request, "instruments/urmarire_trimis.html", {"email": form.cleaned_data["email"]})

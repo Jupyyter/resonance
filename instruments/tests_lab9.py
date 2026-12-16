@@ -275,6 +275,8 @@ class DateLipsaTest(TestCase):
                 "level": "", "favorite_category": "", "date_of_birth": "", "primeste_oferte": "on", **altele}
 
     def test_butonul_de_pe_profil(self):
+        self.assertContains(self.client.get("/profil"), '<a class="buton" href="/profil/date"><i class="fa-solid fa-pen" aria-hidden="true"></i> Update your details</a>', html=True)
+        self.client.cookies["django_language"] = "ro"  # the lab's name for it
         self.assertContains(self.client.get("/profil"), '<a class="buton" href="/profil/date"><i class="fa-solid fa-pen" aria-hidden="true"></i> Actualizează date</a>', html=True)
 
     def test_un_singur_mesaj_rosu_cu_lista(self):

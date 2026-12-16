@@ -16,9 +16,10 @@
   {# it three times in ten. Clicking it sends this form: the permission, then the offer's page.    #}
   <form class="banner-oferta" method="post" action="{% url 'instruments:primeste_oferta' %}" hidden data-banner-oferta>
     {% csrf_token %}
-    <button type="submit" class="banner-oferta-buton" lang="ro">
+    <button type="submit" class="banner-oferta-buton">
       <span class="banner-oferta-procent" aria-hidden="true">50%</span>
-      <span class="banner-oferta-text">Ofertă reducere 50%</span>
+      {# in Romanian, the lab's text: "Ofertă reducere 50%" #}
+      <span class="banner-oferta-text">{% translate "50% off offer" %}</span>
       <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
     </button>
     <button type="button" class="banner-oferta-inchide" aria-label="{% translate 'Hide the offer' %}" data-inchide-oferta>
@@ -37,8 +38,7 @@
     <p class="ora-locala">
       <i class="fa-solid fa-clock" aria-hidden="true"></i>
       {% blocktranslate with oras=oras %}Local time in {{ oras }}:{% endblocktranslate %}
-      {# Romanian writes the days and months in lower case (Django's catalogue capitalises them) #}
-      <time datetime="{{ acum|date:'c' }}"><strong>{{ acum|date:"H:i" }}</strong>, {% if LANGUAGE_CODE == "ro" %}{{ acum|date:"l, j F Y"|lower }}{% else %}{{ acum|date:"l, j F Y" }}{% endif %}</time>
+      <time datetime="{{ acum|date:'c' }}"><strong>{{ acum|date:"H:i" }}</strong>, {{ acum|date:"l, j F Y" }}</time>
       <span class="ora-locala-fus">({% blocktranslate with fus=fus abreviere=acum|date:"T" %}time zone {{ fus }}, {{ abreviere }}{% endblocktranslate %})</span>
     </p>
     {% endtimezone %}
@@ -82,7 +82,7 @@
   <ol class="pasi">
     <li>
       <h3>{% translate "You order" %}</h3>
-      <p>{% translate "Pay by card or cash when it arrives, or by bank transfer. The confirmation reaches your inbox right away." %}</p>
+      <p>{% translate "Pay by card now, or in cash when it arrives. The confirmation reaches your inbox right away." %}</p>
     </li>
     <li>
       <h3>{% translate "We set it up" %}</h3>

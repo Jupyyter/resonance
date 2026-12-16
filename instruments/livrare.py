@@ -11,6 +11,10 @@ avanseaza() writes down, as a TrackingEvent, every step whose time has passed, c
 status where a step says so, and sends that step's email. Something has to call it now and then:
 the server's background loop (fundal.py), the order's page when it's opened, or the command
 python manage.py livrari.
+
+The steps are written in the table in English, whatever the language: most are written in the
+background, where there's no page. They're marked with gettext_noop, so makemessages finds them,
+and in_limba() translates them where they're shown (docs/limbi.md).
 """
 import logging
 from dataclasses import dataclass
@@ -20,6 +24,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_noop
 
 from . import emailuri
 from .models import Instrument, Order, TrackingEvent
@@ -53,7 +58,16 @@ HUBURI = {
 }
 HUB_JUDET = {judet: hub for hub, judete in HUBURI.items() for judet in judete}
 
-ATELIER = "Resonance workshop, București"
+ATELIER = gettext_noop("Resonance workshop, București")
+RAMBURSATA_PE = "Refund sent to "  # and the card: "Refund sent to Visa •••• 4242" (comenzi.anuleaza)
+
+
+def in_limba(text):
+    """A step's title or place, kept in English in the table, in the page's language. The names of
+    the towns are the same in both."""
+    if text.startswith(RAMBURSATA_PE):
+        return gettext("Refund sent to %(card)s") % {"card": in_limba(text.removeprefix(RAMBURSATA_PE))}
+    return gettext(text) if text else ""  # gettext("") is the .po file's header, not an empty text
 
 
 @dataclass
@@ -72,36 +86,36 @@ class Pas:
 def plan(comanda):
     """The steps of the order's journey now: to the customer, to the shop counter, or back to us."""
     if comanda.return_started_at:
-        oras = comanda.delivery_city or "your address"
+        oras = comanda.delivery_city or gettext_noop("your address")
         return [
-            Pas("retur_inceput", "Return started", oras, 0, email="retur_inceput", reper=True),
-            Pas("retur_preluat", "Collected by the courier", oras, 8, reper=True),
-            Pas("retur_hub", "At the courier's sorting hub", "București", 20),
-            Pas("retur_primit", "Back in our workshop and checked", ATELIER, 26, reper=True),
-            Pas("rambursata", "Refund sent", "Resonance, București", 26.5, stare=Order.Status.REFUNDED, email="rambursata", reper=True),
+            Pas("retur_inceput", gettext_noop("Return started"), oras, 0, email="retur_inceput", reper=True),
+            Pas("retur_preluat", gettext_noop("Collected by the courier"), oras, 8, reper=True),
+            Pas("retur_hub", gettext_noop("At the courier's sorting hub"), "București", 20),
+            Pas("retur_primit", gettext_noop("Back in our workshop and checked"), ATELIER, 26, reper=True),
+            Pas("rambursata", gettext_noop("Refund sent"), "Resonance, București", 26.5, stare=Order.Status.REFUNDED, email="rambursata", reper=True),
         ]
     inceput = [
-        Pas("confirmata", "Order confirmed", "Resonance, București", 0, email="confirmata", reper=True),
-        Pas("atelier", "Checked and set up in our workshop", ATELIER, 3),
+        Pas("confirmata", gettext_noop("Order confirmed"), "Resonance, București", 0, email="confirmata", reper=True),
+        Pas("atelier", gettext_noop("Checked and set up in our workshop"), ATELIER, 3),
     ]
     if not comanda.by_courier:
         return inceput + [
-            Pas("gata", "Ready to collect at the shop", settings.COMPANY_INFO["address"], 5,
+            Pas("gata", gettext_noop("Ready to collect at the shop"), settings.COMPANY_INFO["address"], 5,
                 stare=Order.Status.READY, email="gata_de_ridicare", reper=True),
         ]
     judet = comanda.delivery_county
     oras = comanda.delivery_city
     pasi = inceput + [
-        Pas("predata", "Packed and handed to the courier", "București", 6, stare=Order.Status.SHIPPED, email="expediata", reper=True),
-        Pas("hub", "At the courier's sorting hub", "București", 10),
+        Pas("predata", gettext_noop("Packed and handed to the courier"), "București", 6, stare=Order.Status.SHIPPED, email="expediata", reper=True),
+        Pas("hub", gettext_noop("At the courier's sorting hub"), "București", 10),
     ]
     if judet in HUB_JUDET:
-        pasi.append(Pas("hub_regional", "At the regional hub", HUB_JUDET[judet], 20))
+        pasi.append(Pas("hub_regional", gettext_noop("At the regional hub"), HUB_JUDET[judet], 20))
     if judet != "București":
-        pasi.append(Pas("depozit", "At the local depot", RESEDINTE.get(judet, oras), 30))
+        pasi.append(Pas("depozit", gettext_noop("At the local depot"), RESEDINTE.get(judet, oras), 30))
     pasi += [
-        Pas("in_livrare", "Out for delivery", oras, 36, email="in_livrare", reper=True),
-        Pas("livrata", "Delivered", oras, 38, stare=Order.Status.DELIVERED, email="livrata", reper=True),
+        Pas("in_livrare", gettext_noop("Out for delivery"), oras, 36, email="in_livrare", reper=True),
+        Pas("livrata", gettext_noop("Delivered"), oras, 38, stare=Order.Status.DELIVERED, email="livrata", reper=True),
     ]
     return pasi
 
@@ -134,14 +148,14 @@ def traseu(comanda):
     chei_plan = {p.cheie for p in plan_acum}
     for e in facute.values():
         if e.step not in chei_plan:
-            randuri.append({"titlu": e.title, "loc": e.place, "cand": e.happened_at, "gata": True, "reper": False})
+            randuri.append({"titlu": in_limba(e.title), "loc": in_limba(e.place), "cand": e.happened_at, "gata": True, "reper": False})
     oprita = comanda.status == Order.Status.CANCELLED
     for pas in plan_acum:
         if pas.cheie in facute:
             e = facute[pas.cheie]
-            randuri.append({"titlu": e.title, "loc": e.place, "cand": e.happened_at, "gata": True, "reper": pas.reper})
+            randuri.append({"titlu": in_limba(e.title), "loc": in_limba(e.place), "cand": e.happened_at, "gata": True, "reper": pas.reper})
         elif not oprita and comanda.status != Order.Status.REFUNDED:
-            randuri.append({"titlu": pas.titlu, "loc": pas.loc, "cand": momentul(comanda, pas), "gata": False, "reper": pas.reper})
+            randuri.append({"titlu": in_limba(pas.titlu), "loc": in_limba(pas.loc), "cand": momentul(comanda, pas), "gata": False, "reper": pas.reper})
     randuri.sort(key=lambda r: r["cand"])
     return randuri
 
@@ -151,7 +165,7 @@ def repere(comanda):
     if not inceputul(comanda):
         return []
     facute = set(comanda.events.values_list("step", flat=True))
-    return [(p.titlu, p.cheie in facute) for p in plan(comanda) if p.reper]
+    return [(in_limba(p.titlu), p.cheie in facute) for p in plan(comanda) if p.reper]
 
 
 # ---------- moving the orders along ----------
@@ -198,7 +212,7 @@ def avanseaza(comanda, acum=None):
             trimite_factura(c)
         except Exception:
             # ERROR: the order is fine, only its invoice is missing; someone should make it again
-            jurnal.exception("Couldn't make or send the invoice of order %s.", c.pk)
+            jurnal.exception("Couldn't make or send the invoice of order %s.", c.numar)
     comanda.refresh_from_db()
     return noi
 
@@ -228,7 +242,7 @@ def _ramburseaza_returul(c):
     try:
         restituire = plati.ramburseaza(c)
     except Exception:  # stripe.StripeError and network errors: try again on the next pass
-        jurnal.exception("The refund for order %s didn't go through; trying again later.", c.pk)
+        jurnal.exception("The refund for order %s didn't go through; trying again later.", c.numar)
         return False
     if restituire is not None:
         c.refund_id = restituire.id
@@ -244,5 +258,5 @@ def avanseaza_toate(acum=None):
         try:
             pasi += len(avanseaza(comanda, acum))
         except Exception:
-            jurnal.exception("Couldn't move order %s along.", comanda.pk)
+            jurnal.exception("Couldn't move order %s along.", comanda.numar)
     return pasi

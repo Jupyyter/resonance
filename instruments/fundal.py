@@ -39,7 +39,7 @@ def o_tura(cu_platile=True):
                 if plati.sincronizeaza(comanda):
                     platite += 1
             except Exception:
-                jurnal.warning("Couldn't check order %s with Stripe.", comanda.pk, exc_info=True)
+                jurnal.warning("Couldn't check order %s with Stripe.", comanda.numar, exc_info=True)
     return pasi, platite
 
 

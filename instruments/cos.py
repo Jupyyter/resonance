@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
+from django.utils.translation import get_language, gettext
 
 from .models import Instrument, Order, OrderItem
 
@@ -115,7 +116,7 @@ class StocInsuficient(Exception):
 def text_adresa(nume, strada, oras, judet, telefon):
     """The address as the courier needs it, copied into the order: if the customer's saved address
     changes later, the order still says where it went."""
-    return "\n".join(x for x in (nume, strada, f"{oras}, {judet}", "Romania", telefon) if x)
+    return "\n".join(x for x in (nume, strada, f"{oras}, {judet}", gettext("Romania"), telefon) if x)
 
 
 def plaseaza_comanda(cos, *, email, nume, telefon, curier, plata, utilizator=None, strada="", oras="", judet=""):
@@ -144,6 +145,7 @@ def plaseaza_comanda(cos, *, email, nume, telefon, curier, plata, utilizator=Non
         comanda = Order.objects.create(
             user=utilizator,
             email=email,
+            limba=get_language(),  # its emails and its invoice are in the language it was placed in
             full_name=nume,
             phone=telefon,
             by_courier=curier,

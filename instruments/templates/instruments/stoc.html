@@ -1,10 +1,11 @@
+{% load i18n %}
 {# type instrument: instruments.models.Instrument #}
 {# The stock line, for the listing, the category pages and the product page. Lab 10: the stock as a #}
 {# number; at 0, "Unavailable" in red (the card around it goes grey: .card-indisponibil).            #}
 {% if instrument.out_of_stock %}
-  <p class="stoc stoc-epuizat">Stock: <strong>0</strong> <span class="indisponibil">Unavailable</span></p>
+  <p class="stoc stoc-epuizat">{% translate "Stock" %}: <strong>0</strong> <span class="indisponibil">{% translate "Unavailable" %}</span></p>
 {% elif instrument.limited_stock %}
-  <p class="stoc stoc-limitat"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Stock: <strong>{{ instrument.stock }}</strong>, only a few left</p>
+  <p class="stoc stoc-limitat"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {% translate "Stock" %}: <strong>{{ instrument.stock }}</strong>, {% translate "only a few left" %}</p>
 {% else %}
-  <p class="stoc">Stock: <strong>{{ instrument.stock }}</strong></p>
+  <p class="stoc">{% translate "Stock" %}: <strong>{{ instrument.stock }}</strong></p>
 {% endif %}

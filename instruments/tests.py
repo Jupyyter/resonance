@@ -1,8 +1,10 @@
 """Run with:  python manage.py test instruments"""
 from contextlib import redirect_stdout
+from datetime import timedelta
 from io import StringIO
 
 from django.test import TestCase
+from django.utils import translation
 
 from . import accesari as jurnal
 from .models import Accesare
@@ -18,6 +20,9 @@ class PaginiTest(TestCase):
         administrator = get_user_model().objects.create_user("site", "site@example.com", "parola-lunga-123")
         administrator.groups.add(Group.objects.get(name="Administratori_site"))
         self.client.force_login(administrator)
+        # the labs dictate these pages' texts in Romanian: the site's Romanian version has them word for
+        # word (tests_limbi.py has the English one)
+        self.client.cookies["django_language"] = "ro"
 
     def get(self, adresa):
         with redirect_stdout(StringIO()):  # every visit is printed to the terminal; keep tests quiet
@@ -71,13 +76,24 @@ class PaginiTest(TestCase):
         raspuns = self.get("/log?iduri=1&iduri=2&tabel=tot")
         self.assertContains(raspuns, "Pagina a primit 2 parametri: iduri, tabel.")
 
+    def test_accesari_nr(self):
+        """Lab 2: how many since the server started; the table (lab 9) also has the older ones."""
+        for _ in range(3):
+            self.get("/")
+        Accesare.objects.filter(pk=self.vizite()[0].pk).update(data=jurnal.PORNIT_LA - timedelta(hours=1))
+        pagina = self.get("/log?accesari=nr")  # this visit is the fourth
+        self.assertContains(pagina, "De la pornirea serverului, paginile magazinului au avut 3 accesări.")
+        self.assertContains(pagina, "În baza de date, de la ultima arhivare: 4 accesări.")
+
     def test_accesari_detalii_e_lista_neordonata(self):
         self.assertContains(self.get("/log?accesari=detalii"), '<ul class="date-accesari">')
 
     def test_tabel(self):
         self.get("/")
-        tabel = self.get("/log?tabel=id,pagina").context["tabel"]
-        self.assertEqual(tabel["antet"], ["Id", "Pagina"])
+        pagina = self.get("/log?tabel=id,pagina")
+        self.assertEqual(len(pagina.context["tabel"]["antet"]), 2)
+        self.assertContains(pagina, '<th scope="col">Id</th>', html=True)
+        self.assertContains(pagina, '<th scope="col">Pagina</th>', html=True)
         self.assertContains(self.get("/log?tabel=nu_exista"), "Coloane necunoscute: nu_exista.")
 
     def test_pagini_extreme(self):
@@ -92,11 +108,17 @@ class PaginiTest(TestCase):
 
 class CateTest(TestCase):
     def test_romana(self):
-        self.assertEqual(jurnal.cate(1, "accesare", "accesări"), "1 accesare")
-        self.assertEqual(jurnal.cate(5, "accesare", "accesări"), "5 accesări")
-        self.assertEqual(jurnal.cate(20, "accesare", "accesări"), "20 de accesări")
-        self.assertEqual(jurnal.cate(101, "accesare", "accesări"), "101 accesări")
-        self.assertEqual(jurnal.cate(100, "accesare", "accesări"), "100 de accesări")
+        with translation.override("ro"):
+            self.assertEqual(jurnal.cate_accesari(1), "1 accesare")
+            self.assertEqual(jurnal.cate_accesari(0), "0 accesări")
+            self.assertEqual(jurnal.cate_accesari(5), "5 accesări")
+            self.assertEqual(jurnal.cate_accesari(20), "20 de accesări")
+            self.assertEqual(jurnal.cate_accesari(101), "101 accesări")
+            self.assertEqual(jurnal.cate_accesari(100), "100 de accesări")
+            self.assertEqual(jurnal.cati_parametri(1), "1 parametru")
+
+    def test_engleza(self):
+        self.assertEqual([jurnal.cate_accesari(n) for n in (0, 1, 20)], ["0 visits", "1 visit", "20 visits"])
 
 
 class ModeleTest(TestCase):
@@ -269,6 +291,21 @@ class ProduseTest(CuInstrumente):
 
     def test_sortare_gresita_arata_mesaj(self):
         self.assertContains(self.get("/produse?by=colour"), "not by")
+
+    def test_etichetele_sub_specificatii(self):
+        """Right under the brand, condition and weight, on every page that shows instruments."""
+        for adresa in ("/produse", "/categorii/Guitars", f"/branduri/{self.scump.brand_id}"):
+            with self.subTest(adresa=adresa):
+                text = self.get(adresa).content.decode()
+                carduri = text.split('<dl class="card-specificatii">')[1:]
+                self.assertTrue(carduri)
+                for card in carduri:
+                    self.assertRegex(card.split("</dl>", 1)[1], r'^\s*<ul class="taguri"')
+        self.assertRegex(self.get(f"/produse/{self.scump.pk}").content.decode(), r'(?s)<dl class="specificatii">.*?</dl>\s*<ul class="taguri"')
+
+    def test_etichetele_de_pe_pagina_marcii(self):
+        """That page has no filters of its own: a tag there opens the whole list, filtered by it."""
+        self.assertContains(self.get(f"/branduri/{self.scump.brand_id}"), 'href="/produse?tag=stage"')
 
     def test_taguri_le_cer_pe_toate(self):
         self.assertEqual(sorted(self.nume(self.get("/produse?tag=beginner&tag=compact"))), ["A cheap one", "D drum"])
@@ -583,7 +620,7 @@ class ContactTest(CuMesaje, TestCase):
             ({"confirmare_email": "alta@example.com"}, "confirmare_email", "The two email addresses are different."),
             ({"mesaj": "Too short. Popescu"}, "mesaj", "between 5 and 100 words"),
             ({"mesaj": "See https://example.com for the photos please Popescu"}, "mesaj", "Links aren't allowed"),
-            ({"minim_zile_asteptare": "1"}, "minim_zile_asteptare", "For a question, choose at least 2 days."),
+            ({"minim_zile_asteptare": "1"}, "minim_zile_asteptare", "(question), choose at least 2 days."),
             ({"tip_mesaj": "review"}, "departament", "Workshop doesn't handle reviews."),
             ({"tip_mesaj": "neselectat"}, "tip_mesaj", "Choose what kind of message this is."),
             ({"nume": "popescu"}, "nume", "Start with a capital letter."),
@@ -605,7 +642,6 @@ class ContactTest(CuMesaje, TestCase):
         self.assertFalse(self.dosar.exists() and any(self.dosar.rglob("*.json")))  # nothing was saved
 
     def test_codul_expirat(self):
-        from datetime import timedelta
         from unittest import mock
 
         from . import forms
@@ -768,6 +804,7 @@ class InstrumentFormTest(CuInstrumente):
     def test_doar_pentru_personal(self):
         # lab 8: without the permission, the 403 page with the lab's title (tests_permisiuni.py has more)
         self.client.logout()
+        self.client.cookies["django_language"] = "ro"
         self.assertContains(self.client.get("/produse/adauga"), "Eroare adaugare produse", status_code=403)
 
 

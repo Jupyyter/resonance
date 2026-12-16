@@ -25,6 +25,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import stripe
 from django.conf import settings
+from django.utils.translation import get_language
+from django.utils.translation import gettext as _
 
 jurnal = logging.getLogger(__name__)
 
@@ -114,6 +116,11 @@ def _cu_clientul(utilizator, cerere):
 # ---------- paying ----------
 
 
+def _descriere(comanda):
+    """What the payment is for, on Stripe's receipt and in its Dashboard: "Resonance order RES-4831-7059"."""
+    return _("%(firma)s order %(numar)s") % {"firma": settings.COMPANY_INFO["name"], "numar": comanda.numar}
+
+
 def creeaza_sesiune(comanda, adresa_succes, adresa_anulare):
     """Stripe's payment page for an order: what is paid, by whom, and where the customer goes after.
     Returns the Checkout Session; its .url is the page."""
@@ -134,14 +141,15 @@ def creeaza_sesiune(comanda, adresa_succes, adresa_anulare):
                 }
                 for r in randuri
             ],
-            # how the order is found again from Stripe's side (webhooks, the Dashboard)
-            "client_reference_id": str(comanda.pk),
-            "metadata": {"comanda": str(comanda.pk)},
-            "payment_intent_data": {"description": f"Resonance order {comanda.pk}", "metadata": {"comanda": str(comanda.pk)}},
+            # how the order is found again from Stripe's side (webhooks, the Dashboard): by its number,
+            # the one the customer and the admin see. The description is on Stripe's receipt too.
+            "client_reference_id": comanda.numar,
+            "metadata": {"comanda": comanda.numar},
+            "payment_intent_data": {"description": _descriere(comanda), "metadata": {"comanda": comanda.numar}},
             "success_url": adresa_succes,
             "cancel_url": adresa_anulare,
             "expires_at": int(time.time()) + TIMP_PLATA,
-            "locale": "en",
+            "locale": get_language(),  # Stripe's page is in the site's language too
         }
         if client:
             # an account: its saved cards are offered, and a box to save this one
@@ -171,8 +179,8 @@ def plateste_cu_cardul_salvat(comanda, id_card, adresa_intoarcere):
             "allowed_payment_method_types": TIPURI,
             "confirm": True,  # charge it now
             "return_url": adresa_intoarcere,  # after the bank's check, if there is one
-            "description": f"Resonance order {comanda.pk}",
-            "metadata": {"comanda": str(comanda.pk)},
+            "description": _descriere(comanda),
+            "metadata": {"comanda": comanda.numar},
         },
         options={"idempotency_key": f"resonance-plata-{comanda.pk}"},
     )
@@ -292,7 +300,7 @@ def sesiune_card_nou(utilizator, adresa_succes, adresa_anulare=None):
             "currency": MONEDA,
             "customer": client,
             "allowed_payment_method_types": TIPURI,
-            "locale": "en",
+            "locale": get_language(),
         }
         if adresa_anulare is None:
             parametri.update(ui_mode="embedded_page", return_url=adresa_succes)
@@ -317,7 +325,7 @@ def ramburseaza(comanda):
         id_plata = getattr(plata, "id", plata)
     try:
         return _client().v1.refunds.create(
-            params={"payment_intent": id_plata, "reason": "requested_by_customer", "metadata": {"comanda": str(comanda.pk)}},
+            params={"payment_intent": id_plata, "reason": "requested_by_customer", "metadata": {"comanda": comanda.numar}},
             options={"idempotency_key": f"resonance-rambursare-{comanda.pk}"},
         )
     except stripe.InvalidRequestError as eroare:

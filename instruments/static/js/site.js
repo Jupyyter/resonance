@@ -15,6 +15,16 @@
 //
 // An address ending in a field's id (#id_email, from a pencil next to a box filled in from the
 // account) puts the keyboard in that field.
+//
+// The scripts' own texts are in gettext("..."), like the templates' in {% translate %}: their
+// translations come from /jsi18n/<language>/, loaded before this file (baza.html, docs/limbi.md).
+// If it didn't load, the scripts still work, in English.
+if (!window.gettext) {
+  window.gettext = (text) => text;
+  window.ngettext = (unul, multe, numar) => (numar === 1 ? unul : multe);
+  window.interpolate = (text, valori) => text.replace(/%\((\w+)\)s/g, (tot, nume) => String(valori[nume]));
+}
+
 (function () {
   "use strict";
 

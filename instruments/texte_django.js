@@ -1,0 +1,53 @@
+/* Django's own texts, from the admin's scripts (the two-list picker, the calendar), that its Romanian
+   translation misses. No page loads this file: it's only here for makemessages -d djangojs, which puts
+   them in locale/ro/LC_MESSAGES/djangojs.po (docs/limbi.md). Those of the admin's pages are in
+   texte_django.py. */
+gettext("Choose %s by selecting them and then select the \"Choose\" arrow button.");
+gettext("Choose all %s");
+gettext("Choose selected %s");
+gettext("Remove selected %s");
+gettext("Remove %s by selecting them and then select the \"Remove\" arrow button.");
+gettext("Type into this box to filter down the list of selected %s.");
+gettext("(click to clear)");
+gettext("Remove all %s");
+ngettext("%s selected option not visible", "%s selected options not visible", 2);
+gettext("You have selected an action, and you haven’t made any changes on individual fields. You’re probably looking for the Run button rather than the Save button.");
+gettext("You have unsaved changes on individual editable fields. If you run an action, your unsaved changes will be lost.");
+gettext("server");
+ngettext("Note: Enter times in the %(timezone)s timezone. (You are %(offset)s hour ahead.)", "Note: Enter times in the %(timezone)s timezone. (You are %(offset)s hours ahead.)", 2);
+ngettext("Note: Enter times in the %(timezone)s timezone. (You are %(offset)s hour behind.)", "Note: Enter times in the %(timezone)s timezone. (You are %(offset)s hours behind.)", 2);
+gettext("Today (%(date)s)");
+gettext("Yesterday (%(date)s)");
+gettext("Tomorrow (%(date)s)");
+gettext("Previous (%(month)s %(year)s)");
+gettext("Next (%(month)s %(year)s)");
+pgettext("abbrev. month January", "Jan");
+pgettext("abbrev. month February", "Feb");
+pgettext("abbrev. month March", "Mar");
+pgettext("abbrev. month April", "Apr");
+pgettext("abbrev. month May", "May");
+pgettext("abbrev. month June", "Jun");
+pgettext("abbrev. month July", "Jul");
+pgettext("abbrev. month August", "Aug");
+pgettext("abbrev. month September", "Sep");
+pgettext("abbrev. month October", "Oct");
+pgettext("abbrev. month November", "Nov");
+pgettext("abbrev. month December", "Dec");
+gettext("Sunday");
+gettext("Monday");
+gettext("Tuesday");
+gettext("Wednesday");
+gettext("Thursday");
+gettext("Friday");
+gettext("Saturday");
+pgettext("abbrev. day Sunday", "Sun");
+pgettext("abbrev. day Monday", "Mon");
+pgettext("abbrev. day Tuesday", "Tue");
+pgettext("abbrev. day Wednesday", "Wed");
+pgettext("abbrev. day Thursday", "Thur");
+pgettext("abbrev. day Friday", "Fri");
+pgettext("abbrev. day Saturday", "Sat");
+gettext("%(month)s %(day)s, %(year)s");
+gettext("%s (today, current selection)");
+gettext("%s (today)");
+gettext("%s (current selection)");

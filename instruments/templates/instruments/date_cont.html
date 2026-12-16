@@ -1,17 +1,18 @@
 {% extends "instruments/baza.html" %}
-{% load versiune %}
+{% load i18n versiune %}
 {# type form: instruments.forms.DateContForm #}
 {# type next: str #}
 
-{% block titlu %}Your details | Resonance{% endblock %}
+{% block titlu %}{% translate "Your details" %} | Resonance{% endblock %}
 
 {# the messages about an address or a card show in that part of the page; the rest up here #}
 {% block mesaje %}{% include "instruments/mesaje_site.html" with messages=mesaje_sus %}{% endblock %}
 
 {% block continut %}
-<nav class="firimituri" aria-label="You are here"><a href="{% url 'instruments:profil' %}">Your profile</a></nav>
-<h1>Your details</h1>
-<p class="introducere">Your account, your profile, and the addresses and cards checkout offers you. The password has <a href="{% url 'instruments:parola' %}">its own page</a>.</p>
+<nav class="firimituri" aria-label="{% translate 'You are here' %}"><a href="{% url 'instruments:profil' %}">{% translate "Your profile" %}</a></nav>
+<h1>{% translate "Your details" %}</h1>
+{% url 'instruments:parola' as parola %}
+<p class="introducere">{% blocktranslate %}Your account, your profile, and the addresses and cards checkout offers you. The password has <a href="{{ parola }}">its own page</a>.{% endblocktranslate %}</p>
 
 {# Lab 6: every field of the account, the profile's too, in one form. The addresses are the saved #}
 {# ones (adrese.html), shown as a group of this form; each is saved on its own, not with this form. #}
@@ -22,7 +23,7 @@
   {# the page whose pencil led here: back there after saving #}
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   <fieldset>
-    <legend>Your account</legend>
+    <legend>{% translate "Your account" %}</legend>
     {% include "instruments/camp.html" with camp=form.username %}
     <div class="rand">
       {% include "instruments/camp.html" with camp=form.first_name %}
@@ -37,8 +38,8 @@
   {% include "instruments/adrese.html#grup" %}
   <div id="profil">{% include "instruments/campuri_profil.html" %}</div>
   <div class="formular-butoane">
-    <button type="submit">Save my details</button>
-    <a class="buton-secundar" href="{% if next %}{{ next }}{% else %}{% url 'instruments:profil' %}{% endif %}">Cancel</a>
+    <button type="submit">{% translate "Save my details" %}</button>
+    <a class="buton-secundar" href="{% if next %}{{ next }}{% else %}{% url 'instruments:profil' %}{% endif %}">{% translate "Cancel" %}</a>
   </div>
 </form>
 

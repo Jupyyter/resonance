@@ -198,7 +198,9 @@
     });
     const arata = dialog.querySelector("[data-arata]");
     const n = raman.length;
-    arata.textContent = n ? "Show " + n + " instrument" + (n === 1 ? "" : "s") : "No instrument has all of these";
+    arata.textContent = n
+      ? interpolate(ngettext("Show %(n)s instrument", "Show %(n)s instruments", n), { n }, true)
+      : gettext("No instrument has all of these");
     const debifeaza = dialog.querySelector("[data-debifeaza]");
     debifeaza.hidden = false;
     debifeaza.disabled = alese.length === 0;

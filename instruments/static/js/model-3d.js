@@ -10,7 +10,7 @@ for (const model of document.querySelectorAll("model-viewer")) {
   model.addEventListener("error", () => {
     const ajutor = model.parentElement.querySelector(".model-3d-ajutor");
     if (ajutor) {
-      ajutor.textContent = "The 3D model didn't load. Reload the page to try again.";
+      ajutor.textContent = gettext("The 3D model didn't load. Reload the page to try again.");
     }
   });
 }

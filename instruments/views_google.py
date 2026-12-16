@@ -12,6 +12,7 @@ import requests
 from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import Request as CerereGoogle
@@ -29,7 +30,7 @@ SCOPURI = "openid email profile"
 @require_POST  # sent by a form with its CSRF token, like logging in with a password
 def google_start(request):
     if not externe.configurat(FURNIZOR):
-        messages.error(request, "Sign in with Google isn't set up on this site yet.")
+        messages.error(request, _("Sign in with %(furnizor)s isn't set up on this site yet.") % {"furnizor": "Google"})
         return redirect("instruments:login")
     state, provocare = externe.porneste(request, FURNIZOR)
     parametri = {
@@ -80,11 +81,11 @@ def google_inapoi(request):
     try:
         date = _date_google(request, request.GET.get("code", ""), flux["verificator"])
     except (requests.RequestException, ValueError, KeyError, GoogleAuthError):
-        messages.error(request, "Google didn't confirm who you are. Try again in a minute.")
+        messages.error(request, _("%(furnizor)s didn't confirm who you are. Try again in a minute.") % {"furnizor": "Google"})
         return redirect("instruments:login")
 
     if not date.get("email_verified"):
-        messages.error(request, "Your Google account's email isn't verified, so it can't be used to log in here.")
+        messages.error(request, _("Your Google account's email isn't verified, so it can't be used to log in here."))
         return redirect("instruments:login")
 
     return externe.conecteaza(
