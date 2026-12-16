@@ -27,7 +27,7 @@ The field's name is above it, its help under it. A `*` marks a required field, a
 
 **Lists** are drawn the same, closed and open. In Chrome and Edge the open list is drawn by the site too (`appearance: base-select`): room around every option, a tick after the chosen one, a long choice ending in "...". Django's own `<select>` template is replaced for the whole site to allow it (`templates/django/forms/widgets/select.html`, with `FORM_RENDERER` in `settings.py`). Other browsers draw their own open list.
 
-**Choices as cards** (checkout's delivery and payment) are fields too: the same edge and shading, the green line inside when the keyboard is on one, and a frame around the chosen one.
+**Choices as cards** (checkout's delivery, address and payment), side by side where there's room, are fields too: the same edge and shading, the green line inside when the keyboard is on one, and a frame around the chosen one.
 
 ## Buttons
 
@@ -38,7 +38,7 @@ One kind, as tall as a field: the main action filled in rosewood (green under th
 - Every page uses the same width: the site's column (72rem at most), whatever is on it. Paragraphs keep a readable line (68 characters at most) inside it.
 - A form's groups sit side by side while each can have 24rem, one under the other when not. Inside a group, each row holds one thing; a row can hold two or more boxes side by side (a name and a family name; city and county).
 - Log in and Sign up: the site's own way on the left, Google and GitHub on the right after "or", centred, one under the other.
-- Windows (`<dialog>`) dim the page behind them and fit without scrolling: the tags, "Clear every filter?", checkout's last look at the order, an address on "Your details" (its two groups side by side; on a phone, one under the other, and the window scrolls). A window with a form puts the keyboard in its first field, or the first one with a mistake.
+- Windows (`<dialog>`) dim the page behind them and fit without scrolling: the tags, "Clear every filter?", checkout's last look at the order, its saved addresses and cards (a long list scrolls inside the window), an address on "Your details" (its two groups side by side; on a phone, one under the other, and the window scrolls). A window with a form puts the keyboard in its first field, or the first one with a mistake.
 - A page with several parts ("Your details": the account, the saved addresses, the saved cards) titles each one like a form's group: the title, then a rule to the edge.
 - A note above a form that needs an action (`.anunt-cont`, the login page's "Confirm your email first" and "This account is suspended"): a box with a coloured left edge, red for an error, sand for a warning, and its small button inside. The button sends its own form (`form="..."`), since a form can't be inside another.
 - The "50% off" banner is the one thing on the site that moves by itself: it drops in once, a light crosses it every few seconds, and its "50%" pulses. With reduced motion chosen in the system, it only fades in.

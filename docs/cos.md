@@ -25,7 +25,7 @@ A guest who signs up later, with the same email, can bring their orders along: t
 | `/cos/cumpara` | "Buy": the browser's cart, sent as JSON (POST), becomes the order being made | `views_cos.cumpara` |
 | `/cos/comanda` | checkout: email, delivery, payment, then "Review the order": a window with all of it, and only its button places the order (cash) or pays it (card) | `views_cos.plaseaza` |
 | `/comanda/<code>` | an order's page, by its secret link | `views_comenzi.comanda_link` |
-| `/profil/comenzi`, `/profil/comenzi/<id>` | an account's orders, and one of them (only its owner's) | `views_comenzi` |
+| `/profil/comenzi`, `/profil/comenzi/<number>` | an account's orders, and one of them, by its number (only its owner's) | `views_comenzi` |
 | `/comanda/<code>/anuleaza`, `/retur`, `/chitanta` | cancel, send it back, the receipt | `views_comenzi` |
 | `/urmarire` | "Track an order": the order's number and email; the link goes to that email | `views_comenzi.urmarire` |
 | `/profil/date` | "Your details": the account's form, with the saved addresses as one of its groups, then the saved cards | `views_conturi.date_cont` |
@@ -48,9 +48,17 @@ They have no pages of their own: `/profil/date` shows them. The addresses are a 
 
 Every change on the server is a POST, with a CSRF token. A GET only shows pages, so a link, a preview or a browser loading pages ahead of time never changes an order. The cart itself changes only in the browser.
 
+### The order's number
+
+An order is called by its number, like **RES-4831-7059** (`Order.numar`): on its page, in the list, in its emails, on the receipt and the invoice, and in Stripe's Dashboard. It's the shop's letters and eight random digits (`models.numar_de_comanda`), in two groups so it can be read over the phone.
+
+Random, not counted. "Order 1", "order 2" was the row's id in the database: it told every customer how many orders the shop has had, and it's the reason no shop shows it. The id is still there, for the database's own use (the links between the tables), but no page or email shows it. The column is `unique`: if a new number is already taken (one chance in 100 million for each order the shop has), `Order.save()` takes another, and the database wouldn't accept two the same anyway. The orders from before got a number too, in migration `0021`.
+
+"Track an order" takes the number however it's typed: `RES-4831-7059`, `res 4831 7059`, or only the digits. With a digit missing, it says so at once.
+
 ### The secret link
 
-Every order has a `cod`, a random UUID (`Order.cod`, like `3f2b...-...`): 122 random bits, so nobody can guess another customer's link. It's the only way to a guest's order, and it's in every email. The order's number (12) is shown to the customer, but never opens anything by itself. "Track an order" gives the same answer whether the number and email match or not ("If that order was placed with ..., its link is on its way there now"), so it can't be used to find out who bought what.
+Every order has a `cod`, a random UUID (`Order.cod`, like `3f2b...-...`): 122 random bits, so nobody can guess another customer's link. It's the only way to a guest's order, and it's in every email. The order's number is shown to the customer, but never opens anything by itself. "Track an order" gives the same answer whether the number and email match or not ("If that order was placed with ..., its link is on its way there now"), so it can't be used to find out who bought what.
 
 ## The cart: kept in the browser
 
@@ -75,12 +83,22 @@ If the customer comes back to the cart page instead of ordering, the session's c
 One form, in `forms.py`, that changes with who's buying:
 
 - **A guest** types an email address (for the confirmation and the updates), a name, a phone and, for a courier, the address.
-- **An account** sees its saved addresses as choices, the default one picked, plus "A new address", with "Save this address to my account" ticked. The account's own address (typed at sign-up, in the User's columns) is offered too, as "Your address", unless it's already one of the saved ones. Its saved cards appear among the payment choices.
+- **An account** chooses between a saved address, the default one to start with, and "A new address", with "Save this address to my account" ticked. The account's own address (typed at sign-up, in the User's columns) is offered too, as "Your address", unless it's already one of the saved ones. One of its saved cards is among the payment choices.
 - **What the account already has isn't typed again.** Who receives or collects it is the account's name and phone: filled in and locked, with a pencil at the end of the box that opens "Your details" at that field and comes back to checkout after saving (`forms.din_cont`, the same on the contact page and "Track an order"). The browser can't change a locked field: Django ignores what comes back for a disabled field and keeps the account's value.
 - **Delivery**: by courier, or collected from the shop (then only a name and phone are needed). The page hides the address fields when they're not needed, with CSS alone (`:has()` on the chosen option); the server checks the same rules again.
 - **Payment**: a saved card, a new card on Stripe's page (`docs/plati.md`), or cash to the courier. Cash only works with the courier: the form says so, and a database rule on `Order` enforces it too.
 
 The county is written as it's spelled ("iasi" becomes "Iași"), and the delivery's route depends on it (`docs/livrare.md`).
+
+### As long with twenty addresses as with one
+
+Every saved address and card used to be a choice on the page, one under the other: with 6 of each, the page was three screens tall. Now:
+
+- **One saved address and one saved card are on the page**, the chosen ones (`ComandaForm.adresa_aratata`, `card_aratat`), next to "A new address" and "A new card". The choices of a group sit side by side, as many as fit the width.
+- **"Change"**, in the corner of the chosen one, opens a window with all of them (the same `<dialog>` as the tags' on `/produse`; it's the window that scrolls, not the page). A click on one puts it on the page and closes the window (`static/js/comanda.js`: it changes the tile's text and the value its radio button sends). With only one saved, there's nothing to change, so neither the button nor the window is there.
+- Stripe's test cards, shown while the shop runs on test keys, are folded behind a line.
+
+With 6 addresses and 6 cards, the part to fill in went from 2,100 to 730 pixels on a computer, and adding more doesn't change it. `tests_finalizare.py` counts the choices with 1 and with 7 of each.
 
 ### The last look
 
@@ -95,7 +113,7 @@ Two people ordering the last guitar at the same moment: `select_for_update()` lo
 The order keeps its own copy of the name, phone and address. If the customer edits or deletes a saved address later, the order still says where it went.
 
 Then:
-- **cash**: the order is confirmed at once, the cart is emptied, the confirmation email goes, and the invoice with it (a PDF, docs/lab10.md), its journey starts, and the browser goes to the order's own page (`/profil/comenzi/12` for an account, its secret link for a guest);
+- **cash**: the order is confirmed at once, the cart is emptied, the confirmation email goes, and the invoice with it (a PDF, docs/lab10.md), its journey starts, and the browser goes to the order's own page (`/profil/comenzi/RES-4831-7059` for an account, its secret link for a guest);
 - **a new card**: the order is **placed only once it's paid**. Until then it's only a hold on its instruments (status `placed`), so nobody buys them while the customer is on Stripe's page; it isn't in "Your orders", and no email goes out about it. The cart keeps its instruments. Paid: the cart is emptied and the order's page opens. Not paid (Stripe's back link, the browser's Back, or any of the cart's pages): Stripe's page is closed first, so it can't be paid later, the hold is let go (its instruments back on sale, the order deleted) and checkout opens with the same choices, ready to change (`views_cos.termina_plata`);
 - **a saved card**: it's charged on the spot; the same rules.
 
@@ -116,8 +134,10 @@ The customer does all of it from the order's page, and nobody in the shop has to
 
 ## The emails
 
-Every step that matters sends an email: confirmed, on its way, arriving today, delivered or ready to collect, cancelled, return started, refunded. At "confirmed", a second email brings the invoice, a PDF made on the server (`facturi.py`, docs/lab10.md). Setting up real sending through Gmail is in `docs/email.md`; until then they're printed in the terminal that runs the server.
+Every step that matters sends an email: confirmed, on its way, arriving today, delivered or ready to collect, cancelled, return started, refunded. At "confirmed", a second email brings the invoice, a PDF made on the server (`facturi.py`, docs/lab10.md). They're in the language the order was placed in (`docs/limbi.md`). Setting up real sending through Gmail is in `docs/email.md`; until then they're printed in the terminal that runs the server.
 
 ## Tests
 
 `instruments/tests_cos.py`: "Buy" and its stock limits, the cart page's data, the unavailable instruments last, the cart's controls on the product pages, the cart surviving a login, a guest's order (email required, the secret link, the emails), shop pickup, missing fields, an account's saved address, a new address saved, someone else's address refused, the price kept as it was, the last instrument bought by someone else, the last look before placing, the address from the account's details, the account's locked name and phone, the account's order list (without holds), "Track an order", and guest orders moving into a new account.
+
+`instruments/tests_finalizare.py`: the checkout page as long with many saved addresses and cards as with one, the windows with all of them, the chosen ones kept after "Review the order", and the orders' numbers: their form, never the same twice, kept for good, and the only name an order has on the site.

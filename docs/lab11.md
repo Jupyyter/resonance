@@ -11,13 +11,7 @@ python manage.py incarca_date      (optional: the sample data's longer descripti
 python manage.py runserver
 ```
 
-No new library. The Romanian translations come compiled (`locale/ro/LC_MESSAGES/django.mo`), so nothing else is needed to see them. Changing them needs GNU gettext, which Windows doesn't have: install it (the "gettext for Windows" installer from mlocati.github.io), then:
-
-```
-python manage.py makemessages -l ro --ignore="logs/*" --ignore="media/*" --ignore="date_exemplu/*"
-(edit locale/ro/LC_MESSAGES/django.po)
-python manage.py compilemessages -l ro
-```
+No new library. The Romanian translations come compiled (`locale/ro/LC_MESSAGES/django.mo`), so nothing else is needed to see them. How to change them: docs/limbi.md, section 3.
 
 The menu stays in the cache for a week (it's deleted by itself when a category or an instrument changes). After editing a translation, empty the cache once so the menu is drawn again:
 
@@ -132,12 +126,12 @@ Used on the product page's price and in the instrument of the day's banner.
 
 | Requirement | Where |
 |---|---|
-| A page in Romanian and at least one more language | the home page is in English and Romanian, and so are the menu and the footer of every page, and lab 11's own parts (the instrument of the day, what you looked at today, the price, customer service). The footer's Language buttons switch it |
+| A page in Romanian and at least one more language | every page, in English and Romanian, with the emails, the invoice and the admin too (docs/limbi.md). The footer's Language buttons switch it |
 | Static text and text from the models | the fixed texts are `{% translate %}` / `{% blocktranslate %}` (with plural forms: "1 instrument în magazin", "2 instrumente", "20 de instrumente"); "What we sell" lists the categories from the database, each with its name and description in the page's language: `Category.name_ro` and `description_ro`, new columns, chosen by `nume_local` and `descriere_locala` |
-| At least 10 entries in the `.po` file | `locale/ro/LC_MESSAGES/django.po`: 73, all translated, compiled into `django.mo` |
+| At least 10 entries in the `.po` file | `locale/ro/LC_MESSAGES/django.po`: about 1,800, all translated, compiled into `django.mo`; `djangojs.po` has the scripts' texts |
 | The local time with its time zone, by the language | the home page: "Local time in London: 12:08 ... (time zone Europe/London, GMT)" in English, "Ora locală în București: 14:08, miercuri, 2 decembrie 2026 (fusul orar Europe/Bucharest, EET)" in Romanian. `settings.FUSURI_ORARE`, shown with Django's `{% timezone %}` tag. The days and months are named in the page's language |
 
-How the language is chosen: the footer's buttons send it to Django's `set_language` view (`/i18n/setlang/`), which keeps it in a cookie. `middleware.LimbaMiddleware` reads that cookie for each request and activates the language; without it, English. Django's own `LocaleMiddleware` would also follow the browser's language, so a Romanian browser would see Romanian pages it didn't ask for, next to pages not translated yet; here the language changes only when the visitor picks it. The settings: `LANGUAGES`, `LOCALE_PATHS`, `FUSURI_ORARE`. Everything cached (the menu's fragments, the profile page) has one copy per language.
+How the language is chosen: the footer's buttons send it to Django's `set_language` view (`/i18n/setlang/`), which keeps it in a cookie. `middleware.LimbaMiddleware` reads that cookie for each request and activates the language; without it, the account's (`User.limba`, the last one it used), and without an account, English. Django's own `LocaleMiddleware` would also follow the browser's language; here the language changes only when the visitor picks it. The settings: `LANGUAGES`, `LOCALE_PATHS`, `FUSURI_ORARE`. Everything cached (the menu's fragments, the profile page) has one copy per language.
 
 ## 10. The changes to the existing classes and files
 
@@ -147,7 +141,7 @@ How the language is chosen: the footer's buttons send it to Django's `set_langua
 | `Accesare` (`models.py`) | `sql`: the visit's commands (task 3) |
 | `Nota` (`models.py`) | new (task 2) |
 | `AccesariMiddleware` (`middleware.py`) | collects and saves each visit's SQL commands |
-| `LimbaMiddleware` (`middleware.py`) | new, after `SessionMiddleware` |
+| `LimbaMiddleware` (`middleware.py`) | new, after `AuthenticationMiddleware`: it needs the account, for its language |
 | `programare.Job` | `lunar_de_la(moment)`, a positive day of the month; `sigur()` passes arguments and the task's answer; a queue for tasks added from other threads |
 | `context_processors.py` | `relatii_clienti`; the menu's cache flags; the texts translated |
 | `views._listare`, `views.index`, `views.produs`, `views.log` | the number per page from the cache; the home page's categories and time; the buyers' rating; `sql=true` |
@@ -168,5 +162,5 @@ How the language is chosen: the footer's buttons send it to Django's `set_langua
 - **Instrument of the day**: home, `/produse`, a product page, the cart: the same one all day. `python manage.py shell -c "from django.core.cache import cache; cache.clear()"` draws another.
 - **Euro**: on a product page, the pointer over the price.
 - **Looked at today**: log in, open two or three instruments, then `/produse` and the cart.
-- **Romanian**: the footer's Română button: the home page, the menu, the footer, the time in Bucharest.
-- The tests should end with `OK` (376 tests).
+- **Romanian**: the footer's Română button, on any page: it opens again in Romanian, and so does every other one. On the home page, the time is Bucharest's. Place an order in Romanian: its emails and its invoice are too.
+- The tests should end with `OK` (423 tests).

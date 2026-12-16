@@ -31,13 +31,13 @@ git push
 
 ## 2. Task 1: the 403 page
 
-`templates/instruments/403.html`, returned by `interzis.raspuns_403(request, titlu, mesaj_personalizat)` as an `HttpResponseForbidden`. The page is in Romanian, like `/info` and `/log`: the lab dictates its texts.
+`templates/instruments/403.html`, returned by `interzis.raspuns_403(request, titlu, mesaj_personalizat)` as an `HttpResponseForbidden`. The texts below are the lab's, and the site's Romanian version has them word for word; in English, the page shows their translation (docs/limbi.md). So for the presentation, switch the site to Română, at the bottom of the page.
 
 | Requirement | Where |
 |---|---|
 | Says that the resource can't be accessed | "Nu ai voie să accesezi resursa de la această adresă." |
 | "Salut [username]" when logged in, "Salut preastimate anonim" when not, decided in the template | `{% if user.is_authenticated %}` in `403.html` |
-| `titlu` in an `<h1>`, "Eroare 403" when it's empty | `{% if titlu %}{{ titlu }}{% else %}Eroare 403{% endif %}` |
+| `titlu` in an `<h1>`, "Eroare 403" when it's empty | `{% if titlu %}{{ titlu }}{% else %}{% translate "Error 403" %}{% endif %}`, "Eroare 403" in Romanian |
 | `mesaj_personalizat`, by the reason for the 403 | each view gives its own: adding instruments, the offer, `/info` and `/log`, promotions |
 | `N_MAX_403` in settings, more than 1 | `settings.N_MAX_403 = 5` |
 | How many 403 pages this session has reached, and a warning in red past N_MAX_403 | `request.session["accesari_403"]`, counted by `raspuns_403()`; past 5, the red note (`.avertisment-403`) |
@@ -69,7 +69,7 @@ The Site entry also lists Promotions (lab 7) for whoever may add promotions, and
 | The permission goes at log out | `semnale.fara_oferta`, on the `user_logged_out` signal. Also at the next login, for a session that ran out without a log out |
 | Without it, `/oferta` gives the 403 page: "Eroare afisare oferta", "Nu ai voie să vizualizezi oferta" | `views_oferta.oferta` |
 
-The offer's page: half price on a setup in the shop's workshop, with the services' prices from the database, halved, and a code to show. The banner's text is the lab's, in Romanian.
+The offer's page: half price on a setup in the shop's workshop, with the services' prices from the database, halved, and a code to show. With the site in Romanian, the banner's text is the lab's.
 
 ## 5. Task 4: blocked accounts and moderators
 

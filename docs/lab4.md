@@ -89,12 +89,12 @@ The category, brand and distributor are looked up by name with subqueries, so th
 | Requirement | Where |
 |---|---|
 | Template namespacing | done since lab 2: `instruments/templates/instruments/`, rendered as `"instruments/produse.html"` |
-| Products page: a box per product, name, some specifications, image, category | `produse.html`; `imagini/imagine-indisponibila.svg` for instruments without a photo |
+| Products page: a box per product, name, some specifications, image, category | `produse.html`, one `card_instrument.html` each; for an instrument without a photo, `imagini/imagine-indisponibila.svg`, or `imagine-indisponibila-ro.svg` on the pages in Romanian (`{% imagine_indisponibila %}`) |
 | Name links to `get_absolute_url()`, full details, error page | `Instrument.get_absolute_url()` in models.py, `views.produs`, `produs.html`, `eroare.html` |
 | "From the same category": K random products | `views.produs`: `order_by("?")`, K = `PRODUSE_ASEMANATOARE` = 3 in settings |
 | Sort parameter (a/d) and column parameter | `?sort=a\|d&by=name\|price\|date\|stock`, in `views._listare` |
 | stoc and tags (ArrayField), STOC_MIN, limited stock marked | `Instrument.tags`, `STOC_MIN = 3`; a red border and "Only N left" (`stoc.html`) |
-| Tags as links that add a filter; several tags; active tags with × | the tags on each card are links that add them; the Tags window ticks several at once; `tags__contains` keeps instruments that have all of them; the active ones show above the results with × |
+| Tags as links that add a filter; several tags; active tags with × | the tags are on each card, right under the brand, condition and weight, as links that add them (on a brand's page and on a product's, which have no filters, a tag opens the whole list filtered by it); the Tags window ticks several at once; `tags__contains` keeps instruments that have all of them; the active ones show above the results with × |
 | Pagination, PROD_PER_PAG, "Page x of y" above and below, "Showing k to n of x", parameters kept | `Paginator` in `_listare`, `PROD_PER_PAG = 6`; the page bar is a template partial used twice, and `{% querystring %}` keeps the parameters |
 | `/categorii/<name>` with the same template, its details, paginated within the category | `views.categorie` calls the same `_listare` with only that category's instruments |
 | Categories menu built from the database, only categories with products | "Instrument categories" in the menu: `context_processors.meniu` uses `annotate(Count)` and `filter(numar__gt=0)`; the loop in `meniu.html`. "All instruments" comes first, as a fixed link to `/produse` |

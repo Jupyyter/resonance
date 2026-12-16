@@ -30,7 +30,7 @@ The key goes only in `.env`, which git ignores. While `DJANGO_DEBUG=true`, `sett
 | `4000 0000 0000 0002` | declined |
 | `4000 0000 0000 9995` | declined: not enough money on the card |
 
-Any future expiry date, any 3-digit code, any name. Every payment appears in the Dashboard under **Transactions**, with the order's number in its description ("Resonance order 12"), its receipt, and its refunds.
+Any future expiry date, any 3-digit code, any name. Every payment appears in the Dashboard under **Transactions**, with the order's number in its description ("Resonance order RES-4831-7059"), its receipt, and its refunds.
 
 ## 3. Paying for an order
 
@@ -41,7 +41,7 @@ An order paid by card is **placed only once it's paid**. Until then it's only a 
 1. On the checkout page (`/cos/comanda`) the customer chooses "By card", looks over the whole order in the last window (`docs/cos.md`) and presses "Pay 4,599.90 lei". The hold is saved, its instruments taken out of the stock. The session remembers it (`comanda_in_plata`), and the checkout's choices (`alegeri_comanda`). The cart keeps its instruments.
 2. `plati.creeaza_sesiune()` asks Stripe for a **Checkout Session**: a payment page for this order, with its lines and prices in lei. (Stripe counts in bani: 4,599.90 lei is `459990`.) It's open for 35 minutes. If Stripe doesn't answer, the hold is deleted and checkout says nothing was ordered.
 3. The browser goes to Stripe's page. The customer pays there, and Stripe sends them back to `/comanda/<code>/platita`. If they go back instead (Stripe's back link is the checkout, `cancel_url`), see "Changing something before paying" below.
-4. That page **asks Stripe** whether the order is paid. It never trusts the visit itself: anyone can type that address. If Stripe says paid, the order becomes **Being prepared**, the card ("Visa •••• 4242") and Stripe's receipt are saved on it, the confirmation email goes out, its journey starts (`docs/livrare.md`), the cart is emptied, and the browser goes to the order's own page (`/profil/comenzi/12`, or the secret link for a guest).
+4. That page **asks Stripe** whether the order is paid. It never trusts the visit itself: anyone can type that address. If Stripe says paid, the order becomes **Being prepared**, the card ("Visa •••• 4242") and Stripe's receipt are saved on it, the confirmation email goes out, its journey starts (`docs/livrare.md`), the cart is emptied, and the browser goes to the order's own page (`/profil/comenzi/RES-4831-7059`, or the secret link for a guest).
 
 ### Changing something before paying
 
@@ -56,7 +56,7 @@ For an account, Stripe's page also shows the account's saved cards, and a box fo
 
 ### With a saved card, without leaving the site
 
-An account with saved cards sees them at checkout: "Visa •••• 4242, Expires 04/30. Paid here, at once." Choosing one charges it straight away (`plati.plateste_cu_cardul_salvat()`, a PaymentIntent with `confirm: true`):
+An account with saved cards has one of them at checkout, "Visa •••• 4242, Expires 04/30. Paid here, at once.", and "Change" for the others (`docs/cos.md`). Paying with it charges it straight away (`plati.plateste_cu_cardul_salvat()`, a PaymentIntent with `confirm: true`):
 - **paid**: the order is confirmed, the cart emptied, and its page opens;
 - **the bank wants the customer to confirm** (3D Secure): the browser goes to the bank's page, then comes back to `/comanda/<code>/platita`, which asks Stripe how it went;
 - **declined**: the hold is deleted, the instruments go back on sale, the cart stays full, and checkout opens again with the same choices and what the bank said ("Your card has insufficient funds. Nothing was charged: try another card.").

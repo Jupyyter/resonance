@@ -10,14 +10,14 @@ By courier, to Strada Florilor 12, Cluj-Napoca:
 
 | Hours after confirming | Step | Where | Order's status | Email |
 |---|---|---|---|---|
-| 0 | Order confirmed | Resonance, București | Being prepared | Order 12 is confirmed |
+| 0 | Order confirmed | Resonance, București | Being prepared | Order RES-4831-7059 is confirmed |
 | 3 | Checked and set up in our workshop | Resonance workshop, București | | |
-| 6 | Packed and handed to the courier | București | On its way | Order 12 is on its way |
+| 6 | Packed and handed to the courier | București | On its way | Order RES-4831-7059 is on its way |
 | 10 | At the courier's sorting hub | București | | |
 | 20 | At the regional hub | Cluj-Napoca | | |
 | 30 | At the local depot | Cluj-Napoca (the county town) | | |
-| 36 | Out for delivery | Cluj-Napoca | | Order 12 arrives today |
-| 38 | Delivered | Cluj-Napoca | Delivered | Order 12 was delivered |
+| 36 | Out for delivery | Cluj-Napoca | | Order RES-4831-7059 arrives today |
+| 38 | Delivered | Cluj-Napoca | Delivered | Order RES-4831-7059 was delivered |
 
 The regional hub comes from the county: one hub for each of Romania's development regions (Pitești, Constanța, Iași, Craiova, Timișoara, Cluj-Napoca, Brașov), as couriers do. The local depot is in the county town (Ilfov's is Buftea). București skips both, and Ilfov skips the regional hub: they're served straight from Bucharest.
 
@@ -53,7 +53,7 @@ If the loop wasn't running for a while (the server was stopped), the next pass f
 
 ## The tables
 
-- `TrackingEvent`: one row for each step that happened, with its title, place and time. The steps still to come aren't stored; they're computed from the plan.
+- `TrackingEvent`: one row for each step that happened, with its title, place and time. The title is saved in English, and shown in the page's language (`livrare.in_limba`). The steps still to come aren't stored; they're computed from the plan.
 - `Order.confirmed_at`, `delivered_at`, `return_started_at`, `refunded_at`: when the big moments happened; the journey is counted from `confirmed_at`, or from `return_started_at` for a return.
 
 ## Tests

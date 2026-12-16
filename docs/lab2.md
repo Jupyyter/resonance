@@ -51,6 +51,7 @@ python manage.py test instruments
 |---|---|
 | /log with ultimele, accesari, iduri + dubluri, tabel | `views.log`, `templates/instruments/log.html` |
 | "Exista doar k accesari fata de n accesari cerute" | at the end of the list on /log |
+| accesari=nr: how many requests since the server started | "Number of visits" on /log: the visits since `accesari.PORNIT_LA`, the moment the server started. Since lab 9 the visits are in the database and survive a restart, so a second line gives how many are there, the older ones included |
 | accesari=detalii as an unordered list | `<ul class="date-accesari">` in `log.html` |
 | "Parametri" section: how many parameters and their names | `log.html` |
 | Least and most visited pages, under the list or table | `accesari.pagini_extreme()`, right under the list on /log |
@@ -65,6 +66,8 @@ python manage.py test instruments
 | Static subfolders by type | `static/css`, `static/imagini`, `static/fonturi` |
 | in_lucru.html titled "In lucru"; each unbuilt menu link has its own view that renders it | `views.produse`, `views.contact`, `views.cos_virtual` |
 | Two pages of our choice | /services (setup and repairs), /faq (questions) |
+
+The texts the lab dictates ("Parametri", "Există doar ... accesări față de ... accesări cerute", "In lucru") are on the site's Romanian version; the English one has their translation (docs/limbi.md).
 
 ## 4. Choices the lab leaves open
 

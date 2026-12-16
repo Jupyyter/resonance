@@ -28,11 +28,11 @@ Besides the quantity, it keeps what the cart page shows, so that page is drawn f
 | Requirement | Where |
 |---|---|
 | The stock as a number, on the listing, the category pages and the product page | `stoc.html`, included in all three: "Stock: **3**" |
-| Stock 0: grey, with "indisponibil" in red | the card gets `.card-indisponibil` (grey background, the picture faded and grey) and the stock line says "Stock: **0**" with "Unavailable" in red (`.indisponibil`). The site is in English, so the word is too |
+| Stock 0: grey, with "indisponibil" in red | the card gets `.card-indisponibil` (grey background, the picture faded and grey) and the stock line says "Stock: **0**" with "Unavailable" in red (`.indisponibil`): "Indisponibil" with the site in Romanian |
 | Those always last | `views._listare` sorts by `epuizat` first (`Case(When(stock=0, then=1), default=0)`), then by the chosen order: whatever the order picked, even price lowest first, the unavailable ones come after the rest |
 | Add to the cart | `cos_widget.html`, under each card and on the product page: the quantity control (−, the number, +) with "Add to cart" right beside it. Not drawn for an instrument with stock 0 |
 | Change the quantity, remove it completely | once it's in the cart, the same place shows the same control, now for the cart's quantity (type a number and press Enter, or leave the box), and Remove. One control everywhere, the cart page included (`cos.js`, `pasi()`): before adding, its −/+ choose how many "Add to cart" adds, from 1 to the stock |
-| Never more than the stock, with a warning | `cos.js`, `seteaza()`: any way of asking for more (+, typing 99, adding again) stops at the stock and shows, under the controls: "There are only 3 of the Yamaha TRBX304 in stock: your cart has all 3." 0 takes it out |
+| Never more than the stock, with a warning | `cos.js`, `seteaza()`: any way of asking for more (+, typing 99, adding again) stops at the stock and shows, under the controls: "Yamaha TRBX304: there are only 3 in stock, and your cart has them all." 0 takes it out |
 | The ones in the cart are marked | "In your cart" above the controls (`.in-cos-marcaj`), on the card and on the product page, and a green outline around the card (`.card.in-cos`) |
 
 The menu's "Cart" shows how many items are in it (`[data-cos-numar]`), from `localStorage` too.
@@ -63,7 +63,7 @@ With nothing in it, the page says so and links to the shop.
 
 | Requirement | Where |
 |---|---|
-| A "Cumpără" button that sends the cart to the server | `cos.html`: the **Buy** button (the site is in English), in a form with its CSRF token. `cos.js` sends the cart as JSON (`fetch`, POST, the token in `X-CSRFToken`) to `/cos/cumpara` |
+| A "Cumpără" button that sends the cart to the server | `cos.html`: the **Buy** button (**Cumpără** with the site in Romanian), in a form with its CSRF token. `cos.js` sends the cart as JSON (`fetch`, POST, the token in `X-CSRFToken`) to `/cos/cumpara` |
 | Then the cart is emptied, and the "in your cart" marks go | on the server's answer, `localStorage` is cleared, everything is redrawn (the menu's number goes, so do the marks in other tabs), and the browser goes to checkout |
 | An order model with the products, the quantities and the date | `Order` and `OrderItem` (they were there already): each line has the instrument, its quantity and its price on the day; the order has `placed_at` |
 
@@ -105,4 +105,4 @@ Lab 9's weekly clean-up deletes the invoices older than 30 days from `temporar-f
 - **The browser's storage**: in the browser's developer tools, Application → Local storage → `http://127.0.0.1:8000`: the `resonance-cos` key, with the JSON above.
 - **Buying**: press "Buy": the cart is emptied (the menu's number and the marks go) and checkout opens. Choose cash on delivery and place the order.
 - **The invoice**: the confirmation email and the invoice's email are printed in the terminal (or arrive, with Gmail set up: docs/email.md), with the PDF attached. The file is in `temporar-facturi/client/factura-<seconds>.pdf`.
-- The tests should end with `OK` (337 tests, with lab 9's).
+- The tests should end with `OK` (423 tests, with all the labs').

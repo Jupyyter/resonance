@@ -35,6 +35,8 @@ What it found, and the fixes (in `css/site.css`, under "Lab 12"):
 | `/mesaje`, a phone | its table widened the page | the table scrolls inside its own box (the lab allows that on an element) |
 | Very large text on a phone | an email address in the footer, a long word in a heading, a product's specifications, the pagination | they wrap: addresses break, headings hyphenate, the specifications stack, the pagination goes on two lines |
 
+When the whole site was translated (docs/limbi.md) and the checkout was changed (docs/cos.md), every page was opened again in both languages, the accounts' and the staff's included, from 320 to 1280 pixels. New fixes: the menu's entries sit closer together between 960 and 1088 pixels, so the longer Romanian words fit ("Intră în cont", "Creează cont"); on a phone, the receipt's table scrolls inside the receipt, and an order's title, with its number, is smaller under 360 pixels.
+
 After the fixes, no page has a horizontal scrollbar at any of those widths, in either language. The one place still wider than a phone is the filters' bar of `/produse` with the text at double size on a 414-pixel phone; at normal size and with Ctrl + "+", it fits.
 
 The rest of the list, as it stands:
@@ -57,8 +59,9 @@ It's ready as a Word file, `Django - proiect.docx` (not in the repository). To m
 1. Open it and replace **[Nume Prenume]** and **[grupa]** (on the first page, and in the file's name).
 2. Upload it to Google Drive, open it, and choose **File → Save as Google Docs**.
 3. Rename it **Django - proiect [Nume Prenume, grupa]**, with your own name and group.
-4. Check the page numbers at the bottom (they're "page/total"): if they don't show, **Insert → Page numbers**, then type "/" and **Insert → Page count** after the number.
-5. **Share** → anyone with the link → **Viewer**, and send the link on Teams.
+4. The document was made before the site was in two languages. Bring it up to date: the second page of the database diagram (`docs/diagrama-bd-laboratoare-7-12.png`), the orders' number, the checkout, and at task 8 of lab 11, the whole site in both languages (docs/limbi.md).
+5. Check the page numbers at the bottom (they're "page/total"): if they don't show, **Insert → Page numbers**, then type "/" and **Insert → Page count** after the number.
+6. **Share** → anyone with the link → **Viewer**, and send the link on Teams.
 
 ## 4. Putting it online (optional)
 

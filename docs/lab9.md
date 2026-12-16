@@ -75,7 +75,7 @@ T is the confirmation link's life: once it's dead, the account can never be conf
 
 `taskuri.trimite_newsletter`, every Z at O: one email to each account older than X minutes that can receive it (active, not blocked, email confirmed). Templates: `emailuri/newsletter.html` and `.txt`, in the site's look, like every other email.
 
-The content is made for each account, from the shop as it is that day (`taskuri.continut_newsletter`):
+The content is made for each account, in its language, from the shop as it is that day (`taskuri.continut_newsletter`):
 
 | Part | What it is | Why it changes |
 |---|---|---|
@@ -159,7 +159,7 @@ The JSON is Django's own (`serializers.serialize("json", ...)`), so the visits c
 
 | Requirement | Where |
 |---|---|
-| A button "Actualizează date" on the profile page | `profil.html`: it opens `/profil/date`, "Your details" |
+| A button "Actualizează date" on the profile page | `profil.html`: it opens `/profil/date`, "Your details". With the site in English, the button says "Update your details" |
 | A form filled in with the account's data | `DateContForm(instance=request.user)`, as before: the names, email, phone, address, the profile's fields |
 | Sent without a change: a message, through `messages` | `views_conturi.date_cont`: `form.has_changed()` is false, so `messages.info`: "Nothing changed: your details are the same as before, so there was nothing to save." Nothing is saved |
 | The optional fields left empty: one message, in red, with all of them in one `<ul>` | `campuri_goale()` finds them: every field of the form that isn't required (the tickboxes aside: unticked is an answer), and the delivery address when there's no saved one. `messages.error` with `<ul><li>...</li></ul>`, built with `format_html`, so the names are escaped and the list is HTML |
@@ -196,4 +196,4 @@ What to show:
 - **Newsletter**: `--acum newsletter`: the emails in the terminal; run it twice, the instrument of the week changes.
 - **Archive**: browse a few pages, then (with V at 0) `--acum arhiva`: `/log` is empty, and `arhive-accesari/accesari-001.zip` has a JSON file. With D at 1, that zip is past it at once, so `accesari-002.zip` is made, empty, and the next run goes there. `--lista` shows "Every month on its last day at 23:30:00".
 - **Missing details**: as `client`, open the profile, "Actualizează date": the red list of empty fields. Press "Save my details" without changing anything: "Nothing changed". With NZL at 0, `--acum date-lipsa`, then open any page: the warning once; reload: gone.
-- The tests should end with `OK` (337 tests).
+- The tests should end with `OK` (423 tests, with all the labs').

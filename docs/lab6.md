@@ -91,6 +91,8 @@ The diagram has three layers:
 
 Added later, with guest checkout: **Address** (an account's saved addresses, next to User), **TrackingEvent** (the steps of an order's journey, a weak entity identified through its order and its `step`), and the order's new columns, grouped as three composite attributes: `delivery`, `payment` and `return`. A guest's order has no user, so Order's line to "places" is single now: an order doesn't have to take part.
 
+Labs 7 to 12 added four more tables and new columns to the ones here. They're on the diagram's second page, `docs/diagrama-bd-laboratoare-7-12.png` (in the `.drawio` file, the tab **Labs 7 to 12**).
+
 ### User
 
 Django's `AbstractUser` brings `id`, `username`, `first_name`, `last_name`, `email`, `password`, `date_joined`, and a few flags for the admin (`is_staff`, `is_superuser`, `is_active`, `last_login`). The password is never stored as typed: Django keeps a salted PBKDF2 hash of it. `email` is made required and unique here, and it's stored in lowercase, so Ana@ and ana@ are one account.
@@ -138,6 +140,8 @@ A one-to-one relationship with User, holding only what being an employee adds: t
 |---|---|
 | `user` | who placed it, or empty for a guest (added later, with guest checkout). A user with orders can't be deleted (`PROTECT`): orders are kept for the accounts |
 | `email` | where its emails go: the guest's, or the account's when it was placed. A database rule refuses an empty one |
+| `numar` | its number, RES-4831-7059: eight random digits, unique, made when it's placed (migrations `0020` to `0022`). It's what customers and emails call it; the `id` (1, 2, 3...) is only the database's (docs/cos.md) |
+| `limba` | `en` or `ro`, the language it was placed in: its emails and invoice are in it (docs/limbi.md) |
 | `cod` | a random UUID, unique: the order's secret link, `/comanda/<cod>`, the only way to a guest's order |
 | `placed_at` | date and time the order was placed |
 | `status` | placed (waiting for payment), processing (being prepared), ready (to collect), shipped, delivered, returning, cancelled or refunded. A database rule refuses anything else |
@@ -159,7 +163,7 @@ Added with guest checkout and the order's journey (migrations `0011` to `0013`):
 
 - **Address**: an account's saved delivery addresses (`label` like Home or Work, `full_name`, `phone`, `street`, `city`, `county`, `is_default`). A database rule allows one default per account (a `UniqueConstraint` with a condition: only the rows where `is_default` is true have to be unique per user).
 - **TrackingEvent**: one row for each step of an order's journey that happened (`step`, `title`, `place`, `happened_at`). Each step at most once per order (`UniqueConstraint` on order and step), so a step's email is never sent twice. See `docs/livrare.md`.
-- **User** gained `stripe_customer`: the account's customer id on Stripe, under which its saved cards are kept.
+- **User** gained `stripe_customer`: the account's customer id on Stripe, under which its saved cards are kept. Later, `limba`: the language it uses the site in (docs/limbi.md).
 
 ### The three other entities
 
