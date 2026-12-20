@@ -6,6 +6,7 @@ site's forms and pages around them.
 """
 import logging
 import uuid
+from datetime import date
 
 import stripe
 from django import forms
@@ -20,6 +21,8 @@ from django.urls import reverse, reverse_lazy
 from django.utils import dateformat, timezone
 from django.utils.html import format_html, format_html_join
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from . import emailuri, plati, securitate
@@ -35,7 +38,7 @@ from .forms import (
     ParolaUitataForm,
     email_ascuns,
 )
-from .models import Address, Order, Profile, User
+from .models import Address, Category, Order, Profile, User
 from .validatori import e_romania
 
 jurnal = logging.getLogger(__name__)
@@ -47,20 +50,26 @@ CHEIE_SESIUNE = "cont"
 CHEIE_DE_CONFIRMAT = "de_confirmat"
 
 
-def _data(zi):
-    return dateformat.format(zi, "j F Y") if zi else ""
+# Changes when what's kept in the session changes: a copy with another one, saved before the site
+# was updated, is made again (profil)
+VERSIUNE_SESIUNE = 2
 
 
 def date_sesiune(utilizator):
-    """The user's details as the profile page shows them, ready to be kept in the session.
+    """The user's details, for the profile page, ready to be kept in the session.
 
-    The session is stored as JSON (in the django_session table), so only text, numbers, lists
-    and dicts: the dates are turned into text here, and the profile is None when there isn't one.
+    The session is stored as JSON (in the django_session table), so only text, numbers, lists and
+    dicts: the dates are text here ("2026-12-16"), and the profile is None when there isn't one.
+    They're kept the way the tables have them, not the way the page shows them: the page can change
+    its language while the session lives (date_afisate).
     """
     # Read from the table, not from utilizator.profile: Django keeps the profile it loaded once on
     # the user object, so right after saving the form that copy could be the old one.
     profil = Profile.objects.filter(user=utilizator).select_related("favorite_category").first()  # None: no row
+    categorie = profil and profil.favorite_category
+    adresa = utilizator.addresses.first()  # the default one comes first
     return {
+        "versiune": VERSIUNE_SESIUNE,
         "id": utilizator.pk,
         "utilizator": {
             "username": utilizator.username,
@@ -72,17 +81,40 @@ def date_sesiune(utilizator):
             "city": utilizator.city,
             "county": utilizator.county,
             "country": utilizator.country,
-            "date_joined": _data(timezone.localtime(utilizator.date_joined)),
+            "date_joined": timezone.localtime(utilizator.date_joined).date().isoformat(),
         },
         "profil": profil
         and {
-            "date_of_birth": _data(profil.date_of_birth),
-            "level": profil.get_level_display(),
-            "favorite_category": profil.favorite_category.name if profil.favorite_category else "",
+            "date_of_birth": profil.date_of_birth.isoformat() if profil.date_of_birth else "",
+            "level": profil.level,
+            "favorite_category": {"name": categorie.name, "name_ro": categorie.name_ro} if categorie else None,
         },
-        # the default saved address (the first one is the default), as the page shows it
-        "adresa": next((a.text() for a in utilizator.addresses.all()[:1]), ""),
+        "adresa": adresa and {camp: getattr(adresa, camp) for camp in ("full_name", "street", "city", "county", "phone")},
         "salvat_la": timezone.localtime().strftime("%H:%M"),
+    }
+
+
+def _data(text):
+    """2026-12-16, as the session keeps a date → 16 December 2026, in the page's language."""
+    return dateformat.format(date.fromisoformat(text), "j F Y") if text else ""
+
+
+def date_afisate(cont):
+    """The session's copy, as the profile page shows it: the dates, the level, the category and the
+    address's country in the page's language. Nothing is read from the database for it."""
+    profil = cont["profil"]
+    if profil:
+        categorie = profil["favorite_category"]
+        profil = {
+            "date_of_birth": _data(profil["date_of_birth"]),
+            "level": dict(Profile.Level.choices).get(profil["level"], ""),
+            "favorite_category": Category(**categorie).nume_local if categorie else "",
+        }
+    return {
+        **cont,
+        "utilizator": {**cont["utilizator"], "date_joined": _data(cont["utilizator"]["date_joined"])},
+        "profil": profil,
+        "adresa": Address(**cont["adresa"]).text() if cont["adresa"] else "",
     }
 
 
@@ -106,14 +138,16 @@ def inregistrare(request):
             trimis = emailuri.confirmare_email(utilizator)  # lab 7: the welcome email, with the link
             request.session[CHEIE_DE_CONFIRMAT] = utilizator.pk  # the next page can send it again
             if cod and (numar := leaga_de_cont(utilizator, cod)):
-                messages.success(request, f"Your {'order is' if numar == 1 else f'{numar} orders are'} in your account already.")
+                messages.success(request, ngettext(
+                    "Your order is in your account already.", "Your %(numar)s orders are in your account already.", numar,
+                ) % {"numar": numar})
             if not trimis:
-                messages.error(request, "The welcome email couldn't be sent just now. Try again with the button below in a minute.")
+                messages.error(request, _("The welcome email couldn't be sent just now. Try again with the button below in a minute."))
             return redirect("instruments:inregistrare_trimis")
         if form.has_error("username", "admin"):
             # lab 7: someone tried to sign up as "admin". Refused by the form; the admins are told.
             securitate.inregistrare_admin(request, form.data.get("email", "").strip())
-        messages.error(request, "The account wasn't created. The notes next to the fields say what to change.")
+        messages.error(request, _("The account wasn't created. The notes next to the fields say what to change."))
     else:
         comanda = Order.objects.filter(cod=cod, user__isnull=True).first() if _e_cod(cod) else None
         form = InregistrareForm(initial={"email": comanda.email} if comanda else None)
@@ -160,6 +194,7 @@ def confirma_mail(request, cod):
             _salveaza_in_sesiune(request, utilizator)
     return render(request, "instruments/confirma_mail.html", {
         "stare": stare, "utilizator": utilizator, "cod": cod, "ore": settings.CONFIRMARE_EMAIL_ORE,
+        "zile_retur": settings.RETURN_DAYS,
     }, status=404 if stare == "necunoscut" else 200)
 
 
@@ -171,16 +206,17 @@ def retrimite_confirmarea(request):
     cod = request.POST.get("cod", "")
     utilizator = User.objects.filter(cod=cod, email_confirmat=False).first() if cod else _de_confirmat(request)
     if utilizator is None:
-        messages.info(request, "That account's email is confirmed already, or the link is unknown. Log in.")
+        messages.info(request, _("That account's email is confirmed already, or the link is unknown. Log in."))
         return redirect("instruments:login")
     if utilizator.cod_expirat:
         utilizator.cod_nou()
         utilizator.save(update_fields=["cod", "cod_generat_la"])
     if emailuri.confirmare_email(utilizator):
-        messages.success(request, f"We've sent the link again, to {email_ascuns(utilizator.email)}. "
-                                  "It can take a minute; check the spam folder too.")
+        messages.success(request, _("We've sent the link again, to %(email)s. It can take a minute; check the spam folder too.") % {
+            "email": email_ascuns(utilizator.email),
+        })
     else:
-        messages.error(request, "The email couldn't be sent just now. Try again in a minute.")
+        messages.error(request, _("The email couldn't be sent just now. Try again in a minute."))
     request.session[CHEIE_DE_CONFIRMAT] = utilizator.pk
     return redirect("instruments:inregistrare_trimis")
 
@@ -198,7 +234,7 @@ def _prima_adresa(utilizator):
     if utilizator.street and utilizator.city and e_romania(utilizator.country):
         Address.objects.create(
             user=utilizator,
-            label="Home",
+            label=_("Home"),
             full_name=utilizator.get_full_name() or utilizator.username,
             phone=utilizator.phone,
             street=utilizator.street,
@@ -236,8 +272,8 @@ def autentificare(request):
                 # 0: a cookie without an end date, which the browser deletes when it closes
                 request.session.set_expiry(0)
             _salveaza_in_sesiune(request, utilizator)
-            salut = "Welcome" if prima_data else "Welcome back"
-            messages.success(request, f"{salut}, {utilizator.first_name or utilizator.username}.")
+            salut = _("Welcome, %(nume)s.") if prima_data else _("Welcome back, %(nume)s.")
+            messages.success(request, salut % {"nume": utilizator.first_name or utilizator.username})
             # only an address of this site: ?next=https://elsewhere.example would send people away
             if url_has_allowed_host_and_scheme(urmatoarea, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
                 return redirect(urmatoarea)
@@ -247,7 +283,7 @@ def autentificare(request):
             # Lab 7: counted; this one may set off the alerts, or suspend the account
             context["suspendat"] = securitate.logare_esuata(request, username)
             if not context["suspendat"]:
-                messages.error(request, "You aren't logged in. Check the username and password.")
+                messages.error(request, _("You aren't logged in. Check the username and password."))
         elif form.has_error(NON_FIELD_ERRORS, "neconfirmat"):
             # the right password, the email not confirmed: the page offers to send the link again
             request.session[CHEIE_DE_CONFIRMAT] = form.get_user().pk
@@ -269,12 +305,13 @@ def cere_deblocare(request, token=None):
         return redirect("instruments:login")
     rezultat = securitate.trimite_deblocare(utilizator) if utilizator is not None else None
     if rezultat == "trimis":
-        messages.success(request, f"We've emailed a link that unlocks the account to {email_ascuns(utilizator.email)}. "
-                                  "Open it, then log in.")
+        messages.success(request, _("We've emailed a link that unlocks the account to %(email)s. Open it, then log in.") % {
+            "email": email_ascuns(utilizator.email),
+        })
     elif rezultat == "recent":
-        messages.info(request, "The unlock email went out less than a minute ago. Check your inbox, and the spam folder.")
+        messages.info(request, _("The unlock email went out less than a minute ago. Check your inbox, and the spam folder."))
     else:
-        messages.info(request, "That account isn't suspended any more. Log in.")
+        messages.info(request, _("That account isn't suspended any more. Log in."))
     username = utilizator.username if utilizator is not None else request.POST.get("username", "")
     return redirect(f"{reverse('instruments:login')}?{urlencode({'username': username})}" if username else "instruments:login")
 
@@ -283,16 +320,16 @@ def deblocare(request, cod):
     """Lab 7: the one-time link of the unlock email."""
     utilizator = securitate.deblocheaza(cod)
     if utilizator is None:
-        messages.info(request, "This unlock link was used already, or the account unlocked by itself. Log in.")
+        messages.info(request, _("This unlock link was used already, or the account unlocked by itself. Log in."))
         return redirect("instruments:login")
-    messages.success(request, "Your account is unlocked. Log in.")
+    messages.success(request, _("Your account is unlocked. Log in."))
     return redirect(f"{reverse('instruments:login')}?{urlencode({'username': utilizator.username})}")
 
 
 @require_POST  # only a form's button logs out: a link could be followed by a prefetching browser
 def iesire(request):
     logout(request)  # deletes the session: the user's id and the details kept in it
-    messages.info(request, "You're logged out.")
+    messages.info(request, _("You're logged out."))
     return redirect("instruments:index")
 
 
@@ -300,14 +337,15 @@ def iesire(request):
 @login_required
 def profil(request):
     date_ = request.session.get(CHEIE_SESIUNE)
-    if not date_ or date_.get("id") != request.user.pk:
-        # logged in some other way (through the admin): the session doesn't have them yet
+    if not date_ or date_.get("id") != request.user.pk or date_.get("versiune") != VERSIUNE_SESIUNE:
+        # logged in some other way (through the admin): the session doesn't have them yet; or it
+        # has them the way an older version of the site kept them
         date_ = _salveaza_in_sesiune(request, request.user)
     return render(
         request,
         "instruments/profil.html",
         {
-            "cont": date_,
+            "cont": date_afisate(date_),
             "pana_la_inchidere": request.session.get_expire_at_browser_close(),
             "expira": timezone.localtime(request.session.get_expiry_date()),
         },
@@ -462,7 +500,7 @@ def campuri_goale(utilizator):
         if not camp.required and not isinstance(camp, forms.BooleanField) and form.initial.get(nume) in (None, "", [])
     ]
     if not utilizator.addresses.exists():
-        goale.append("Delivery address")
+        goale.append(_("Delivery address"))
     return goale
 
 
@@ -474,26 +512,27 @@ def date_cont(request):
         form = DateContForm(request.POST, instance=request.user)
         if not form.has_changed():
             # lab 9, task 5: sent as it was; nothing to save
-            messages.info(request, "Nothing changed: your details are the same as before, so there was nothing to save.")
+            messages.info(request, _("Nothing changed: your details are the same as before, so there was nothing to save."))
             return redirect(spre_detalii(request))
         if form.is_valid():
             utilizator = form.save()  # and the profile: added, updated, or removed if emptied
             _salveaza_in_sesiune(request, utilizator)  # the page shows the session's copy
-            messages.success(request, "Your details are saved.")
+            messages.success(request, _("Your details are saved."))
             return redirect(_urmatoarea(request) or "instruments:profil")
-        messages.error(request, "Nothing was saved. The notes next to the fields say what to change.")
+        messages.error(request, _("Nothing was saved. The notes next to the fields say what to change."))
         return pagina_detalii(request, form)
     if "card" in request.GET:
         # back from Stripe's page for adding a card (views_portofel.card_nou): a message if it was
         # saved, then the same page without ?card=, at the cards, so reloading doesn't repeat it
         if request.GET["card"] == "salvat":
-            messages.success(request, "Your card is saved. It's offered first at checkout.", extra_tags="carduri")
+            messages.success(request, _("Your card is saved. It's offered first at checkout."), extra_tags="carduri")
         return redirect(inapoi_la(request, "carduri"))
     goale = campuri_goale(request.user)
     if goale:
         # lab 9, task 5: one message, in red (an error's look), with every empty field in one list
         messages.error(request, format_html(
-            "You left some details empty. Fill them in below, so we can help you better:<ul>{}</ul>",
+            "{}<ul>{}</ul>",
+            _("You left some details empty. Fill them in below, so we can help you better:"),
             format_html_join("", "<li>{}</li>", ((g,) for g in goale)),
         ), extra_tags="date-lipsa")
     return pagina_detalii(request)
@@ -511,9 +550,9 @@ def parola(request):
             # A new password logs the user out everywhere, this browser included, unless the
             # session is told about it: then only the other browsers are logged out.
             update_session_auth_hash(request, utilizator)
-            messages.success(request, "Your password is changed. Any other browser you were logged in on is now logged out.")
+            messages.success(request, _("Your password is changed. Any other browser you were logged in on is now logged out."))
             return redirect("instruments:profil")
-        messages.error(request, "The password wasn't changed. The notes next to the fields say why.")
+        messages.error(request, _("The password wasn't changed. The notes next to the fields say why."))
     else:
         form = Formular(request.user)
     return render(request, "instruments/parola.html", {"form": form, "parola_noua": parola_noua})
@@ -559,7 +598,7 @@ class ParolaNoua(PasswordResetConfirmView):
         if not self.user.email_confirmat:
             # the link came to the account's email, so opening it proves the address too (lab 7)
             User.objects.filter(pk=self.user.pk).update(email_confirmat=True)
-        messages.success(self.request, "Your password is changed. Log in with it.")
+        messages.success(self.request, _("Your password is changed. Log in with it."))
         return raspuns
 
     def get_success_url(self):

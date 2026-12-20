@@ -56,7 +56,7 @@ Debug messages only show while developing: `settings.py` sets `MESSAGE_LEVEL` to
 | info | Reset: "Filters cleared: showing every instrument." | confirms what you asked for; nothing went wrong and nothing to do |
 | info | /mesaje: "3 messages for Workshop in November 2026." (or "No messages…") | a plain fact about the page |
 | success | contact: "Thank you, Popescu. Your question went to Workshop…" | the message was sent: an action finished well |
-| success | adding: "Fender Jazz Bass is in the shop, at 5,679 lei." | the instrument was saved |
+| success | adding: "Fender Jazz Bass is in the shop, at €1,115.72." | the instrument was saved |
 | warning | "Now showing 12 instruments per page instead of 6. On page 2, you may have skipped some…" | it worked, but you may have missed something |
 | warning | "No instruments match all these filters." | nothing is broken, but the page is empty and you'll want to change something |
 | error | filters with invalid values (price from 5000 to 1000) | some of what you asked for couldn't be done |
@@ -74,7 +74,7 @@ Messages survive redirects: the framework stores them until a page shows them. T
 |---|---|---|
 | Name | name | search box |
 | Description mentions | description | search box |
-| Price from / to | price | two number inputs (an interval) |
+| Price from / to | price | two number inputs (an interval), in the page's currency: euro in English, lei in Romanian (docs/limbi.md, section 3) |
 | Category | category (foreign key) | list; on a category page, hidden and read-only |
 | Brand | brand (foreign key) | list from the Brand table |
 | Supplied by | distributor (foreign key) | list from the Distributor table |
@@ -174,10 +174,10 @@ Each message has a left edge in its kind's colour, with its icon and name (both 
 
 | Requirement | Where |
 |---|---|
-| Two inputs that aren't columns, used to compute one that's missing | Purchase price and Markup (%). The form has no price field: the view computes it as purchase price + markup, rounded to end in 9 (`la_9`): 3,500 + 30% = 4,550 → 4,559 lei |
+| Two inputs that aren't columns, used to compute one that's missing | Purchase price and Markup (%). The form has no price field: the view computes it as purchase price + markup, rounded to end in 9 (`la_9`): 3,500 + 30% = 4,550 → 4,559 lei. On a page in English the purchase price is typed in euro, and turned into lei first |
 | `commit=False` | `views.adauga_instrument`: `form.save(commit=False)`, then the price is set, then `save()` and `save_m2m()` |
 | Our own labels | `Meta.labels` (Instrument name, Description for the product page, Units in the shop), and the two extra fields' labels |
-| 3 field validations | `clean_pret_achizitie` (10 to 100,000 lei), `clean_adaos` (5% to 150%), `clean_stock` (200 at most) |
+| 3 field validations | `clean_pret_achizitie` (10 to 100,000 lei, or €2 to €20,000), `clean_adaos` (5% to 150%), `clean_stock` (200 at most) |
 | A validation of several fields | `clean()`: used and refurbished instruments get a markup of 60% at most (condition + markup) |
 | Two validators defined outside the form, applied in order, one also on another field | name: `[fara_linkuri, fara_strigat]` (no links, then not all in capitals); `fara_linkuri` is also on the description |
 | Every error message our own | `error_messages` on the extra fields and in `Meta.error_messages`; tags: "Tag 2: a tag fits in 30 characters." |

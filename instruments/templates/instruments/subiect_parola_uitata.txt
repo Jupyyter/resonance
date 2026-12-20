@@ -1,1 +1,1 @@
-Resonance: choose a new password
+{% load i18n %}{% translate "Resonance: choose a new password" %}

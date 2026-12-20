@@ -1,5 +1,7 @@
 # Lab 11: the cache, rating emails, SQL on /log, customer service, the instrument of the day, prices in euro, what you looked at today, Romanian
 
+**The site has two versions** (docs/versiuni.md). Tasks 5, 6 and 7 (the instrument of the day, the price on hover, what you looked at today) are on the lab version only: press "Switch to the lab version", at the bottom of any page, before the presentation.
+
 ## 1. Apply it
 
 The cache lives in a table of its own, made by Django's `createcachetable` command. Then a migration (`0018_lab11`: the ratings, each visit's SQL, the categories' Romanian names; `0019_categorii_in_romana`: those names for the sample categories):
@@ -11,13 +13,7 @@ python manage.py incarca_date      (optional: the sample data's longer descripti
 python manage.py runserver
 ```
 
-No new library. The Romanian translations come compiled (`locale/ro/LC_MESSAGES/django.mo`), so nothing else is needed to see them. Changing them needs GNU gettext, which Windows doesn't have: install it (the "gettext for Windows" installer from mlocati.github.io), then:
-
-```
-python manage.py makemessages -l ro --ignore="logs/*" --ignore="media/*" --ignore="date_exemplu/*"
-(edit locale/ro/LC_MESSAGES/django.po)
-python manage.py compilemessages -l ro
-```
+No new library. The Romanian translations come compiled (`locale/ro/LC_MESSAGES/django.mo`), so nothing else is needed to see them. How to change them: docs/limbi.md, section 4.
 
 The menu stays in the cache for a week (it's deleted by itself when a category or an instrument changes). After editing a translation, empty the cache once so the menu is drawn again:
 
@@ -93,7 +89,7 @@ The other visits are over, so their commands have to have been kept: `AccesariMi
 | The department's hours, per day: an interval, or closed | `instruments/date/relatii_clienti.json`, a data file, not code: Monday and Wednesday 08:00–18:00, Tuesday and Thursday 12:00–20:00, Friday 09:00–16:00, Saturday and Sunday closed |
 | At least two days with different intervals, at least one closed | three different intervals; two days closed |
 | A context processor gives every page its state | `context_processors.relatii_clienti` → `relatii_clienti.stare()`: the day of the week and the hour now, in the shop's time zone |
-| A paragraph in the footer: open until the end of today's interval, or unavailable | `baza.html`. In Romanian, the lab's own sentences: "Puteți contacta azi departamentul "Relații cu clienții" până la ora 18:00." / "Serviciul "Relații cu Clienții" este indisponibil la această oră."; in English, the same two. While it's open, the department's phone number is next to it |
+| A paragraph in the footer: open until the end of today's interval, or unavailable | `baza.html`, in a column of its own. In Romanian, the lab's own sentences: "Puteți contacta azi departamentul "Relații cu clienții" până la ora 18:00." / "Serviciul "Relații cu Clienții" este indisponibil la această oră."; in English, the same two. While it's open, the department's phone number is next to it |
 
 The file is read again only when it changes (its modification time), so the footer costs no disk read per page.
 
@@ -104,18 +100,22 @@ The file is read again only when it changes (its modification time), so the foot
 | Chosen at random, if none was chosen for today | `cache_site.produsul_zilei()`: the first page that asks for it today draws one of the instruments in stock |
 | Kept in the cache, expiring when the day ends | key `produsul-zilei.<date>`, its timeout the seconds left until midnight in the shop's time zone (`secunde_pana_la_miezul_noptii`); `cache.add()`, so two pages asking at the same moment end up with the same one |
 | A simple tag that shows it in an eye-catching banner | `{% produsul_zilei %}` in `templatetags/magazin.py` (`@register.simple_tag`), drawing `produsul_zilei.html`: rosewood with a sand badge "Instrument of the day", its picture, name, category, brand, price, and "See it" |
-| In at least 3 relevant places | the home page, the listing and every category page (the same template), a product page (not on its own page), and the cart page |
+| In at least 3 relevant places | on the lab version: the home page, the listing and every category page (the same template), and a product page (not on its own page) |
 
-## 7. Task 6: the price in euro, a block tag
+## 7. Task 6: the price with the other currency on hover, a block tag
 
 | Requirement | Where |
 |---|---|
-| A block tag around "Pret: N RON", N with a decimal comma | `{% pret_euro %}{% translate "Price" %}: {{ pret\|pret_local }} RON{% endpret_euro %}` (`templatetags/magazin.py`). `pret_local` writes the number the way the page's language does: `4.599,00` in Romanian, with the comma the lab asks for; `4,599.00` in English |
+| A block tag around "Pret: N RON", N with a decimal comma | `{% pret_euro %}{% translate "Price" %}: {{ pret\|pret_local }} RON{% endpret_euro %}` (`templatetags/magazin.py`). `pret_local` writes the number the way the page's language does: `4.599,00` in Romanian, with the comma the lab asks for |
 | It becomes "Pret: N RON (M EUR)" | the tag finds "label: number RON" in what's between its tags and adds `(903,54 EUR)` after it |
 | A fixed exchange rate | `settings.CURS_EUR = Decimal("5.09")` lei for one euro |
-| The euro shows only when the pointer is over the price, from an external CSS or JS file | `css/site.css`: `.pret-euro` is hidden, and shown by `.pret-ron:hover .pret-euro`. Also on keyboard focus (the price can be tabbed to), since a phone has no pointer to hover with |
+| The euro shows only when the pointer is over the price, from an external CSS or JS file | `css/site.css`: `.alta-moneda` is hidden, and shown by `.doua-monede:hover .alta-moneda`. Also on keyboard focus (the price can be tabbed to), since a phone has no pointer to hover with |
 
-Used on the product page's price and in the instrument of the day's banner.
+Used on the product page's price and in the instrument of the day's banner, on the lab version (docs/versiuni.md).
+
+**In English it's the other way round.** Every price on those pages is in euro already (docs/limbi.md, section 3), worked out at the same rate, so there the tag turns "Price: 4,599.00 RON" into "Price: €903.54 (4,599.00 RON)", and it's the lei that show on hover.
+
+The short prices, without "Price:" in front, do the same: on the cards, under "You looked at today" and "From the same category" (`{% pret_doua_monede i.price %}`, in the same file), and on the cart page (`cos.js`). There the other currency shows above the price, so nothing moves around it.
 
 ## 8. Task 7: what you looked at today, an inclusion tag
 
@@ -132,12 +132,12 @@ Used on the product page's price and in the instrument of the day's banner.
 
 | Requirement | Where |
 |---|---|
-| A page in Romanian and at least one more language | the home page is in English and Romanian, and so are the menu and the footer of every page, and lab 11's own parts (the instrument of the day, what you looked at today, the price, customer service). The footer's Language buttons switch it |
+| A page in Romanian and at least one more language | every page, in English and Romanian, with the emails, the invoice and the admin too (docs/limbi.md). The footer's Language buttons switch it |
 | Static text and text from the models | the fixed texts are `{% translate %}` / `{% blocktranslate %}` (with plural forms: "1 instrument în magazin", "2 instrumente", "20 de instrumente"); "What we sell" lists the categories from the database, each with its name and description in the page's language: `Category.name_ro` and `description_ro`, new columns, chosen by `nume_local` and `descriere_locala` |
-| At least 10 entries in the `.po` file | `locale/ro/LC_MESSAGES/django.po`: 73, all translated, compiled into `django.mo` |
+| At least 10 entries in the `.po` file | `locale/ro/LC_MESSAGES/django.po`: about 1,800, all translated, compiled into `django.mo`; `djangojs.po` has the scripts' texts |
 | The local time with its time zone, by the language | the home page: "Local time in London: 12:08 ... (time zone Europe/London, GMT)" in English, "Ora locală în București: 14:08, miercuri, 2 decembrie 2026 (fusul orar Europe/Bucharest, EET)" in Romanian. `settings.FUSURI_ORARE`, shown with Django's `{% timezone %}` tag. The days and months are named in the page's language |
 
-How the language is chosen: the footer's buttons send it to Django's `set_language` view (`/i18n/setlang/`), which keeps it in a cookie. `middleware.LimbaMiddleware` reads that cookie for each request and activates the language; without it, English. Django's own `LocaleMiddleware` would also follow the browser's language, so a Romanian browser would see Romanian pages it didn't ask for, next to pages not translated yet; here the language changes only when the visitor picks it. The settings: `LANGUAGES`, `LOCALE_PATHS`, `FUSURI_ORARE`. Everything cached (the menu's fragments, the profile page) has one copy per language.
+How the language is chosen: the footer's buttons send it to Django's `set_language` view (`/i18n/setlang/`), which keeps it in a cookie. `middleware.LimbaMiddleware` reads that cookie for each request and activates the language; without it, the account's (`User.limba`, the last one it used), and without an account, English. Django's own `LocaleMiddleware` would also follow the browser's language; here the language changes only when the visitor picks it. The settings: `LANGUAGES`, `LOCALE_PATHS`, `FUSURI_ORARE`. Everything cached (the menu's fragments, the profile page) has one copy per language.
 
 ## 10. The changes to the existing classes and files
 
@@ -147,7 +147,7 @@ How the language is chosen: the footer's buttons send it to Django's `set_langua
 | `Accesare` (`models.py`) | `sql`: the visit's commands (task 3) |
 | `Nota` (`models.py`) | new (task 2) |
 | `AccesariMiddleware` (`middleware.py`) | collects and saves each visit's SQL commands |
-| `LimbaMiddleware` (`middleware.py`) | new, after `SessionMiddleware` |
+| `LimbaMiddleware` (`middleware.py`) | new, after `AuthenticationMiddleware`: it needs the account, for its language |
 | `programare.Job` | `lunar_de_la(moment)`, a positive day of the month; `sigur()` passes arguments and the task's answer; a queue for tasks added from other threads |
 | `context_processors.py` | `relatii_clienti`; the menu's cache flags; the texts translated |
 | `views._listare`, `views.index`, `views.produs`, `views.log` | the number per page from the cache; the home page's categories and time; the buyers' rating; `sql=true` |
@@ -165,8 +165,9 @@ How the language is chosen: the footer's buttons send it to Django's `set_langua
 - **Ratings**: for the demonstration, set `CERERE_NOTA_DEMO_MINUTE = 1` in settings and restart: an account's confirmed order gets its email a minute later, then every minute. Or right away: `python manage.py programare --acum note`. `python manage.py programare --lista` shows the tasks: "Every month on day 2 at 14:13:27 do cere_nota(4, 2)". Click a star in the email (in the terminal, copy the link): try `?nota=7` and `?nota=abc` too. Send it: the product page shows the rating, and the link now says it's rated.
 - **SQL**: `/log?ultimele=3&sql=true`, and `/log?tabel=tot&ultimele=3&sql=true` for the table.
 - **Customer service**: the footer. Edit `instruments/date/relatii_clienti.json` (close today, or change the hour) and reload.
-- **Instrument of the day**: home, `/produse`, a product page, the cart: the same one all day. `python manage.py shell -c "from django.core.cache import cache; cache.clear()"` draws another.
-- **Euro**: on a product page, the pointer over the price.
+- **The lab version** first, for the next three: the button at the bottom of any page.
+- **Instrument of the day**: home, `/produse`, a product page: the same one all day. `python manage.py shell -c "from django.core.cache import cache; cache.clear()"` draws another.
+- **Euro**: with the site in Romanian, on a product page, the pointer over the price. In English, the price is in euro and the pointer shows the lei.
 - **Looked at today**: log in, open two or three instruments, then `/produse` and the cart.
-- **Romanian**: the footer's Română button: the home page, the menu, the footer, the time in Bucharest.
-- The tests should end with `OK` (376 tests).
+- **Romanian**: the footer's Română button, on any page: it opens again in Romanian, and so does every other one. On the home page, the time is Bucharest's. Place an order in Romanian: its emails and its invoice are too.
+- The tests should end with `OK` (479 tests).

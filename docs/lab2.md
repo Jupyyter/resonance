@@ -51,6 +51,7 @@ python manage.py test instruments
 |---|---|
 | /log with ultimele, accesari, iduri + dubluri, tabel | `views.log`, `templates/instruments/log.html` |
 | "Exista doar k accesari fata de n accesari cerute" | at the end of the list on /log |
+| accesari=nr: how many requests since the server started | "Number of visits" on /log: the visits since `accesari.PORNIT_LA`, the moment the server started. Since lab 9 the visits are in the database and survive a restart, so a second line gives how many are there, the older ones included |
 | accesari=detalii as an unordered list | `<ul class="date-accesari">` in `log.html` |
 | "Parametri" section: how many parameters and their names | `log.html` |
 | Least and most visited pages, under the list or table | `accesari.pagini_extreme()`, right under the list on /log |
@@ -65,6 +66,8 @@ python manage.py test instruments
 | Static subfolders by type | `static/css`, `static/imagini`, `static/fonturi` |
 | in_lucru.html titled "In lucru"; each unbuilt menu link has its own view that renders it | `views.produse`, `views.contact`, `views.cos_virtual` |
 | Two pages of our choice | /services (setup and repairs), /faq (questions) |
+
+The texts the lab dictates ("Parametri", "Există doar ... accesări față de ... accesări cerute", "In lucru") are on the site's Romanian version; the English one has their translation (docs/limbi.md).
 
 ## 4. Choices the lab leaves open
 
@@ -83,14 +86,14 @@ Pages:
 - **About** (`/despre`): three sections. *Our story* covers how the shop started, *The workshop* covers what happens to an instrument before it ships (with three Chladni figures), and *Visit us* gives the address, opening hours and phone number.
 - **Shop history** (`/istoric`): a timeline of the shop, year by year, from 2019 to 2026.
 - **Setup and repairs** (`/services`, a page of our choice): a price table for setups, fret work, electronics repairs and rentals, and how to book.
-- **Questions** (`/faq`, a page of our choice): answers to common questions about returns, setups, trying instruments, shipping and trade-ins. They open and close on click.
+- **Questions** (`/faq`, a page of our choice): answers to common questions about delivery, returns, the warranty, setups, trying instruments, shipping and trade-ins. They open and close on click, and an address like `/faq#garantie` opens one of them.
 - **Products** (`/produse`), **Contact** (`/contact`) and **Cart** (`/cos_virtual`): these show the "In lucru" page until they're built.
 - **Server info** (`/info`): the server's date and time, or only the date or time (`?data=zi`, `?data=timp`).
 - **Visit log** (`/log`): every page visit since the server started, with options for choosing and showing them, plus the least and most visited pages. Each visit has its own page, `/accesare<id>`.
 
 Since lab 8, these pages are for the group Administratori_site only (docs/lab8.md); everyone else gets the 403 page, and doesn't see their links.
 
-Every page shares the same header and footer. The header holds the menu: Home, Instrument categories (submenu: all instruments, then each category; added in lab 4), About (submenu: three links to sections of the About page, setup and repairs, shop history, questions), Contact, Site (submenu: server info, visit log) and Cart. On phones the menu folds behind a Menu button.
+Every page shares the same header and footer. The header holds the menu: the logo, which leads to the home page (there's no "Home" entry beside it: it would do the same), Products (submenu: all instruments, then each category, under the title Categories; added in lab 4), About (submenu: three links to sections of the About page, setup and repairs, shop history, questions), Contact, Site (submenu: server info, visit log) and Cart. On phones the menu folds behind a Menu button.
 
 The footer shows the copyright line, the company's details and the visitor's IP address. The details come from a dictionary in `settings.py` with the name, founding year, phone number and address of the main shop, plus two characteristics of our choice: the **email address** and the **opening hours**.
 

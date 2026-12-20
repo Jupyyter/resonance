@@ -1,3 +1,4 @@
+{% load i18n %}
 {# type adrese: list[dict] #}
 {# type adrese_pe_pagina: list[dict] #}
 {# type adresa_noua: dict #}
@@ -17,14 +18,14 @@
 {% partialdef fisa %}
 {% with a=d.adresa %}
 <li class="fisa adresa-salvata">
-  <h3>{{ a.label }}{% if a.is_default %} <span class="stare stare-delivered">Default</span>{% endif %}</h3>
+  <h3>{{ a.label }}{% if a.is_default %} <span class="stare stare-delivered">{% translate "Default" %}</span>{% endif %}</h3>
   <p class="adresa">{{ a.text|linebreaksbr }}</p>
   <div class="adresa-actiuni">
-    <button type="button" class="buton-link" commandfor="panou-adrese" command="show-modal" data-vedere="{{ d.id }}">Change<span class="vizual-ascuns"> {{ a.label }}</span></button>
+    <button type="button" class="buton-link" commandfor="panou-adrese" command="show-modal" data-vedere="{{ d.id }}">{% translate "Change" %}<span class="vizual-ascuns"> {{ a.label }}</span></button>
     {% if not a.is_default %}
-      <button type="submit" class="buton-link" form="{{ d.id }}-implicita"{% if in_panou %} name="toate" value="adrese"{% endif %}>Make it the default</button>
+      <button type="submit" class="buton-link" form="{{ d.id }}-implicita"{% if in_panou %} name="toate" value="adrese"{% endif %}>{% translate "Make it the default" %}</button>
     {% endif %}
-    <button type="submit" class="buton-link" form="{{ d.id }}-sterge"{% if in_panou %} name="toate" value="adrese"{% endif %}>Delete<span class="vizual-ascuns"> {{ a.label }}</span></button>
+    <button type="submit" class="buton-link" form="{{ d.id }}-sterge"{% if in_panou %} name="toate" value="adrese"{% endif %}>{% translate "Delete" %}<span class="vizual-ascuns"> {{ a.label }}</span></button>
   </div>
 </li>
 {% endwith %}
@@ -32,23 +33,23 @@
 
 {% partialdef grup %}
 <fieldset class="adrese-cont" id="adrese">
-  <legend>Your addresses</legend>
-  <p class="ajutor-grup">At checkout, pick one instead of typing it; the default one is chosen first. Each is saved on its own, not with "Save my details".</p>
+  <legend>{% translate "Your addresses" %}</legend>
+  <p class="ajutor-grup">{% translate "At checkout, pick one instead of typing it; the default one is chosen first. Each is saved on its own, not with the button below." %}</p>
   {% include "instruments/mesaje_site.html" with messages=mesaje_adrese %}
   {% if adrese %}
     <ul class="lista-adrese">
       {% for d in adrese_pe_pagina %}{% partial fisa %}{% endfor %}
     </ul>
   {% else %}
-    <p>No saved addresses yet. The one you type at checkout can be kept here too.</p>
+    <p>{% translate "No saved addresses yet. The one you type at checkout can be kept here too." %}</p>
   {% endif %}
   <div class="parte-butoane">
     <button type="button" class="buton" commandfor="panou-adrese" command="show-modal" data-vedere="{{ adresa_noua.id }}">
-      <i class="fa-solid fa-plus" aria-hidden="true"></i> Add an address
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> {% translate "Add an address" %}
     </button>
     {% if mai_multe_adrese %}
       <button type="button" class="buton-secundar-link" commandfor="panou-adrese" command="show-modal" data-vedere="adrese-toate">
-        See all {{ adrese|length }} addresses
+        {% blocktranslate count numar=adrese|length %}See the {{ numar }} address{% plural %}See all {{ numar }} addresses{% endblocktranslate %}
       </button>
     {% endif %}
   </div>
@@ -78,12 +79,12 @@
 <dialog id="panou-adrese" class="dialog dialog-panou" aria-labelledby="{{ panou_adrese.vedere|default:'adrese-toate' }}-titlu" closedby="any" data-panou{% if panou_adrese.din_lista %} data-din-lista{% endif %}{% if panou_adrese.vedere %} open{% endif %}>
   <div class="panou-vedere" data-vedere="adrese-toate" data-lista{% if panou_adrese.vedere and panou_adrese.vedere != "adrese-toate" %} hidden{% endif %}>
     <div class="dialog-antet">
-      <h2 id="adrese-toate-titlu">Your addresses</h2>
-      <button type="button" class="dialog-inchide" commandfor="panou-adrese" command="close" aria-label="Close">
+      <h2 id="adrese-toate-titlu">{% translate "Your addresses" %}</h2>
+      <button type="button" class="dialog-inchide" commandfor="panou-adrese" command="close" aria-label="{% translate 'Close' %}">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="dialog-ajutor">At checkout, pick one instead of typing it. The default one is chosen first.</p>
+    <p class="dialog-ajutor">{% translate "At checkout, pick one instead of typing it. The default one is chosen first." %}</p>
     {% include "instruments/mesaje_site.html" with messages=mesaje_panou_adrese %}
     <div class="panou-corp">
       {% if adrese %}
@@ -91,12 +92,12 @@
           {% with in_panou=True %}{% for d in adrese %}{% partial fisa %}{% endfor %}{% endwith %}
         </ul>
       {% else %}
-        <p>No saved addresses yet.</p>
+        <p>{% translate "No saved addresses yet." %}</p>
       {% endif %}
     </div>
     <div class="dialog-butoane">
       <button type="button" data-vedere="{{ adresa_noua.id }}">
-        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add an address
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> {% translate "Add an address" %}
       </button>
     </div>
   </div>

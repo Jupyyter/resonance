@@ -1,30 +1,29 @@
 {% extends "instruments/baza.html" %}
-{% load magazin %}
+{% load i18n magazin %}
 {# type selectie: list[instruments.accesari.Accesare] #}
 
-{% block limba %}ro{% endblock %}
-{% block titlu %}Jurnalul accesărilor{% endblock %}
+{% block titlu %}{% translate "Visit log" %}{% endblock %}
 
 {% block continut %}
 {% url 'instruments:log' as adresa_log %}{# saves the address in a variable, for the examples below #}
-<h1>Jurnalul accesărilor</h1>
-<p class="introducere">Accesările paginilor magazinului, din baza de date, în ordinea în care au avut loc. Cele mai vechi de 30 de zile sunt mutate lunar într-o arhivă zip.</p>
+<h1>{% translate "Visit log" %}</h1>
+<p class="introducere">{% blocktranslate count zile=zile_arhivare %}The visits to the shop's pages, from the database, in the order they happened. Once a month, those older than {{ zile }} day are moved to a zip archive.{% plural %}The visits to the shop's pages, from the database, in the order they happened. Once a month, those older than {{ zile }} days are moved to a zip archive.{% endblocktranslate %}</p>
 
 <details class="ajutor">
-  <summary>Parametrii paginii</summary>
+  <summary>{% translate "The page's parameters" %}</summary>
   <dl>
     <dt><a href="{{ adresa_log }}?ultimele=5">ultimele=5</a></dt>
-    <dd>doar ultimele 5 accesări</dd>
+    <dd>{% translate "only the last 5 visits" %}</dd>
     <dt><a href="{{ adresa_log }}?iduri=1,3&amp;iduri=1&amp;dubluri=true">iduri=1,3&amp;iduri=1&amp;dubluri=true</a></dt>
-    <dd>doar accesările cu aceste id-uri; cu dubluri=true, un id cerut de mai multe ori apare de fiecare dată (implicit dubluri=false)</dd>
+    <dd>{% translate "only the visits with these ids; with dubluri=true, an id asked for several times shows each time (by default, dubluri=false)" %}</dd>
     <dt><a href="{{ adresa_log }}?tabel=tot">tabel=tot</a>, <a href="{{ adresa_log }}?tabel=id,pagina,data">tabel=id,pagina,data</a></dt>
-    <dd>un tabel cu toate coloanele, sau doar cu cele date: id, ip_client, url, pagina, data, parametri</dd>
+    <dd>{% translate "a table with every column, or only with these: id, ip_client, url, pagina, data, parametri" %}</dd>
     <dt><a href="{{ adresa_log }}?accesari=nr">accesari=nr</a>, <a href="{{ adresa_log }}?accesari=detalii">accesari=detalii</a></dt>
-    <dd>numărul total de accesări, sau data și ora fiecăreia</dd>
+    <dd>{% translate "how many visits there have been, or the date and time of each" %}</dd>
     <dt><a href="{{ adresa_log }}?ultimele=3&amp;sql=true">sql=true</a></dt>
-    <dd>pentru fiecare accesare, comenzile SQL de care a avut nevoie pagina, cu durata fiecăreia și numărul lor; sub listă, totalul lor</dd>
+    <dd>{% translate "for each visit, the SQL commands its page needed, how long each one took and how many they were; under the list, their total" %}</dd>
   </dl>
-  <p>Se pot combina: <a href="{{ adresa_log }}?ultimele=3&amp;tabel=tot&amp;accesari=nr">ultimele=3&amp;tabel=tot&amp;accesari=nr</a>.</p>
+  <p>{% translate "They can be combined:" %} <a href="{{ adresa_log }}?ultimele=3&amp;tabel=tot&amp;accesari=nr">ultimele=3&amp;tabel=tot&amp;accesari=nr</a>.</p>
 </details>
 
 {% for tip, text in mesaje %}
@@ -32,26 +31,26 @@
 {% endfor %}
 
 <section class="sectiune">
-  <h2>Parametri</h2>
+  <h2>{% translate "Parameters" %}</h2>
   {% if parametri %}
-    <p>Pagina a primit {{ numar_parametri }}: {% for nume, valoare in parametri %}{{ nume }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+    <p>{% blocktranslate with numar=numar_parametri %}The page was given {{ numar }}:{% endblocktranslate %} {% for nume, valoare in parametri %}{{ nume }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
     <ul class="parametri">
       {% for nume, valoare in parametri %}
         <li><span class="parametru-nume">{{ nume }}</span> {{ valoare }}</li>
       {% endfor %}
     </ul>
   {% else %}
-    <p>Pagina a primit 0 parametri, așa că sunt afișate toate accesările.</p>
+    <p>{% translate "The page was given 0 parameters, so every visit is shown." %}</p>
   {% endif %}
 </section>
 
 <section class="sectiune">
-  <h2>Accesări</h2>
+  <h2>{% translate "Visits" %}</h2>
   {% if tabel %}
     <div class="tabel-derulant">
       <table class="tabel tabel-jurnal">
         <thead>
-          <tr>{% for titlu in tabel.antet %}<th scope="col">{{ titlu }}</th>{% endfor %}{% if cu_sql %}<th scope="col">Comenzi SQL</th>{% endif %}</tr>
+          <tr>{% for titlu in tabel.antet %}<th scope="col">{{ titlu }}</th>{% endfor %}{% if cu_sql %}<th scope="col">{% translate "SQL commands" %}</th>{% endif %}</tr>
         </thead>
         <tbody>
           {% for rand, a in tabel.randuri %}
@@ -67,43 +66,45 @@
     <ol class="jurnal">
       {% for a in selectie %}
         <li>
-          <a class="jurnal-id" href="{% url 'instruments:accesare' id=a.id %}">Accesarea {{ a.id }}</a>
+          <a class="jurnal-id" href="{% url 'instruments:accesare' id=a.id %}">{% blocktranslate with id=a.id %}Visit {{ id }}{% endblocktranslate %}</a>
           <span class="jurnal-pagina">{{ a.pagina }}</span>
           <time datetime="{{ a.data|date:'c' }}">{{ a.data_text }}</time>
-          <span class="jurnal-ip">IP {{ a.ip_client|default:"necunoscut" }}</span>
+          <span class="jurnal-ip">IP {{ a.ip_client|default:_("unknown") }}</span>
           {% if cu_sql %}{% include "instruments/log_sql.html" %}{% endif %}
         </li>
       {% endfor %}
     </ol>
   {% endif %}
-  {% if not selectie %}<p>Nicio accesare de afișat.</p>{% endif %}
+  {% if not selectie %}<p>{% translate "No visit to show." %}</p>{% endif %}
   {% if mesaj_final %}<p class="mesaj mesaj-eroare">{{ mesaj_final }}</p>{% endif %}
   {% if cu_sql %}
     {# lab 11, task 3: the commands of every visit shown, added up (this page's own as they are now) #}
     <p class="jurnal-sql-total"><i class="fa-solid fa-database" aria-hidden="true"></i>
-      {% if aceasta_afisata %}{% if debug %}{% with n=sql_queries|length %}Total: <strong>{{ total_sql|add:n }}</strong>{% endwith %}{% else %}{% with n=sql_aceasta|length %}Total: <strong>{{ total_sql|add:n }}</strong>{% endwith %}{% endif %}{% else %}Total: <strong>{{ total_sql }}</strong>{% endif %}
-      comenzi SQL, la toate accesările afișate.</p>
+      {% if aceasta_afisata %}{% if debug %}{% with n=sql_queries|length %}{% translate "Total:" %} <strong>{{ total_sql|add:n }}</strong>{% endwith %}{% else %}{% with n=sql_aceasta|length %}{% translate "Total:" %} <strong>{{ total_sql|add:n }}</strong>{% endwith %}{% endif %}{% else %}{% translate "Total:" %} <strong>{{ total_sql }}</strong>{% endif %}
+      {% translate "SQL commands, for all the visits shown." %}</p>
   {% endif %}
 
   {# Right under the list or the table, as the lab asks. #}
   <dl class="extreme">
-    <dt>Pagina cea mai puțin accesată ({{ vizite_min }})</dt>
+    <dt>{% blocktranslate with numar=vizite_min %}The least visited page ({{ numar }}){% endblocktranslate %}</dt>
     <dd>{{ pagini_min|join:", " }}</dd>
-    <dt>Pagina cea mai accesată ({{ vizite_max }})</dt>
+    <dt>{% blocktranslate with numar=vizite_max %}The most visited page ({{ numar }}){% endblocktranslate %}</dt>
     <dd>{{ pagini_max|join:", " }}</dd>
   </dl>
 </section>
 
 {% if total %}
 <section class="sectiune">
-  <h2>Număr de accesări</h2>
-  <p>Paginile magazinului au fost accesate de {{ total }}, de la ultima arhivare.</p>
+  <h2>{% translate "Number of visits" %}</h2>
+  {# lab 2 asks for the first; lab 9's table also keeps the visits from before the server's last start #}
+  <p>{% blocktranslate with numar=de_la_pornire %}Since the server started, the shop's pages have had {{ numar }}.{% endblocktranslate %}</p>
+  <p>{% blocktranslate with numar=total %}In the database, since the last archiving: {{ numar }}.{% endblocktranslate %}</p>
 </section>
 {% endif %}
 
 {% if date %}
 <section class="sectiune">
-  <h2>Datele accesărilor</h2>
+  <h2>{% translate "When the visits were" %}</h2>
   <ul class="date-accesari">
     {% for id, data in date %}
       <li><a href="{% url 'instruments:accesare' id=id %}">{{ id }}</a> {{ data }}</li>

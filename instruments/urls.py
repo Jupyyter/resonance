@@ -2,6 +2,7 @@ from django.urls import path, re_path
 
 from . import (
     interzis,
+    versiuni,
     views,
     views_comenzi,
     views_conturi,
@@ -27,6 +28,8 @@ urlpatterns = [
     path("istoric", views.istoric, name="istoric"),
     path("services", views.services, name="services"),
     path("faq", views.faq, name="faq"),
+    # the footer's button: the normal site, or the one with everything the labs ask for
+    path("versiune", versiuni.schimba, name="versiune"),
     path("produse", views.produse, name="produse"),
     # <int:id> only matches digits, and hands them to the view already as an int
     path("produse/<int:id>", views.produs, name="produs"),
@@ -81,7 +84,8 @@ urlpatterns = [
     path("cos/comanda", views_cos.plaseaza, name="cos_comanda"),
     # an account's orders, addresses and cards
     path("profil/comenzi", views_comenzi.comenzi, name="comenzi"),
-    path("profil/comenzi/<int:id>", views_comenzi.comanda, name="comanda"),
+    # by its number, RES-4831-7059 (a slug: letters, digits and hyphens)
+    path("profil/comenzi/<slug:numar>", views_comenzi.comanda, name="comanda"),
     # the saved addresses and cards are shown on "Your details" (profil/date); these take its small forms
     path("profil/adrese/noua", views_portofel.adresa, name="adresa_noua"),
     path("profil/adrese/<int:id>", views_portofel.adresa, name="adresa"),
@@ -95,6 +99,7 @@ urlpatterns = [
     path("comanda/<uuid:cod>/anuleaza/confirma", views_comenzi.anuleaza_comanda, name="anuleaza_comanda"),
     path("comanda/<uuid:cod>/retur", views_comenzi.retur, name="retur"),
     path("comanda/<uuid:cod>/chitanta", views_comenzi.chitanta, name="chitanta"),
+    path("comanda/<uuid:cod>/factura", views_comenzi.factura, name="factura"),
     path("comanda/<uuid:cod>/platita", views_plati.plata_gata, name="plata_gata"),
     path("comanda/<uuid:cod>/plateste", views_plati.plateste, name="plateste"),
     path("urmarire", views_comenzi.urmarire, name="urmarire"),

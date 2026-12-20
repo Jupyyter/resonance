@@ -80,6 +80,8 @@ class PromotiiTest(TestCase):
 
     def test_pagina_doar_cu_permisiune(self):
         self.client.force_login(self.ana)
+        self.assertContains(self.client.get("/promotii"), "Error: promotions", status_code=403)
+        self.client.cookies["django_language"] = "ro"
         raspuns = self.client.get("/promotii")
         self.assertContains(raspuns, "Eroare promoții", status_code=403)
         self.client.force_login(self.site)

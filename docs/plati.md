@@ -1,6 +1,6 @@
 # Card payments with Stripe
 
-Customers pay by card the way they do in a real online shop: on Stripe's payment page, or with a card saved on their account. The card number is typed only on Stripe's pages, never on this site's, and the site never sees or stores it: Stripe gives it ids instead (`pi_...` for a payment, `pm_...` for a saved card, `cus_...` for a customer).
+Customers pay by card the way they do in a real online shop: on Stripe's payment page, with a new card or with one saved on their account. The card number is typed only on Stripe's pages, never on this site's, and the site never sees or stores it: Stripe gives it ids instead (`pi_...` for a payment, `pm_...` for a saved card, `cus_...` for a customer).
 
 The site runs in Stripe's **sandbox**: everything works as it would with real money (the payment page, the bank's confirmation, declined cards, refunds, receipts, the Dashboard), but no money moves, and test card numbers stand in for real cards. Section 7 says what going live with real money would take.
 
@@ -30,48 +30,49 @@ The key goes only in `.env`, which git ignores. While `DJANGO_DEBUG=true`, `sett
 | `4000 0000 0000 0002` | declined |
 | `4000 0000 0000 9995` | declined: not enough money on the card |
 
-Any future expiry date, any 3-digit code, any name. Every payment appears in the Dashboard under **Transactions**, with the order's number in its description ("Resonance order 12"), its receipt, and its refunds.
+Any future expiry date, any 3-digit code, any name. Every payment appears in the Dashboard under **Transactions**, with the order's number in its description ("Resonance order RES-4831-7059"), its receipt, and its refunds.
 
 ## 3. Paying for an order
 
-### With a new card, on Stripe's page
+Every card payment is made on Stripe's page, whichever card was chosen at checkout.
 
 An order paid by card is **placed only once it's paid**. Until then it's only a hold on its instruments, so nobody else buys them while the customer pays: its status is `placed`, it isn't in "Your orders", and no email goes out about it.
 
-1. On the checkout page (`/cos/comanda`) the customer chooses "By card", looks over the whole order in the last window (`docs/cos.md`) and presses "Pay 4,599.90 lei". The hold is saved, its instruments taken out of the stock. The session remembers it (`comanda_in_plata`), and the checkout's choices (`alegeri_comanda`). The cart keeps its instruments.
-2. `plati.creeaza_sesiune()` asks Stripe for a **Checkout Session**: a payment page for this order, with its lines and prices in lei. (Stripe counts in bani: 4,599.90 lei is `459990`.) It's open for 35 minutes. If Stripe doesn't answer, the hold is deleted and checkout says nothing was ordered.
+1. On the checkout page (`/cos/comanda`) the customer chooses a card, a saved one or a new one, looks over the whole order in the last window (`docs/cos.md`) and presses "Pay €903.54". The hold is saved, its instruments taken out of the stock. The session remembers it (`comanda_in_plata`), and the checkout's choices (`alegeri_comanda`). The cart keeps its instruments.
+2. `plati.creeaza_sesiune()` asks Stripe for a **Checkout Session**: a payment page for this order, with its lines and prices, in the order's currency: euro if it was placed in English, lei in Romanian (`docs/limbi.md`, section 3). Stripe counts in cents and bani: €903.54 is `90354`. Stripe can also offer the customer's own country's currency (Adaptive Pricing, a setting of the Stripe account); it's turned off for these pages, so what Stripe asks for is what the shop showed. The page is open for 35 minutes. If Stripe doesn't answer, the hold is deleted and checkout says nothing was ordered.
 3. The browser goes to Stripe's page. The customer pays there, and Stripe sends them back to `/comanda/<code>/platita`. If they go back instead (Stripe's back link is the checkout, `cancel_url`), see "Changing something before paying" below.
-4. That page **asks Stripe** whether the order is paid. It never trusts the visit itself: anyone can type that address. If Stripe says paid, the order becomes **Being prepared**, the card ("Visa •••• 4242") and Stripe's receipt are saved on it, the confirmation email goes out, its journey starts (`docs/livrare.md`), the cart is emptied, and the browser goes to the order's own page (`/profil/comenzi/12`, or the secret link for a guest).
+4. That page **asks Stripe** whether the order is paid. It never trusts the visit itself: anyone can type that address. If Stripe says paid, the order becomes **Being prepared**, the card ("Visa •••• 4242") and Stripe's receipt are saved on it, the confirmation email goes out, its journey starts (`docs/livrare.md`), its instruments leave the cart (`docs/cos.md`), and the browser goes to the order's own page (`/profil/comenzi/RES-4831-7059`, or the secret link for a guest).
+
+A declined card, or a bank that asks for a confirmation (3D Secure), is dealt with on Stripe's page: the customer confirms there, or tries another card, and the order waits.
+
+### The card chosen at checkout
+
+An account with saved cards has one of them at checkout, "Visa •••• 4242, Expires 04/30. Paid on Stripe's page, where it's already filled in.", and "Change" for the others (`docs/cos.md`).
+
+Stripe's page fills in the newest saved card by itself, and has no setting for another one. But it can be told which of the saved cards to show, by a mark each card has on Stripe (`allow_redisplay`). So before making the page, `plati._carduri_pe_pagina()` marks the chosen card `limited` and the others `always`, and asks for the `limited` ones only: the chosen card is the only one there, filled in, and the customer just presses Pay (or types another). The account's list of cards has both kinds, so nothing changes there.
+
+With "A new card", the page opens with an empty form and a box for saving the card for next time. If Stripe doesn't take the marks, the page shows every saved card and the customer picks there.
 
 ### Changing something before paying
 
 Back on the site without paying (Stripe's back link, the browser's Back, or any page of the cart), `views_cos.termina_plata()`:
-1. closes Stripe's page first (`expire` for a Checkout Session, `cancel` for a saved card's payment), so it can't be paid later;
+1. closes Stripe's page first (`expire`), so it can't be paid later;
 2. lets the hold go: its instruments back on sale, the order deleted (`comenzi.anuleaza_neplatita`);
 3. opens checkout with the same choices as before, ready to change.
 
 If Stripe refuses to close the page because it was paid in that same moment, the order stays: the browser goes to its page, and the cart is emptied.
 
-For an account, Stripe's page also shows the account's saved cards, and a box for saving this one for next time.
-
-### With a saved card, without leaving the site
-
-An account with saved cards sees them at checkout: "Visa •••• 4242, Expires 04/30. Paid here, at once." Choosing one charges it straight away (`plati.plateste_cu_cardul_salvat()`, a PaymentIntent with `confirm: true`):
-- **paid**: the order is confirmed, the cart emptied, and its page opens;
-- **the bank wants the customer to confirm** (3D Secure): the browser goes to the bank's page, then comes back to `/comanda/<code>/platita`, which asks Stripe how it went;
-- **declined**: the hold is deleted, the instruments go back on sale, the cart stays full, and checkout opens again with the same choices and what the bank said ("Your card has insufficient funds. Nothing was charged: try another card.").
-
 ### Paid only once, confirmed only once
 
 The customer coming back, Stripe's webhook (section 5) and the background loop can all report the same payment. `comenzi.confirma_plata()` locks the order's row and changes it only if it's still waiting, so one of them wins and the others do nothing: one email, one journey.
 
-Every request that creates something on Stripe carries an **idempotency key** (like `resonance-comanda-12-cus_...`). If the same request is sent twice, a double click or a retry after a lost answer, Stripe returns the first answer instead of making a second payment page, a second charge or a second refund.
+Every request that creates something on Stripe carries an **idempotency key** (like `resonance-comanda-RES-4831-7059-cus_...`). If the same request is sent twice, a double click or a retry after a lost answer, Stripe returns the first answer instead of making a second payment page or a second refund.
 
 ### A payment nobody finishes
 
 After 35 minutes Stripe closes its page, and the hold is let go: its instruments back on sale, the order deleted (it was never placed, so it never shows anywhere). The site notices when the customer comes back, when the webhook arrives, or within a minute from the background loop (`fundal.py`) while `runserver` runs. On a server without that loop, `python manage.py verifica_platile` does the same on a schedule.
 
-Only one case shows a hold's own page: Stripe sends the customer back before it has confirmed the payment (it doesn't happen with cards). The page then says it's waiting for Stripe, with "Pay 4,599.90 lei by card" (the same Stripe page, while it's open) and a way to let it go.
+Only one case shows a hold's own page: Stripe sends the customer back before it has confirmed the payment (it doesn't happen with cards). The page then says it's waiting for Stripe, with "Pay €903.54 by card" (the same Stripe page, while it's open) and a way to let it go.
 
 ## 4. Saved cards: on "Your details" (`/profil/date#carduri`)
 
@@ -89,7 +90,7 @@ If `.env` gets the keys of another sandbox, the old `cus_...` id means nothing t
 
 ## 5. Webhooks: Stripe telling the site directly
 
-A customer can pay and close the tab before coming back. Stripe also sends a **webhook**: a POST from Stripe's servers to `/plata/stripe`, signed with a secret. The site checks the signature and refuses anything else (400). For a `checkout.session.*` or `payment_intent.*` event it finds the order and asks Stripe how it stands: the event only says where to look. Stripe repeats an event until it gets a 200, so the same one can come twice; the second time changes nothing.
+A customer can pay and close the tab before coming back. Stripe also sends a **webhook**: a POST from Stripe's servers to `/plata/stripe`, signed with a secret. The site checks the signature and refuses anything else (400). For a `checkout.session.*` event it finds the order and asks Stripe how it stands: the event only says where to look. Stripe repeats an event until it gets a 200, so the same one can come twice; the second time changes nothing.
 
 Your computer isn't reachable from the internet, so locally the **Stripe CLI** brings the events to it. In PowerShell:
 
@@ -123,7 +124,7 @@ The code doesn't change: Stripe's live mode works exactly like the sandbox. What
 1. **Activate the Stripe account**: Stripe asks for the business (in Romania, a company, an SRL, or a registered sole trader, a PFA), the owner's ID, and the bank account the money is paid out to.
 2. **Put the site on a server with its own domain and HTTPS.** Stripe sends live customers back to the site's real address, and its webhooks only go to `https://` addresses. On the server: `DJANGO_DEBUG=false`, the domain in `DJANGO_ALLOWED_HOSTS`, and `SITE_URL=https://your-domain`.
 3. **Use the live secret key** (`sk_live_...`) in the server's environment, never on your computer.
-4. **Add a webhook endpoint** in the Dashboard (live mode, Developers, Webhooks): `https://your-domain/plata/stripe`, with the events `checkout.session.completed`, `checkout.session.expired`, `payment_intent.succeeded`, `payment_intent.payment_failed` and `payment_intent.canceled`. Its signing secret goes in the server's `STRIPE_WEBHOOK_SECRET`.
+4. **Add a webhook endpoint** in the Dashboard (live mode, Developers, Webhooks): `https://your-domain/plata/stripe`, with the events `checkout.session.completed` and `checkout.session.expired`. Its signing secret goes in the server's `STRIPE_WEBHOOK_SECRET`.
 5. **Run `python manage.py verifica_platile` on a schedule**, every few minutes, as a safety net for missed webhooks.
 6. **Replace the simulated journey** with a real courier's tracking (Sameday, FAN Courier and others have APIs), and keep money in the Stripe balance for refunds: Stripe takes them from it.
 
@@ -134,12 +135,14 @@ A real shop also needs the legal side, which is outside the code: terms and cond
 `instruments/tests_plati.py` replaces Stripe with a stand-in, so the tests never use the internet. It checks:
 - every parameter sent to Stripe is one Stripe's library knows (so a change in Stripe's API shows up as a failed test, as `payment_method_types` would have);
 - guests pay with their email; accounts with their Stripe customer and the box to save the card;
+- euro in English, lei in Romanian, and no other currency on Stripe's page;
 - the order is paid only when Stripe says so; coming back unpaid, or after the page expired (the hold deleted, checkout again);
 - the last look before paying; going back from Stripe's page (the hold let go, the same choices again), or finding it paid in the meantime;
-- a saved card: paid, the bank's confirmation, declined;
+- a saved card: paid on Stripe's page too, with that card the only one shown there; another one the next time; Stripe not taking the marks;
+- the cart full until the order is paid, then emptied, also when the customer never came back from Stripe;
 - one email, even when the customer, the webhook and a reload all report the payment;
 - letting a hold go before it's paid, and a payment that arrives at the same moment;
-- the webhook's signature; `verifica_platile`; a payment abandoned at the bank's page;
+- the webhook's signature; `verifica_platile`; a hold whose payment page was never made;
 - the saved cards page: listing, adding, removing (only your own), a customer that no longer exists on Stripe;
 - the refund request and a pending refund.
 

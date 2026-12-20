@@ -1,6 +1,6 @@
-{% autoescape off %}{{ titlu }}
+{% load i18n %}{% autoescape off %}{{ titlu }}
 
-Hello {{ utilizator.first_name|default:utilizator.username }},
+{% blocktranslate with nume=utilizator.first_name|default:utilizator.username %}Hello {{ nume }},{% endblocktranslate %}
 
 {% for p in paragrafe %}{{ p }}
 

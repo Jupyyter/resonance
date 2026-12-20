@@ -1,3 +1,4 @@
+{% load i18n %}
 {# type d: dict #}
 {# type panou_adrese: dict #}
 {# One address's form, as a view of the addresses' window (adrese.html; d.adresa is None for a new  #}
@@ -7,11 +8,11 @@
 {% with form=d.form adresa=d.adresa %}
 <div class="panou-vedere" data-vedere="{{ d.id }}"{% if panou_adrese.vedere != d.id %} hidden{% endif %}>
   <div class="dialog-antet">
-    <button type="button" class="dialog-inapoi" data-vedere="adrese-toate" aria-label="Back to all your addresses">
+    <button type="button" class="dialog-inapoi" data-vedere="adrese-toate" aria-label="{% translate 'Back to all your addresses' %}">
       <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
     </button>
-    <h2 id="{{ d.id }}-titlu">{% if adresa %}Change {{ adresa.label }}{% else %}A new address{% endif %}</h2>
-    <button type="button" class="dialog-inchide" commandfor="panou-adrese" command="close" aria-label="Close">
+    <h2 id="{{ d.id }}-titlu">{% if adresa %}{% blocktranslate with eticheta=adresa.label %}Change {{ eticheta }}{% endblocktranslate %}{% else %}{% translate "A new address" %}{% endif %}</h2>
+    <button type="button" class="dialog-inchide" commandfor="panou-adrese" command="close" aria-label="{% translate 'Close' %}">
       <i class="fa-solid fa-xmark" aria-hidden="true"></i>
     </button>
   </div>
@@ -22,7 +23,7 @@
     <div class="panou-corp formular">
       {{ form.non_field_errors }}
       <fieldset>
-        <legend>Who receives it</legend>
+        <legend>{% translate "Who receives it" %}</legend>
         {% include "instruments/camp.html" with camp=form.label %}
         <div class="rand">
           {% include "instruments/camp.html" with camp=form.full_name %}
@@ -30,7 +31,7 @@
         </div>
       </fieldset>
       <fieldset>
-        <legend>Where</legend>
+        <legend>{% translate "Where" %}</legend>
         {% include "instruments/camp.html" with camp=form.street %}
         <div class="rand">
           {% include "instruments/camp.html" with camp=form.city %}
@@ -40,8 +41,8 @@
       </fieldset>
     </div>
     <div class="dialog-butoane">
-      <button type="button" class="buton-secundar" commandfor="panou-adrese" command="close" data-renunta>Cancel</button>
-      <button type="submit">Save the address</button>
+      <button type="button" class="buton-secundar" commandfor="panou-adrese" command="close" data-renunta>{% translate "Cancel" %}</button>
+      <button type="submit">{% translate "Save the address" %}</button>
     </div>
   </form>
 </div>

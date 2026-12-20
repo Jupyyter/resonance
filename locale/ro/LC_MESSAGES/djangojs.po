@@ -1,0 +1,385 @@
+# Resonance: the Romanian translations of the scripts' texts, static/js (docs/limbi.md).
+# Made with: python manage.py makemessages -l ro -d djangojs --ignore="instruments/static/js/vendor/*" --ignore="media/*"
+# then compiled with: python manage.py compilemessages -l ro
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Resonance\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 20:32+0200\n"
+"PO-Revision-Date: 2026-12-16 12:00+0200\n"
+"Last-Translator: Resonance\n"
+"Language-Team: Română\n"
+"Language: ro\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?2:1));\n"
+
+#: instruments/static/js/contact.js:22
+msgid "Not selected"
+msgstr "neselectat"
+
+#: instruments/static/js/contact.js:34
+msgid "%(cifre)s of 13 digits"
+msgstr "%(cifre)s din 13 cifre"
+
+#: instruments/static/js/cos.js:112
+msgid "%(nume)s: there's only %(stoc)s in stock, and it's in your cart."
+msgid_plural ""
+"%(nume)s: there are only %(stoc)s in stock, and your cart has them all."
+msgstr[0] "%(nume)s: e doar %(stoc)s în stoc și e în coșul tău."
+msgstr[1] "%(nume)s: sunt doar %(stoc)s în stoc și le ai pe toate în coș."
+msgstr[2] "%(nume)s: sunt doar %(stoc)s în stoc și le ai pe toate în coș."
+
+#: instruments/static/js/cos.js:170
+msgid "Quantity of the %(nume)s"
+msgstr "Câte bucăți: %(nume)s"
+
+#: instruments/static/js/cos.js:171
+msgid "One fewer"
+msgstr "Cu unul mai puțin"
+
+#: instruments/static/js/cos.js:172
+msgid "Quantity"
+msgstr "Cantitate"
+
+#: instruments/static/js/cos.js:177
+msgid "One more"
+msgstr "Cu unul mai mult"
+
+#: instruments/static/js/cos.js:186
+msgid "Remove"
+msgstr "Scoate"
+
+#: instruments/static/js/cos.js:205
+msgid "%(nume)s: there's only %(stoc)s in stock."
+msgid_plural "%(nume)s: there are only %(stoc)s in stock."
+msgstr[0] "%(nume)s: e doar %(stoc)s în stoc."
+msgstr[1] "%(nume)s: sunt doar %(stoc)s în stoc."
+msgstr[2] "%(nume)s: sunt doar %(stoc)s în stoc."
+
+#: instruments/static/js/cos.js:217 instruments/static/js/cos.js:245
+msgid "Add to cart"
+msgstr "Adaugă în coș"
+
+#: instruments/static/js/cos.js:239
+msgid "In your cart"
+msgstr "În coșul tău"
+
+#: instruments/static/js/cos.js:282
+msgid "%(pret)s each"
+msgstr "%(pret)s bucata"
+
+#: instruments/static/js/cos.js:295
+msgid "Stock: %(stoc)s"
+msgstr "Stoc: %(stoc)s"
+
+#: instruments/static/js/cos.js:330
+msgid "item"
+msgid_plural "items"
+msgstr[0] "produs"
+msgstr[1] "produse"
+msgstr[2] "de produse"
+
+#: instruments/static/js/cos.js:362
+msgid "Added: %(numar)s in your cart"
+msgstr "Adăugat: %(numar)s în coș"
+
+#: instruments/static/js/cos.js:483
+msgid "%(nume)s is no longer sold here, so it left your cart."
+msgstr "%(nume)s nu se mai vinde aici, așa că a ieșit din coș."
+
+#: instruments/static/js/cos.js:489
+msgid "%(nume)s: the price changed to %(acum)s (it was %(inainte)s)."
+msgstr "%(nume)s: prețul s-a schimbat la %(acum)s (era %(inainte)s)."
+
+#: instruments/static/js/cos.js:495
+msgid "%(nume)s sold out, so it left your cart."
+msgstr "%(nume)s s-a epuizat, așa că a ieșit din coș."
+
+#: instruments/static/js/cos.js:498
+msgid "%(nume)s: only %(stoc)s left now, so your cart has that many."
+msgstr "%(nume)s: au mai rămas doar %(stoc)s, așa că în coș sunt atâtea."
+
+#: instruments/static/js/cos.js:536
+msgid "The shop didn't answer. Check your connection and try again."
+msgstr "Magazinul nu a răspuns. Verifică-ți conexiunea și încearcă din nou."
+
+#: instruments/static/js/filtre.js:206
+msgid "Show %(n)s instrument"
+msgid_plural "Show %(n)s instruments"
+msgstr[0] "Arată %(n)s instrument"
+msgstr[1] "Arată %(n)s instrumente"
+msgstr[2] "Arată %(n)s de instrumente"
+
+#: instruments/static/js/filtre.js:207
+msgid "No instrument has all of these"
+msgstr "Niciun instrument nu le are pe toate"
+
+#: instruments/static/js/model-3d.js:27
+msgid "The 3D model didn't load. Reload the page to try again."
+msgstr "Modelul 3D nu s-a încărcat. Reîncarcă pagina ca să încerci din nou."
+
+#: instruments/texte_django.js:5
+#, javascript-format
+msgid "Choose %s by selecting them and then select the \"Choose\" arrow button."
+msgstr "Alege %s: selectează-le, apoi apasă săgeata „Alege”."
+
+#: instruments/texte_django.js:6
+#, javascript-format
+msgid "Choose all %s"
+msgstr "Alege toate: %s"
+
+#: instruments/texte_django.js:7
+#, javascript-format
+msgid "Choose selected %s"
+msgstr "Alege cele selectate: %s"
+
+#: instruments/texte_django.js:8
+#, javascript-format
+msgid "Remove selected %s"
+msgstr "Scoate cele selectate: %s"
+
+#: instruments/texte_django.js:9
+#, javascript-format
+msgid "Remove %s by selecting them and then select the \"Remove\" arrow button."
+msgstr "Scoate %s: selectează-le, apoi apasă săgeata „Scoate”."
+
+#: instruments/texte_django.js:10
+#, javascript-format
+msgid "Type into this box to filter down the list of selected %s."
+msgstr "Scrie aici ca să filtrezi lista celor alese: %s."
+
+#: instruments/texte_django.js:11
+msgid "(click to clear)"
+msgstr "(clic ca să golești)"
+
+#: instruments/texte_django.js:12
+#, javascript-format
+msgid "Remove all %s"
+msgstr "Scoate toate: %s"
+
+#: instruments/texte_django.js:13
+#, javascript-format
+msgid "%s selected option not visible"
+msgid_plural "%s selected options not visible"
+msgstr[0] "%s alegere nu se vede"
+msgstr[1] "%s alegeri nu se văd"
+msgstr[2] "%s de alegeri nu se văd"
+
+#: instruments/texte_django.js:14
+msgid ""
+"You have selected an action, and you haven’t made any changes on individual "
+"fields. You’re probably looking for the Run button rather than the Save "
+"button."
+msgstr ""
+"Ai ales o acțiune și nu ai schimbat niciun câmp. Probabil cauți butonul "
+"Execută, nu butonul Salvează."
+
+#: instruments/texte_django.js:15
+msgid ""
+"You have unsaved changes on individual editable fields. If you run an "
+"action, your unsaved changes will be lost."
+msgstr ""
+"Ai modificări nesalvate în câmpuri. Dacă execuți o acțiune, ele se pierd."
+
+#: instruments/texte_django.js:16
+msgid "server"
+msgstr "server"
+
+#: instruments/texte_django.js:17
+msgid ""
+"Note: Enter times in the %(timezone)s timezone. (You are %(offset)s hour "
+"ahead.)"
+msgid_plural ""
+"Note: Enter times in the %(timezone)s timezone. (You are %(offset)s hours "
+"ahead.)"
+msgstr[0] ""
+"Notă: scrie orele în fusul orar %(timezone)s. (Ești cu %(offset)s oră "
+"înainte.)"
+msgstr[1] ""
+"Notă: scrie orele în fusul orar %(timezone)s. (Ești cu %(offset)s ore "
+"înainte.)"
+msgstr[2] ""
+"Notă: scrie orele în fusul orar %(timezone)s. (Ești cu %(offset)s de ore "
+"înainte.)"
+
+#: instruments/texte_django.js:18
+msgid ""
+"Note: Enter times in the %(timezone)s timezone. (You are %(offset)s hour "
+"behind.)"
+msgid_plural ""
+"Note: Enter times in the %(timezone)s timezone. (You are %(offset)s hours "
+"behind.)"
+msgstr[0] ""
+"Notă: scrie orele în fusul orar %(timezone)s. (Ești cu %(offset)s oră în "
+"urmă.)"
+msgstr[1] ""
+"Notă: scrie orele în fusul orar %(timezone)s. (Ești cu %(offset)s ore în "
+"urmă.)"
+msgstr[2] ""
+"Notă: scrie orele în fusul orar %(timezone)s. (Ești cu %(offset)s de ore în "
+"urmă.)"
+
+#: instruments/texte_django.js:19
+msgid "Today (%(date)s)"
+msgstr "Azi (%(date)s)"
+
+#: instruments/texte_django.js:20
+msgid "Yesterday (%(date)s)"
+msgstr "Ieri (%(date)s)"
+
+#: instruments/texte_django.js:21
+msgid "Tomorrow (%(date)s)"
+msgstr "Mâine (%(date)s)"
+
+#: instruments/texte_django.js:22
+msgid "Previous (%(month)s %(year)s)"
+msgstr "Înapoi (%(month)s %(year)s)"
+
+#: instruments/texte_django.js:23
+msgid "Next (%(month)s %(year)s)"
+msgstr "Înainte (%(month)s %(year)s)"
+
+#: instruments/texte_django.js:24
+msgctxt "abbrev. month January"
+msgid "Jan"
+msgstr "ian."
+
+#: instruments/texte_django.js:25
+msgctxt "abbrev. month February"
+msgid "Feb"
+msgstr "feb."
+
+#: instruments/texte_django.js:26
+msgctxt "abbrev. month March"
+msgid "Mar"
+msgstr "mar."
+
+#: instruments/texte_django.js:27
+msgctxt "abbrev. month April"
+msgid "Apr"
+msgstr "apr."
+
+#: instruments/texte_django.js:28
+msgctxt "abbrev. month May"
+msgid "May"
+msgstr "mai"
+
+#: instruments/texte_django.js:29
+msgctxt "abbrev. month June"
+msgid "Jun"
+msgstr "iun."
+
+#: instruments/texte_django.js:30
+msgctxt "abbrev. month July"
+msgid "Jul"
+msgstr "iul."
+
+#: instruments/texte_django.js:31
+msgctxt "abbrev. month August"
+msgid "Aug"
+msgstr "aug."
+
+#: instruments/texte_django.js:32
+msgctxt "abbrev. month September"
+msgid "Sep"
+msgstr "sept."
+
+#: instruments/texte_django.js:33
+msgctxt "abbrev. month October"
+msgid "Oct"
+msgstr "oct."
+
+#: instruments/texte_django.js:34
+msgctxt "abbrev. month November"
+msgid "Nov"
+msgstr "nov."
+
+#: instruments/texte_django.js:35
+msgctxt "abbrev. month December"
+msgid "Dec"
+msgstr "dec."
+
+#: instruments/texte_django.js:36
+msgid "Sunday"
+msgstr "duminică"
+
+#: instruments/texte_django.js:37
+msgid "Monday"
+msgstr "luni"
+
+#: instruments/texte_django.js:38
+msgid "Tuesday"
+msgstr "marți"
+
+#: instruments/texte_django.js:39
+msgid "Wednesday"
+msgstr "miercuri"
+
+#: instruments/texte_django.js:40
+msgid "Thursday"
+msgstr "joi"
+
+#: instruments/texte_django.js:41
+msgid "Friday"
+msgstr "vineri"
+
+#: instruments/texte_django.js:42
+msgid "Saturday"
+msgstr "sâmbătă"
+
+#: instruments/texte_django.js:43
+msgctxt "abbrev. day Sunday"
+msgid "Sun"
+msgstr "du"
+
+#: instruments/texte_django.js:44
+msgctxt "abbrev. day Monday"
+msgid "Mon"
+msgstr "lu"
+
+#: instruments/texte_django.js:45
+msgctxt "abbrev. day Tuesday"
+msgid "Tue"
+msgstr "ma"
+
+#: instruments/texte_django.js:46
+msgctxt "abbrev. day Wednesday"
+msgid "Wed"
+msgstr "mi"
+
+#: instruments/texte_django.js:47
+msgctxt "abbrev. day Thursday"
+msgid "Thur"
+msgstr "jo"
+
+#: instruments/texte_django.js:48
+msgctxt "abbrev. day Friday"
+msgid "Fri"
+msgstr "vi"
+
+#: instruments/texte_django.js:49
+msgctxt "abbrev. day Saturday"
+msgid "Sat"
+msgstr "sâ"
+
+#: instruments/texte_django.js:50
+msgid "%(month)s %(day)s, %(year)s"
+msgstr "%(day)s %(month)s %(year)s"
+
+#: instruments/texte_django.js:51
+#, javascript-format
+msgid "%s (today, current selection)"
+msgstr "%s (azi, ales acum)"
+
+#: instruments/texte_django.js:52
+#, javascript-format
+msgid "%s (today)"
+msgstr "%s (azi)"
+
+#: instruments/texte_django.js:53
+#, javascript-format
+msgid "%s (current selection)"
+msgstr "%s (ales acum)"

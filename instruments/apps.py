@@ -2,11 +2,12 @@ import os
 import sys
 
 from django.apps import AppConfig
+from django.utils.translation import gettext_lazy as _
 
 
 class InstrumentsConfig(AppConfig):
     name = "instruments"
-    verbose_name = "Shop"  # the heading of this app's tables in the admin
+    verbose_name = _("Shop")  # the heading of this app's tables in the admin
 
     def ready(self):
         """The signals (semnale.py, and lab 11's note.py), always; then, when the development server starts, what's set
@@ -54,7 +55,7 @@ class InstrumentsConfig(AppConfig):
             "Resonance:\n"
             f"  emails: {'sent through ' + settings.MAILERS['default']['OPTIONS']['username'] if email else 'printed here, not sent (no EMAIL_HOST_USER in .env, docs/email.md)'}\n"
             f"  card payments: {('on, Stripe sandbox' if plati.in_sandbox() else 'on, LIVE Stripe') if plati.configurat() else 'off (no STRIPE_SECRET_KEY in .env, docs/plati.md)'}\n"
-            f"  deliveries: one hour of a real one lasts {settings.DELIVERY_SECONDS_PER_HOUR:g} seconds; moved along in the background\n"
+            f"  deliveries: {'in real time, one or two working days' if settings.DELIVERY_SPEED == 1 else f'{settings.DELIVERY_SPEED:g} times faster than in real life (DELIVERY_SPEED in .env)'}; moved along in the background\n"
             "  scheduled tasks (lab 9): on; python manage.py programare --lista shows when each runs",
             flush=True,
         )

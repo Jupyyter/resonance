@@ -25,11 +25,11 @@ PERMISIUNI_MODERATORI = ["view_user", "change_user", "blocheaza_utilizatori"]
 def actualizeaza_grupuri(**kwargs):
     """Makes the three groups if they're missing, and gives each its permissions. Run after every
     app's migrations; it only adds, so a permission given by hand in the admin stays."""
-    produse, _ = Group.objects.get_or_create(name=PRODUSE)
+    produse = Group.objects.get_or_create(name=PRODUSE)[0]
     produse.permissions.add(*Permission.objects.filter(content_type__app_label="instruments", content_type__model="instrument"))
-    site, _ = Group.objects.get_or_create(name=SITE)
+    site = Group.objects.get_or_create(name=SITE)[0]
     site.permissions.add(*Permission.objects.all())
-    moderatori, _ = Group.objects.get_or_create(name=MODERATORI)
+    moderatori = Group.objects.get_or_create(name=MODERATORI)[0]
     moderatori.permissions.add(
         *Permission.objects.filter(content_type__app_label="instruments", codename__in=PERMISIUNI_MODERATORI)
     )

@@ -1,11 +1,13 @@
 {% load static versiune i18n %}<!DOCTYPE html>
 {# The base template: every page extends it and fills in its blocks. #}
-<html lang="{% block limba %}{{ LANGUAGE_CODE|default:"en" }}{% endblock %}">
+{# data-moneda, data-curs: the page's currency and lei for one euro, for the cart's prices (cos.js) #}
+{# data-laborator: the site's lab version (versiuni.py), where those have the other currency on hover #}
+<html lang="{{ LANGUAGE_CODE|default:"en" }}" data-moneda="{{ moneda }}" data-curs="{{ curs_eur }}"{% if laborator %} data-laborator{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titlu %}Resonance{% endblock %}</title>
-  <meta name="description" content="{% block descriere %}Guitars, basses, keyboards, drums and studio gear, checked and set up in our Bucharest workshop before they ship.{% endblock %}">
+  <meta name="description" content="{% block descriere %}{% translate "Guitars, basses, keyboards, drums and studio gear, checked and set up in our Bucharest workshop before they ship." %}{% endblock %}">
   {# before anything is drawn: the page knows JavaScript runs, so what needs it can show (.cu-js) #}
   <script>document.documentElement.classList.add("cu-js");</script>
   <link rel="icon" href="{% static 'imagini/favicon.svg' %}" type="image/svg+xml">
@@ -13,6 +15,11 @@
   {% block inainte %}{% endblock %}
   <link rel="preload" href="{% static 'fonturi/big-shoulders-display-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'fonturi/karla-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  {% if LANGUAGE_CODE == "ro" %}
+    {# ă, ș and ț are in the fonts' second files: asked for now, they're not drawn in another font first #}
+    <link rel="preload" href="{% static 'fonturi/big-shoulders-display-latin-ext-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'fonturi/karla-latin-ext-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  {% endif %}
   {# Font Awesome's free solid icons, served from static/ like the fonts: the category icons use them #}
   <link rel="stylesheet" href="{% static 'fontawesome/css/fontawesome.min.css' %}">
   <link rel="stylesheet" href="{% static 'fontawesome/css/solid.min.css' %}">
@@ -27,7 +34,7 @@
     {% include "instruments/meniu.html" %}
   </header>
 
-  <main id="continut" class="continut" tabindex="-1">
+  <main id="continut" class="continut{% block clasa_continut %}{% endblock %}" tabindex="-1">
     {# messages from the messages framework, shown once on the next page that's displayed #}
     {% block mesaje %}{% include "instruments/mesaje_site.html" %}{% endblock %}
     {% block continut %}{% endblock %}
@@ -39,57 +46,78 @@
         <p class="subsol-nume">{{ companie.name }}</p>
         <p>{% blocktranslate with an=companie.founded %}Musical instruments, checked and set up in our Bucharest workshop since {{ an }}.{% endblocktranslate %}</p>
       </section>
+      {# .subsol-rand: an icon and its text, whose second line starts under the first one #}
       <section>
         <h2>{% translate "Visit or call" %}</h2>
         <address>
-          <i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ companie.address }}<br>
-          <i class="fa-solid fa-phone" aria-hidden="true"></i> <a href="tel:{{ companie.phone|cut:' ' }}">{{ companie.phone }}</a><br>
-          <i class="fa-solid fa-envelope" aria-hidden="true"></i> <a href="mailto:{{ companie.email }}">{{ companie.email }}</a>
+          <p class="subsol-rand"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span>{{ companie.address }}</span></p>
+          <p class="subsol-rand"><i class="fa-solid fa-phone" aria-hidden="true"></i> <a href="tel:{{ companie.phone|cut:' ' }}">{{ companie.phone }}</a></p>
+          <p class="subsol-rand"><i class="fa-solid fa-envelope" aria-hidden="true"></i> <a href="mailto:{{ companie.email }}">{{ companie.email }}</a></p>
         </address>
-        <p><i class="fa-solid fa-store" aria-hidden="true"></i> {{ companie.opening_hours }}</p>
-        {# lab 11, task 4: the customer service department, open now or not (relatii_clienti.py, its hours in a JSON file) #}
-        <p class="relatii-clienti{% if relatii_clienti.deschis %} deschis{% endif %}">
-          <i class="fa-solid fa-headset" aria-hidden="true"></i>
-          {{ relatii_clienti.text }}
-          {% if relatii_clienti.deschis %}<a href="tel:{{ relatii_clienti.telefon|cut:' ' }}">{{ relatii_clienti.telefon }}</a>{% endif %}
-        </p>
+        <p class="subsol-rand"><i class="fa-solid fa-store" aria-hidden="true"></i> <span>{{ companie.opening_hours }}</span></p>
       </section>
-      <section>
-        <h2>{% translate "Your orders" %}</h2>
-        <ul>
-          <li><a href="{% url 'instruments:urmarire' %}"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i> {% translate "Track an order" %}</a></li>
-          <li><a href="{% url 'instruments:faq' %}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {% translate "Delivery and returns" %}</a></li>
-        </ul>
+      {# lab 11, task 4: the customer service department, open now or not (relatii_clienti.py, its hours in a JSON file) #}
+      <section class="relatii-clienti{% if relatii_clienti.deschis %} deschis{% endif %}">
+        <h2>{% translate "Customer service" %}</h2>
+        <p class="subsol-rand"><i class="fa-solid fa-headset" aria-hidden="true"></i> <span>{{ relatii_clienti.text }}</span></p>
+        {% if relatii_clienti.deschis %}
+          <p class="subsol-rand"><i class="fa-solid fa-phone" aria-hidden="true"></i> <a href="tel:{{ relatii_clienti.telefon|cut:' ' }}">{{ relatii_clienti.telefon }}</a></p>
+        {% endif %}
       </section>
-      {# lab 8: only the site's administrators may open these two pages, so only they see the links #}
-      {% if vede_jurnalul %}
+      <div class="subsol-legaturi">
         <section>
-          <h2>{% translate "This site" %}</h2>
+          <h2>{% translate "Your orders" %}</h2>
           <ul>
-            <li><a href="{% url 'instruments:info' %}">{% translate "Server info" %}</a></li>
-            <li><a href="{% url 'instruments:log' %}">{% translate "Visit log" %}</a></li>
+            <li class="subsol-rand"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i> <a href="{% url 'instruments:urmarire' %}">{% translate "Track an order" %}</a></li>
+            <li class="subsol-rand"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> <a href="{% url 'instruments:faq' %}">{% translate "Delivery and returns" %}</a></li>
           </ul>
         </section>
-      {% endif %}
+        {# lab 8: only the site's administrators may open these two pages, so only they see the links #}
+        {% if vede_jurnalul %}
+          <section>
+            <h2>{% translate "This site" %}</h2>
+            <ul>
+              <li class="subsol-rand"><i class="fa-solid fa-server" aria-hidden="true"></i> <a href="{% url 'instruments:info' %}">{% translate "Server info" %}</a></li>
+              <li class="subsol-rand"><i class="fa-solid fa-list" aria-hidden="true"></i> <a href="{% url 'instruments:log' %}">{% translate "Visit log" %}</a></li>
+            </ul>
+          </section>
+        {% endif %}
+      </div>
     </div>
     <div class="subsol-jos">
-      {# copyright comes from the "companie" context processor, like the details above #}
-      <p>{{ copyright }}</p>
-      {# ip_client is put on the request by IpMiddleware (middleware.py) #}
-      <p>{% translate "Your IP address:" %} {{ request.ip_client|default:_("unknown") }}</p>
-      {# lab 11, task 8: the language, kept in a cookie by Django's set_language view (/i18n/setlang/) #}
-      <form class="limbi" action="{% url 'set_language' %}" method="post">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <span id="limba-eticheta"><i class="fa-solid fa-language" aria-hidden="true"></i> {% translate "Language" %}</span>
-        {# each language by its own name (English, Română), whatever the page's language #}
-        {% get_language_info_list for LANGUAGES as limbi %}
-        {% for l in limbi %}
-          <button type="submit" name="language" value="{{ l.code }}" lang="{{ l.code }}" aria-describedby="limba-eticheta" aria-pressed="{% if l.code == LANGUAGE_CODE %}true{% else %}false{% endif %}">{{ l.name_local|capfirst }}</button>
-        {% endfor %}
-      </form>
+      <div class="subsol-note">
+        {# copyright comes from the "companie" context processor, like the details above #}
+        <p>{{ copyright }}</p>
+        {# ip_client is put on the request by IpMiddleware (middleware.py) #}
+        <p>{% translate "Your IP address:" %} {{ request.ip_client|default:_("unknown") }}</p>
+      </div>
+      <div class="subsol-alegeri">
+        {# the site's two versions, the normal one and the labs' (versiuni.py): the button goes to the other one #}
+        <form class="subsol-alegere" action="{% url 'instruments:versiune' %}" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          {% if laborator %}
+            <button type="submit" name="versiune" value="normala"><i class="fa-solid fa-store" aria-hidden="true"></i> {% translate "Switch to the normal version" %}</button>
+          {% else %}
+            <button type="submit" name="versiune" value="laborator"><i class="fa-solid fa-flask" aria-hidden="true"></i> {% translate "Switch to the lab version" %}</button>
+          {% endif %}
+        </form>
+        {# lab 11, task 8: the language, kept in a cookie by Django's set_language view (/i18n/setlang/) #}
+        <form class="subsol-alegere limbi" action="{% url 'set_language' %}" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <span id="limba-eticheta"><i class="fa-solid fa-language" aria-hidden="true"></i> {% translate "Language" %}</span>
+          {# each language by its own name (English, Română), whatever the page's language #}
+          {% get_language_info_list for LANGUAGES as limbi %}
+          {% for l in limbi %}
+            <button type="submit" name="language" value="{{ l.code }}" lang="{{ l.code }}" aria-describedby="limba-eticheta" aria-pressed="{% if l.code == LANGUAGE_CODE %}true{% else %}false{% endif %}">{{ l.name_local|capfirst }}</button>
+          {% endfor %}
+        </form>
+      </div>
     </div>
   </footer>
+  {# the scripts' own texts in the page's language: Django's JavaScript catalogue (views_limba.py) #}
+  <script src="{% catalog_js %}" defer></script>
   <script src="{% static_v 'js/site.js' %}" defer></script>
   {# lab 10: the cart, in the browser (localStorage): the number in the menu, the controls, the cart page #}
   <script src="{% static_v 'js/cos.js' %}" defer></script>

@@ -18,13 +18,13 @@ from . import livrare
 from .comenzi import confirma
 from .cos import plaseaza_comanda
 from .models import Brand, Category, Distributor, Instrument, Order
-from .tests_livrare import cos_cu
+from .tests_livrare import cos_cu, pasul
 from .validatori import iban_valid
 
 RAMBURSARE = SimpleNamespace(id="re_1", status="succeeded")
 
 
-@override_settings(STRIPE_SECRET_KEY="sk_test_fals", DELIVERY_SECONDS_PER_HOUR=60)
+@override_settings(STRIPE_SECRET_KEY="sk_test_fals")
 class AnulareReturTest(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -50,7 +50,7 @@ class AnulareReturTest(TestCase):
         return comanda
 
     def livreaza(self, comanda):
-        livrare.avanseaza(comanda, comanda.confirmed_at + timedelta(seconds=40 * 60))
+        livrare.avanseaza(comanda, pasul(comanda, "livrata"))
         self.assertEqual(comanda.status, "delivered")
 
     def stoc(self):
@@ -67,7 +67,7 @@ class AnulareReturTest(TestCase):
         self.client.post(f"/comanda/{comanda.cod}/anuleaza/confirma")
         comanda.refresh_from_db()
         self.assertEqual((comanda.status, self.stoc()), ("cancelled", 5))
-        self.assertEqual(mail.outbox[-1].subject, f"Order {comanda.pk} is cancelled")
+        self.assertEqual(mail.outbox[-1].subject, f"Order {comanda.numar} is cancelled")
         self.assertIn("Nothing was charged.", mail.outbox[-1].body)
         self.client.post(f"/comanda/{comanda.cod}/anuleaza/confirma")  # twice: the stock comes back once
         self.assertEqual(self.stoc(), 5)
@@ -75,9 +75,9 @@ class AnulareReturTest(TestCase):
     @patch("instruments.plati.ramburseaza", return_value=RAMBURSARE)
     def test_anulare_platita_cu_cardul(self, ramburseaza):
         comanda = self.comanda(cu_cardul=True)
-        self.assertContains(self.client.get(f"/comanda/{comanda.cod}/anuleaza"), "Cancel and refund 4,599 lei")
+        self.assertContains(self.client.get(f"/comanda/{comanda.cod}/anuleaza"), "Cancel and refund €903.54")
         raspuns = self.client.post(f"/comanda/{comanda.cod}/anuleaza/confirma", follow=True)
-        self.assertContains(raspuns, "4,599 lei are on their way back to your card")
+        self.assertContains(raspuns, "€903.54 are on their way back to your card")
         comanda.refresh_from_db()
         self.assertEqual((comanda.status, comanda.refund_id, comanda.refund_status), ("refunded", "re_1", "succeeded"))
         self.assertEqual(self.stoc(), 5)
@@ -96,7 +96,7 @@ class AnulareReturTest(TestCase):
 
     def test_dupa_plecare_nu_se_mai_anuleaza(self):
         comanda = self.comanda()
-        livrare.avanseaza(comanda, comanda.confirmed_at + timedelta(seconds=7 * 60))
+        livrare.avanseaza(comanda, pasul(comanda, "predata"))
         raspuns = self.client.post(f"/comanda/{comanda.cod}/anuleaza/confirma", follow=True)
         self.assertContains(raspuns, "has left the shop")
         comanda.refresh_from_db()
@@ -116,14 +116,14 @@ class AnulareReturTest(TestCase):
         comanda.refresh_from_db()
         self.assertEqual(comanda.status, "returning")
         self.assertEqual(comanda.return_reason, "It arrived damaged: A crack in the neck.")
-        self.assertEqual(mail.outbox[-1].subject, f"Return of order {comanda.pk}")
+        self.assertEqual(mail.outbox[-1].subject, f"Return of order {comanda.numar}")
         self.assertEqual(self.stoc(), 4)  # still with the customer
 
-        livrare.avanseaza(comanda, comanda.return_started_at + timedelta(seconds=27 * 60))
+        livrare.avanseaza(comanda, pasul(comanda, "rambursata"))
         self.assertEqual((comanda.status, comanda.refund_id), ("refunded", "re_1"))
         self.assertEqual(self.stoc(), 5)  # back on sale
         self.assertEqual(ramburseaza.call_count, 1)
-        self.assertEqual(mail.outbox[-1].subject, f"Refund for order {comanda.pk}")
+        self.assertEqual(mail.outbox[-1].subject, f"Refund for order {comanda.numar}")
         self.assertIn("back to your card (Visa •••• 4242)", mail.outbox[-1].body)
         # its page shows both journeys: there, and back
         pagina = self.client.get(f"/comanda/{comanda.cod}").content.decode()
@@ -138,7 +138,7 @@ class AnulareReturTest(TestCase):
         self.client.post(f"/comanda/{comanda.cod}/retur", {"motiv": "changed_mind", "iban": "ro49 aaaa 1b31 0075 9384 0000"})
         comanda.refresh_from_db()
         self.assertEqual((comanda.status, comanda.refund_iban), ("returning", "RO49AAAA1B31007593840000"))
-        livrare.avanseaza(comanda, comanda.return_started_at + timedelta(seconds=27 * 60))
+        livrare.avanseaza(comanda, pasul(comanda, "rambursata"))
         self.assertEqual(comanda.status, "refunded")
         self.assertEqual(comanda.refund_id, "")  # no card: a bank transfer
         self.assertIn("by bank transfer to RO49 •••• 0000", mail.outbox[-1].body)
@@ -148,7 +148,7 @@ class AnulareReturTest(TestCase):
         self.livreaza(comanda)
         self.client.post(f"/comanda/{comanda.cod}/retur", {"motiv": "changed_mind"})
         comanda.refresh_from_db()
-        mai_tarziu = comanda.return_started_at + timedelta(seconds=27 * 60)
+        mai_tarziu = pasul(comanda, "rambursata")
         with patch("instruments.plati.ramburseaza", side_effect=stripe.APIConnectionError("no network")):
             livrare.avanseaza(comanda, mai_tarziu)
         self.assertEqual(comanda.status, "returning")  # the refund step waits

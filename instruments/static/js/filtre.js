@@ -35,6 +35,8 @@
       if (!noua) throw new Error("no #vitrina in the answer");
       inlocuieste(acum, noua);
       if (inIstoric) history.pushState(null, "", raspuns.url); // the address after any redirect
+      // the footer's buttons (the language, the site's version) come back to this address, so to these filters
+      for (const camp of document.querySelectorAll(".subsol [name=next]")) camp.value = location.pathname + location.search;
       if (noua.getBoundingClientRect().top < 0) noua.scrollIntoView({ block: "start" });
     } catch (eroare) {
       window.location.href = adresa; // if anything goes wrong, load the page the normal way
@@ -53,6 +55,8 @@
     const idActiv = activ && veche.contains(activ) && activ.id ? activ.id : null;
     const tastat = idActiv && scris(activ) ? activ.value : null;
     veche.replaceWith(noua);
+    // for the script that draws on the cards: the cart's controls, on the lab version (cos.js)
+    document.dispatchEvent(new CustomEvent("vitrina-noua"));
     if (!idActiv) return;
     const camp = document.getElementById(idActiv);
     if (!camp) return;
@@ -198,7 +202,9 @@
     });
     const arata = dialog.querySelector("[data-arata]");
     const n = raman.length;
-    arata.textContent = n ? "Show " + n + " instrument" + (n === 1 ? "" : "s") : "No instrument has all of these";
+    arata.textContent = n
+      ? interpolate(ngettext("Show %(n)s instrument", "Show %(n)s instruments", n), { n }, true)
+      : gettext("No instrument has all of these");
     const debifeaza = dialog.querySelector("[data-debifeaza]");
     debifeaza.hidden = false;
     debifeaza.disabled = alese.length === 0;

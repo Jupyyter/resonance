@@ -7,3 +7,6 @@
 
 # 3D models are binary files: git must never change line endings inside them.
 *.glb binary
+
+# Compiled translations are binary too.
+*.mo binary

@@ -1,6 +1,9 @@
 """Lab 11: the cache, the rating emails, SQL on /log, customer service, the instrument of the day, the
 price in euro, the instruments looked at today, and Romanian. Run with the others:
 python manage.py test instruments
+
+The instrument of the day, the other currency on hover and the instruments looked at today are only on
+the site's lab version, so their tests switch to it (pe_versiunea_de_laborator).
 """
 import datetime
 import gettext
@@ -26,7 +29,7 @@ from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone, translation
 
-from . import cache_site, note, programare, relatii_clienti, taskuri
+from . import cache_site, note, programare, relatii_clienti, taskuri, versiuni
 from .grupuri import SITE
 from .models import Accesare, Address, Brand, Category, Distributor, Instrument, Nota, Order, OrderItem, User, Vizualizare
 
@@ -44,6 +47,11 @@ def liniste(functie, *args, **kwargs):
     """The visit log prints each visit (lab 1); the tests don't need to see it."""
     with redirect_stdout(StringIO()):
         return functie(*args, **kwargs)
+
+
+def pe_versiunea_de_laborator(client):
+    """What the footer's button does (versiuni.schimba)."""
+    client.cookies[versiuni.COOKIE] = versiuni.LABORATOR
 
 
 # ---------- task 1: the cache ----------
@@ -252,7 +260,7 @@ class NoteTest(TestCase):
         self.assertContains(pagina, 'id="nota-4" name="nota" value="4" checked', html=False)
         self.assertEqual(Nota.objects.count(), 0)  # opening the link saves nothing yet
         raspuns = liniste(self.client.post, adresa, {"nota": "4"}, follow=True)
-        self.assertContains(raspuns, "Your 4-star rating is saved")
+        self.assertContains(raspuns, "Your rating is saved: 4 stars.")
         nota = Nota.objects.get()
         self.assertEqual((nota.utilizator, nota.instrument, nota.valoare), (self.ana, self.chitara, 4))
         # once only
@@ -282,6 +290,7 @@ class LogSqlTest(TestCase):
         self.admin = User.objects.create_user("site", "site@example.com", "parola-lunga-123")
         self.admin.groups.add(Group.objects.get(name=SITE))
         self.client.force_login(self.admin)
+        self.client.cookies["django_language"] = "ro"  # the lab's own texts
 
     def test_fiecare_accesare_cu_comenzile_ei(self):
         liniste(self.client.get, "/despre")
@@ -375,14 +384,15 @@ class ProdusulZileiTest(TestCase):
         self.assertEqual(cache_site.secunde_pana_la_miezul_noptii(acum), 3600)
 
     def test_in_trei_locuri(self):
+        pe_versiunea_de_laborator(self.client)
         ales = cache_site.produsul_zilei()
-        for adresa in ("/", "/produse", "/cos_virtual", f"/produse/{[i for i in self.instrumente if i != ales][0].pk}"):
+        for adresa in ("/", "/produse", f"/produse/{[i for i in self.instrumente if i != ales][0].pk}"):
             self.assertContains(liniste(self.client.get, adresa), "Instrument of the day", msg_prefix=adresa)
         # not on its own page
         self.assertNotContains(liniste(self.client.get, f"/produse/{ales.pk}"), "Instrument of the day")
 
 
-# ---------- task 6: the price in euro ----------
+# ---------- task 6: the price, with the other currency on hover ----------
 
 @override_settings(CURS_EUR=Decimal("5.09"))
 class PretEuroTest(TestCase):
@@ -392,11 +402,11 @@ class PretEuroTest(TestCase):
 
     def test_in_romana(self):
         text = self.randeaza("ro", Decimal("5090"))
-        self.assertIn("Preț: 5.090,00 RON", text)
-        self.assertIn('<span class="pret-euro"> (1.000,00 EUR)</span>', text)
+        self.assertIn('Preț: 5.090,00 RON<span class="alta-moneda"> (1.000,00 EUR)</span>', text)
 
     def test_in_engleza(self):
-        self.assertIn("(1,000.00 EUR)", self.randeaza("en", Decimal("5090")))
+        # the pages in English have their prices in euro (monede.py), so it's the lei that shows on hover
+        self.assertIn('Price: €1,000<span class="alta-moneda"> (5,090.00 RON)</span>', self.randeaza("en", Decimal("5090")))
 
     def test_fara_pret_nu_schimba_nimic(self):
         text = Template("{% load magazin %}{% pret_euro %}No price here{% endpret_euro %}").render(Context())
@@ -404,7 +414,8 @@ class PretEuroTest(TestCase):
 
     def test_css_extern(self):
         css = (Path(settings.BASE_DIR) / "instruments/static/css/site.css").read_text()
-        self.assertIn(".pret-ron:hover .pret-euro", css)
+        self.assertRegex(css, r"\.alta-moneda \{\s*display: none;")
+        self.assertIn(".doua-monede:hover .alta-moneda", css)
 
 
 # ---------- task 7: the instruments looked at today ----------
@@ -414,6 +425,7 @@ class VazuteAziTest(TestCase):
     def setUp(self):
         self.instrumente = [instrument(f"Chitara {n}") for n in range(6)]
         self.ana = User.objects.create_user("ana", "ana@example.com", "parola-lunga-123")
+        pe_versiunea_de_laborator(self.client)
 
     def test_fara_cont_nimic(self):
         self.assertNotContains(liniste(self.client.get, "/produse"), "You looked at today")
@@ -453,7 +465,7 @@ class LimbaTest(TestCase):
 
     def test_engleza_implicit(self):
         pagina = liniste(self.client.get, "/")
-        self.assertContains(pagina, '<html lang="en">')
+        self.assertContains(pagina, '<html lang="en"')
         self.assertContains(pagina, "What we sell")
         self.assertContains(pagina, "Europe/London")
         self.assertContains(pagina, "Guitars")
@@ -462,13 +474,13 @@ class LimbaTest(TestCase):
         raspuns = liniste(self.client.post, "/i18n/setlang/", {"language": "ro", "next": "/"})
         self.assertEqual(raspuns.cookies[settings.LANGUAGE_COOKIE_NAME].value, "ro")
         pagina = liniste(self.client.get, "/")
-        self.assertContains(pagina, '<html lang="ro">')
+        self.assertContains(pagina, '<html lang="ro"')
         self.assertContains(pagina, "Ce vindem")
         self.assertContains(pagina, "Chitări")  # the category's Romanian name, from the model
         self.assertContains(pagina, "Corzi.")
         self.assertContains(pagina, "Europe/Bucharest")
         self.assertContains(pagina, "Ora locală în București")
-        self.assertContains(pagina, ">Instrumente</a>")  # the menu (its short Romanian name)
+        self.assertContains(pagina, ">Produse</a>")  # the menu
 
     def test_browserul_nu_alege_limba(self):
         self.assertContains(liniste(self.client.get, "/", HTTP_ACCEPT_LANGUAGE="ro"), "What we sell")

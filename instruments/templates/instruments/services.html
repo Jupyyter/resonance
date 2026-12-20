@@ -1,32 +1,34 @@
 {% extends "instruments/baza.html" %}
+{% load i18n bani %}
 
-{% block titlu %}Setup and repairs | Resonance{% endblock %}
-{% block descriere %}Setups, fret work, electronics repairs and instrument rentals at the Resonance workshop.{% endblock %}
+{% block titlu %}{% translate "Setup and repairs" %} | Resonance{% endblock %}
+{% block descriere %}{% translate "Setups, fret work, electronics repairs and instrument rentals at the Resonance workshop." %}{% endblock %}
 
 {% block continut %}
-<h1>Setup and repairs</h1>
-<p class="introducere">The workshop that sets up our instruments also works on yours, whether you bought it here or not.</p>
+<h1>{% translate "Setup and repairs" %}</h1>
+<p class="introducere">{% translate "The workshop that sets up our instruments also works on yours, whether you bought it here or not." %}</p>
 
+{# the prices below are in lei, like the database's; |pret shows them in the page's currency #}
 <section class="sectiune">
-  <h2>Prices</h2>
+  <h2>{% translate "Prices" %}</h2>
   <div class="tabel-derulant">
     <table class="tabel">
       <thead>
-        <tr><th scope="col">Service</th><th scope="col">What we do</th><th scope="col" class="numar">Price</th></tr>
+        <tr><th scope="col">{% translate "Service" %}</th><th scope="col">{% translate "What we do" %}</th><th scope="col" class="numar">{% translate "Price" %}</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">Basic setup</th><td>New strings, neck relief, string height and intonation</td><td class="numar">150 lei</td></tr>
-        <tr><th scope="row">Full setup</th><td>A basic setup, plus fret polish, nut check and cleaned electronics</td><td class="numar">350 lei</td></tr>
-        <tr><th scope="row">Fret work</th><td>Levelling, crowning and polishing; refrets are quoted after a look</td><td class="numar">from 400 lei</td></tr>
-        <tr><th scope="row">Electronics</th><td>Crackling pots and switches, rewiring, pickup swaps</td><td class="numar">from 120 lei</td></tr>
-        <tr><th scope="row">Rental</th><td>Guitars, basses, keyboards and drum kits for gigs and sessions</td><td class="numar">from 80 lei a day</td></tr>
+        <tr><th scope="row">{% translate "Basic setup" %}</th><td>{% translate "New strings, neck relief, string height and intonation" %}</td><td class="numar">{{ 150|pret }}</td></tr>
+        <tr><th scope="row">{% translate "Full setup" %}</th><td>{% translate "A basic setup, plus fret polish, nut check and cleaned electronics" %}</td><td class="numar">{{ 350|pret }}</td></tr>
+        <tr><th scope="row">{% translate "Fret work" %}</th><td>{% translate "Levelling, crowning and polishing; refrets are quoted after a look" %}</td><td class="numar">{% blocktranslate with pret=400|pret %}from {{ pret }}{% endblocktranslate %}</td></tr>
+        <tr><th scope="row">{% translate "Electronics" %}</th><td>{% translate "Crackling pots and switches, rewiring, pickup swaps" %}</td><td class="numar">{% blocktranslate with pret=120|pret %}from {{ pret }}{% endblocktranslate %}</td></tr>
+        <tr><th scope="row">{% translate "Rental" %}</th><td>{% translate "Guitars, basses, keyboards and drum kits for gigs and sessions" %}</td><td class="numar">{% blocktranslate with pret=80|pret %}from {{ pret }} a day{% endblocktranslate %}</td></tr>
       </tbody>
     </table>
   </div>
 </section>
 
 <section class="sectiune">
-  <h2>Booking</h2>
-  <p>Bring the instrument in during opening hours ({{ companie.opening_hours }}) or call <a href="tel:{{ companie.phone|cut:' ' }}">{{ companie.phone }}</a> first. Most setups are ready in two working days.</p>
+  <h2>{% translate "Booking" %}</h2>
+  <p>{% blocktranslate with program=companie.opening_hours telefon=companie.phone numar=companie.phone|cut:" " %}Bring the instrument in during opening hours ({{ program }}) or call <a href="tel:{{ numar }}">{{ telefon }}</a> first. Most setups are ready in two working days.{% endblocktranslate %}</p>
 </section>
 {% endblock %}

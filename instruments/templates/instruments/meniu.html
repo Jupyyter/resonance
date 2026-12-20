@@ -6,7 +6,8 @@
 {# ({% cache %}), so the queries behind them don't run on every page; cache_site.py deletes them #}
 {# when what they show changes. Task 8: the texts are translated ({% translate %}).              #}
 <nav class="meniu" aria-label="{% translate 'Main menu' %}">
-  <a class="marca" href="{% url 'instruments:index' %}">
+  {# the logo is the way to the home page: the menu has no "Home" beside it #}
+  <a class="marca" href="{% url 'instruments:index' %}"{% if sectiune_activa == "acasa" %} aria-current="page"{% endif %}>
     <img src="{% static 'imagini/favicon.svg' %}" alt="" width="30" height="30">
     <span>{{ companie.name }}</span>
   </a>
@@ -16,20 +17,19 @@
   <label for="comutator-meniu" class="buton-meniu">{% translate "Menu" %}</label>
 
   <ul class="meniu-lista">
-    <li>
-      <a href="{% url 'instruments:index' %}"{% if sectiune_activa == "acasa" %} class="activ" aria-current="true"{% endif %}>{% translate "Home" %}</a>
-    </li>
-    {# Built from the Category table (the "meniu" context processor): only categories with instruments. #}
+    {# Lab 4: the categories, from the Category table (the "meniu" context processor): only the ones  #}
+    {# with instruments, under a title of their own, the lab's "categorii".                           #}
     {# Kept in the cache, one copy for each language, marked or not (cache_site.chei_meniu_categorii). #}
     {% cache cache_meniu_secunde meniu_categorii meniu_categorii_activ LANGUAGE_CODE %}
     <li class="are-submeniu">
-      <a href="{% url 'instruments:produse' %}"{% if meniu_categorii_activ %} class="activ" aria-current="true"{% endif %}>{% translate "Instrument categories" %}</a>
+      <a href="{% url 'instruments:produse' %}"{% if meniu_categorii_activ %} class="activ" aria-current="true"{% endif %}>{% translate "Products" %}</a>
       <ul class="submeniu">
         <li>
           <a href="{% url 'instruments:produse' %}">
             <span class="icon-categorie icon-toate" aria-hidden="true">{% icoana "table-cells-large" %}</span>{% translate "All instruments" %}
           </a>
         </li>
+        <li class="submeniu-titlu">{% translate "Categories" %}</li>
         {% for c in categorii_meniu %}
           <li>
             <a href="{{ c.get_absolute_url }}" style="--culoare-categorie: {{ c.color }}">

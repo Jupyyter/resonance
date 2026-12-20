@@ -1,3 +1,4 @@
+{% load i18n %}
 {# type camp: django.forms.boundfield.BoundField #}
 {# One form field: label, input, help text and errors. Used by every form on the site. #}
 {# {{ camp }} draws the input; Django links it to the help text with aria-describedby.  #}
@@ -11,7 +12,7 @@
     {% if camp.field.camp_cont %}
       <div class="camp-blocat">
         {{ camp }}
-        <a class="editeaza" href="{% url 'instruments:date_cont' %}?next={{ request.get_full_path|urlencode }}#id_{{ camp.field.camp_cont }}" title="From your account. Change it there" aria-label="{{ camp.label }}: from your account. Change it there"><i class="fa-solid fa-pen" aria-hidden="true"></i></a>
+        <a class="editeaza" href="{% url 'instruments:date_cont' %}?next={{ request.get_full_path|urlencode }}#id_{{ camp.field.camp_cont }}" title="{% translate 'From your account. Change it there' %}" aria-label="{% blocktranslate with camp=camp.label %}{{ camp }}: from your account. Change it there{% endblocktranslate %}"><i class="fa-solid fa-pen" aria-hidden="true"></i></a>
       </div>
     {% else %}
       {{ camp }}

@@ -11,6 +11,8 @@ from django.contrib.auth.models import Group, Permission
 from django.core import mail
 from django.test import TestCase, override_settings
 
+from . import versiuni
+
 User = get_user_model()
 PAROLA = "parola-lunga-123"
 
@@ -32,9 +34,22 @@ class CuConturi(TestCase):
         with redirect_stdout(StringIO()):
             return self.client.get(adresa, **extra)
 
+    def in_romana(self):
+        """The pages with the texts the lab dictates: the site's Romanian version has them word for word."""
+        self.client.cookies["django_language"] = "ro"
+
 
 @override_settings(N_MAX_403=3)
 class Pagina403Test(CuConturi):
+    def setUp(self):
+        self.in_romana()
+
+    def test_in_engleza(self):
+        self.client.cookies["django_language"] = "en"
+        raspuns = self.get("/interzis")
+        self.assertContains(raspuns, "<h1>Error 403</h1>", status_code=403, html=True)
+        self.assertNotContains(raspuns, "Salut", status_code=403)
+
     def test_anonim(self):
         raspuns = self.get("/interzis")
         self.assertEqual(raspuns.status_code, 403)
@@ -83,6 +98,7 @@ class GrupuriTest(CuConturi):
             self.client.logout()
             if cine:
                 self.client.force_login(cine)
+            self.in_romana()  # logging out cleared it
             raspuns = self.get("/produse/adauga")
             self.assertContains(raspuns, "Eroare adaugare produse", status_code=403)
             self.assertContains(raspuns, "Nu ai voie să adaugi instrumente muzicale", status_code=403)
@@ -141,9 +157,15 @@ class GrupuriTest(CuConturi):
 
 
 class OfertaTest(CuConturi):
+    """The banner is only on the site's lab version (versiuni.py): the home page of the normal one has
+    no offer."""
+
     def test_bannerul_doar_pentru_cei_logati(self):
+        self.client.cookies[versiuni.COOKIE] = versiuni.LABORATOR
         self.assertNotContains(self.get("/"), "data-banner-oferta")
         self.client.force_login(self.ana)
+        self.assertContains(self.get("/"), "50% off offer")
+        self.in_romana()
         pagina = self.get("/")
         self.assertContains(pagina, "data-banner-oferta")
         self.assertContains(pagina, "Ofertă reducere 50%")
@@ -151,6 +173,7 @@ class OfertaTest(CuConturi):
 
     def test_fara_permisiune_403(self):
         self.client.force_login(self.ana)
+        self.in_romana()
         raspuns = self.get("/oferta")
         self.assertContains(raspuns, "Eroare afisare oferta", status_code=403)
         self.assertContains(raspuns, "Nu ai voie să vizualizezi oferta", status_code=403)

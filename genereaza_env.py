@@ -74,9 +74,13 @@ OPTIONALE = [
      [("STRIPE_PUBLISHABLE_KEY", "")]),
     ('From "stripe listen --forward-to localhost:8000/plata/stripe" (whsec_...). Optional locally.',
      [("STRIPE_WEBHOOK_SECRET", "")]),
-    ("How many seconds one hour of a delivery lasts (docs/livrare.md). 6: an order arrives in about 4 minutes.",
-     [("DELIVERY_SECONDS_PER_HOUR", "6")]),
+    ("How many times faster than in real life the deliveries go (docs/livrare.md). 1: one or two working days,\n"
+     "# like a real courier. 600, for a presentation: a few minutes.",
+     [("DELIVERY_SPEED", "1")]),
 ]
+
+# What an older .env may have, and nothing reads any more: left out
+INVECHITE = {"DELIVERY_SECONDS_PER_HOUR"}  # DELIVERY_SPEED took its place
 
 vechi = citeste(ENV) if ENV.exists() else {}
 v = {}
@@ -100,7 +104,7 @@ for comentariu, chei in OPTIONALE:
         optionale += f"{cheie}={v[cheie]}\n"
 
 # lines added to .env by hand, which this script doesn't know: kept at the end
-altele = {c: val for c, val in vechi.items() if c not in v}
+altele = {c: val for c, val in vechi.items() if c not in v and c not in INVECHITE}
 rest = "".join(f"{c}={val}\n" for c, val in altele.items())
 
 ENV.write_text(

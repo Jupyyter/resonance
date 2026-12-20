@@ -1,12 +1,12 @@
-{% autoescape off %}How is your {{ instrument.nume }}, {{ utilizator.first_name|default:utilizator.username }}?
+{% load i18n %}{% autoescape off %}{% blocktranslate with nume=instrument.nume client=utilizator.first_name|default:utilizator.username %}How is your {{ nume }}, {{ client }}?{% endblocktranslate %}
 
-You bought it on {{ cumparat|date:"j F Y" }}. Now that you've played it for a while, how many stars would you give it? Open the link with your rating:
+{% blocktranslate with data=cumparat|date:"j F Y" %}You bought it on {{ data }}. Now that you've played it for a while, how many stars would you give it?{% endblocktranslate %} {% translate "Open the link with your rating:" %}
 {% for numar, link in stele %}
-{{ numar }} star{{ numar|pluralize }}: {{ link }}{% endfor %}
+{% blocktranslate count numar=numar %}{{ numar }} star{% plural %}{{ numar }} stars{% endblocktranslate %}: {{ link }}{% endfor %}
 
-One rating per instrument: once it's in, these emails stop.
+{% translate "One rating per instrument: once it's in, these emails stop." %}
 
 --
 {{ companie.name }}, {{ companie.address }}
-You get this email because you bought the {{ instrument.nume }} at {{ companie.name }}. It comes once a month until you rate it.
+{% blocktranslate with nume=instrument.nume firma=companie.name %}You get this email because you bought the {{ nume }} at {{ firma }}. It comes once a month until you rate it.{% endblocktranslate %}
 {% endautoescape %}

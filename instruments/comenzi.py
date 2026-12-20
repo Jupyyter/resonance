@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
+from django.utils.translation import gettext_noop
 
 from . import emailuri, livrare
 from .models import Instrument, Order, TrackingEvent
@@ -63,7 +64,7 @@ def confirma_plata(comanda, id_plata):
             card, chitanta = plati.detalii_plata(id_plata)
             Order.objects.filter(pk=comanda.pk).update(card=card, receipt_url=chitanta)
         except Exception:
-            jurnal.warning("Couldn't read the card and receipt of order %s from Stripe.", comanda.pk, exc_info=True)
+            jurnal.warning("Couldn't read the card and receipt of order %s from Stripe.", comanda.numar, exc_info=True)
     confirma(actuala)
     comanda.refresh_from_db()
     return True
@@ -71,9 +72,9 @@ def confirma_plata(comanda, id_plata):
 
 def anuleaza_neplatita(comanda):
     """Lets go of an order held for its card payment that never came: the customer went back to
-    change something, the time to pay ran out, or the bank refused. Its instruments go back on
-    sale and the order is deleted: for the customer it never existed, since an order paid by card
-    is placed only once it's paid (it isn't in "Your orders", and no email went out about it).
+    change something, or the time to pay ran out. Its instruments go back on sale and the order is
+    deleted: for the customer it never existed, since an order paid by card is placed only once
+    it's paid (it isn't in "Your orders", and no email went out about it).
     Returns True only for the call that let it go; the same order can be reached by the customer,
     the webhook and the background loop at once."""
     with transaction.atomic():
@@ -102,7 +103,7 @@ def anuleaza(comanda):
         actuala = Order.objects.select_for_update().get(pk=comanda.pk)
         if actuala.status not in (Order.Status.PROCESSING, Order.Status.READY):
             return False
-        _eveniment(actuala, "anulata", "Cancelled at your request")
+        _eveniment(actuala, "anulata", gettext_noop("Cancelled at your request"))  # in English, like every step (livrare.in_limba)
         if actuala.paid_at and actuala.payment_method == Order.Payment.CARD:
             restituire = plati.ramburseaza(actuala)
             actuala.status = Order.Status.REFUNDED
@@ -110,7 +111,7 @@ def anuleaza(comanda):
             if restituire is not None:
                 actuala.refund_id = restituire.id
                 actuala.refund_status = restituire.status or ""
-            _eveniment(actuala, "rambursata", f"Refund sent to {actuala.card or 'your card'}", "Stripe")
+            _eveniment(actuala, "rambursata", livrare.RAMBURSATA_PE + (actuala.card or gettext_noop("your card")), "Stripe")
         else:
             actuala.status = Order.Status.CANCELLED  # cash on delivery: nothing was paid
         actuala.save()

@@ -6,11 +6,12 @@
   instruments.vizualizeaza_oferta, and the offer page opens.
 - Logging out takes the permission away again, and so does the next login (semnale.py), so the
   offer lasts for one visit.
-- /oferta without the permission: the 403 page, titled "Eroare afisare oferta".
+- /oferta without the permission: the 403 page, titled, in Romanian, "Eroare afisare oferta".
 """
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Permission
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from .interzis import raspuns_403
@@ -29,7 +30,8 @@ def primeste_oferta(request):
 
 def oferta(request):
     if not request.user.has_perm(PERMISIUNE):
-        return raspuns_403(request, "Eroare afisare oferta", "Nu ai voie să vizualizezi oferta")
+        # in Romanian, the lab's words: "Eroare afisare oferta", "Nu ai voie să vizualizezi oferta"
+        return raspuns_403(request, _("Error showing the offer"), _("You aren't allowed to see the offer"))
     # the workshop's services, at half price: what the offer is for
     servicii = Service.objects.filter(available=True).order_by("price")
     return render(request, "instruments/oferta.html", {

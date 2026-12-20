@@ -31,9 +31,11 @@ What it found, and the fixes (in `css/site.css`, under "Lab 12"):
 | Home, on a 320-pixel phone | "Instruments" in the big heading was wider than the screen | the heading's smallest size is smaller (`clamp(2.6rem, ...)`) |
 | The contact form, 320 pixels | the file field ("Choose file / No file chosen") widened the page | the field fits its column |
 | The instrument of the day, on a phone | the banner's badge stuck out | picture above, text below, under 26rem |
-| The menu in Romanian, 1024 pixels | "Categorii de instrumente" made the bar wider than the window | "Instrumente" |
+| The menu in Romanian, 1024 pixels | "Categorii de instrumente" made the bar wider than the window | a shorter name: "Instrumente", since then "Produse" |
 | `/mesaje`, a phone | its table widened the page | the table scrolls inside its own box (the lab allows that on an element) |
 | Very large text on a phone | an email address in the footer, a long word in a heading, a product's specifications, the pagination | they wrap: addresses break, headings hyphenate, the specifications stack, the pagination goes on two lines |
+
+When the whole site was translated (docs/limbi.md) and the checkout was changed (docs/cos.md), every page was opened again in both languages, the accounts' and the staff's included, from 320 to 1280 pixels. New fixes: the menu's entries sit closer together between 960 and 1088 pixels, so the longer Romanian words fit ("Intră în cont", "Creează cont"); on a phone, the receipt's table scrolls inside the receipt, and an order's title, with its number, is smaller under 360 pixels.
 
 After the fixes, no page has a horizontal scrollbar at any of those widths, in either language. The one place still wider than a phone is the filters' bar of `/produse` with the text at double size on a 414-pixel phone; at normal size and with Ctrl + "+", it fits.
 
@@ -41,7 +43,7 @@ The rest of the list, as it stands:
 
 - **Overlapping text**: none; only the menus open over the page, which the lab accepts.
 - **Colours**: the palette comes from instruments (rosewood, nickel, mother-of-pearl, seafoam, Chladni sand: `css/site.css`, at the top). Text on its background is at least 4.5:1 everywhere, links and the footer's lighter text included (the body text 13.9:1, the grey text 6.5:1, the links 5.3:1); the inputs' borders 3.4:1.
-- **Icons**: Font Awesome's free icons next to what they explain: the footer's address (a pin), phone, email and opening hours; tracking an order (a truck) and returns; the customer service line (a headset); the home page's time (a clock); the instrument of the day (a star, a tag); what you looked at today (a clock turning back); the stock warnings, the cart's buttons, the categories (each its own), the rating page, the visit log's SQL (a database).
+- **Icons**: Font Awesome's free icons next to what they explain: the footer's address (a pin), phone, email and opening hours; tracking an order (a truck) and returns; the customer service line (a headset); the home page's time (a clock); the instrument of the day (a star, a tag); what you looked at today (a clock turning back); on an instrument's page, each specification in the table (weight, materials, brand...) and what comes with it: delivery (a truck), returns (an arrow turning back), the warranty (a shield), the workshop (a screwdriver and a spanner); the stock warnings, the cart's buttons, the categories (each its own), the rating page, the visit log's SQL (a database).
 - **Spacing and alignment**: one set of measures for the whole site (`--raza`, `--inaltime-camp`, `--gol-coloane`, `--margine`), so fields, buttons and sheets line up; text columns are kept to a readable width (`max-width: 36em` and the like).
 - **Short paragraphs, lists, columns**: the home page's sections are lists and two-column blocks; the About and Services pages are split into sections with headings, and the FAQ into questions that open one at a time.
 - **Keywords marked**: headings (`<h1>`, `<h2>`, `<h3>`) name what each part is about; `<strong>` marks the key words ("3D model", "recordings", the prices, the stock); every page has its own `<title>` and `<meta name="description">`; the sitemap (lab 9) lists the pages for search engines.
@@ -57,8 +59,9 @@ It's ready as a Word file, `Django - proiect.docx` (not in the repository). To m
 1. Open it and replace **[Nume Prenume]** and **[grupa]** (on the first page, and in the file's name).
 2. Upload it to Google Drive, open it, and choose **File → Save as Google Docs**.
 3. Rename it **Django - proiect [Nume Prenume, grupa]**, with your own name and group.
-4. Check the page numbers at the bottom (they're "page/total"): if they don't show, **Insert → Page numbers**, then type "/" and **Insert → Page count** after the number.
-5. **Share** → anyone with the link → **Viewer**, and send the link on Teams.
+4. The document was made before the site was in two languages. Bring it up to date: the second page of the database diagram (`docs/diagrama-bd-laboratoare-7-12.png`), the orders' number, the checkout, the site's two versions and what each lab task has on which one (docs/versiuni.md), and at task 8 of lab 11, the whole site in both languages (docs/limbi.md).
+5. Check the page numbers at the bottom (they're "page/total"): if they don't show, **Insert → Page numbers**, then type "/" and **Insert → Page count** after the number.
+6. **Share** → anyone with the link → **Viewer**, and send the link on Teams.
 
 ## 4. Putting it online (optional)
 

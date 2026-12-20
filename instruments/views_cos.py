@@ -3,14 +3,19 @@ afterwards is in views_comenzi.py.
 
 Lab 10: the cart is in the browser, in localStorage (static/js/cos.js), so adding, removing and
 changing quantities never reach the server. The server is asked only for what it knows better:
-the instruments' current prices and stock (/cos/date), and, at "Buy", the cart itself
-(/cos/cumpara). From there on, the order is made from the session's copy of it (cos.py), like
-before: the checkout, the address, the payment, the order and its invoice.
+the instruments' current prices and stock (/cos/date), and, at "Buy", it gets the cart itself
+(/cos/cumpara). From there on, the order is made from the session's copy of it (cos.py): the
+checkout, the address, the payment, the order and its invoice. The browser's cart keeps its
+instruments all this time, and loses them only once the order is placed (s_a_comandat).
+
+On the site's lab version (versiuni.py) there's no checkout: "Buy" places the order by itself, as lab
+10 asks (_cumpara_pe_loc).
 
 "Buy" is a POST with its CSRF token, like every change on the site.
 """
 import json
 import logging
+from decimal import Decimal, InvalidOperation
 
 import stripe
 from django.conf import settings
@@ -18,36 +23,32 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
-from . import plati
+from . import plati, versiuni
 from .comenzi import anuleaza_neplatita, confirma, renunta_la_comanda
-from .cos import Cos, StocInsuficient, plaseaza_comanda, total
+from .cos import Cos, StocInsuficient, plaseaza_comanda, semn_comandat, total
 from .forms import ComandaForm
-from .models import Address, Instrument, Order
+from .models import Address, Instrument, Order, OrderItem
 
 jurnal = logging.getLogger(__name__)
 
-
-def _spune_ce_s_a_schimbat(request, schimbate):
-    for instrument in schimbate:
-        if instrument is None:
-            messages.warning(request, "An instrument in your cart is no longer sold here, so it was taken out.")
-        elif instrument.stock == 0:
-            messages.warning(request, f"The {instrument.name} sold out since you added it, so it was taken out.")
-        else:
-            messages.warning(request, f"Only {instrument.stock} of the {instrument.name} left now: your cart was changed to that.")
+S_A_VANDUT = gettext_lazy("Someone bought some of these while you were ordering. Here's what's left.")
+NU_RASPUNDE = gettext_lazy("The card payment service didn't answer, so the payment you started is still open. Try again in a minute.")
 
 
-def date_produs(instrument):
-    """What the browser's cart keeps about an instrument (cos.js), as the server knows it now."""
+def date_produs(instrument, rezervate=0):
+    """What the browser's cart keeps about an instrument (cos.js), as the server knows it now. The
+    price is the database's, in lei: the script shows it in the page's currency."""
     return {
         "nume": instrument.name,
         "pret": str(instrument.price),
-        "stoc": instrument.stock,
+        "stoc": instrument.stock + rezervate,
         "url": instrument.get_absolute_url(),
         "imagine": instrument.image.url if instrument.image else "",
-        "categorie": instrument.category.name,
+        "categorie": instrument.category.nume_local,
     }
 
 
@@ -56,7 +57,12 @@ def date_produse(request):
     asks for them when it opens, so a price or stock that changed since they were added shows."""
     iduri = [int(i) for i in request.GET.getlist("id") if i.isdecimal()][:200]
     instrumente = Instrument.objects.filter(pk__in=iduri).select_related("category")
-    return JsonResponse({"produse": {str(i.pk): date_produs(i) for i in instrumente}})
+    # the ones held for this very browser's card payment, if it's still open, are in stock for it
+    rezervate = dict(
+        OrderItem.objects.filter(order__cod=request.session[CHEIE_PLATA], order__status=Order.Status.PLACED)
+        .values_list("instrument_id", "quantity")
+    ) if CHEIE_PLATA in request.session else {}
+    return JsonResponse({"produse": {str(i.pk): date_produs(i, rezervate.get(i.pk, 0)) for i in instrumente}})
 
 
 @require_POST
@@ -64,48 +70,119 @@ def cumpara(request):
     """/cos/cumpara, "Buy" on the cart page: the browser sends its whole cart, as JSON
     ({"produse": {"<id>": {"cantitate": 2, ...}}}). The server keeps only the ids and the quantities
     (the prices are its own, never the browser's), lowers what's past the stock, puts it in the
-    session's cart and answers with the checkout's address; the browser then empties its cart."""
+    session's cart and answers with the checkout's address, and a mark for what it took. The
+    browser's cart doesn't change: it keeps the mark, for when the order is placed (cos.py).
+
+    On the lab version, it answers with the address of the order, placed already."""
     try:
-        produse = json.loads(request.body or b"{}")["produse"]
+        corp = json.loads(request.body or b"{}")
+        produse = corp["produse"]
         cerute = {int(id): int(rand["cantitate"] if isinstance(rand, dict) else rand) for id, rand in produse.items()}
     except (ValueError, KeyError, TypeError, AttributeError):
-        return JsonResponse({"ok": False, "mesaj": "The cart couldn't be read. Reload the page and try again."}, status=400)
-    _dupa_plata(request)  # a card payment still open was for the cart as it was: it's settled first
+        return JsonResponse({"ok": False, "mesaj": _("The cart couldn't be read. Reload the page and try again.")}, status=400)
+    try:
+        platita = termina_plata(request)  # a card payment still open was for the cart as it was: it's settled first
+    except stripe.StripeError:
+        jurnal.warning("Couldn't settle a card payment with Stripe.", exc_info=True)
+        return JsonResponse({"ok": False, "mesaj": NU_RASPUNDE}, status=503)
+    if platita is not None:
+        # paid in the meantime, so some of what was sent now is bought already: the cart page takes
+        # it out, and the rest can be bought from there
+        _platita_intre_timp(request, platita)
+        return JsonResponse({"ok": True, "redirect": reverse("instruments:cos_virtual")})
     cos = Cos(request)
     cos.goleste()
     instrumente = {i.pk: i for i in Instrument.objects.filter(pk__in=cerute)}
+    lipsuri = []
     for id, cerut in cerute.items():
         instrument = instrumente.get(id)
         if instrument is None or cerut < 1:
             continue
         if cos.seteaza(instrument, cerut) < cerut:
             if instrument.out_of_stock:
-                messages.warning(request, f"The {instrument.name} sold out meanwhile, so it isn't in this order.")
+                lipsuri.append(_("%(instrument)s sold out meanwhile, so it isn't in this order.") % {"instrument": instrument.name})
             else:
-                messages.warning(request, f"Only {instrument.stock} of the {instrument.name} left: the order has that many.")
+                lipsuri.append(_("%(instrument)s: only %(numar)s left, so the order has that many.") % {
+                    "instrument": instrument.name, "numar": instrument.stock,
+                })
     if not cos.continut:
         return JsonResponse({
             "ok": False,
-            "mesaj": "None of these can be bought right now: they sold out or left the shop.",
+            "mesaj": _("None of these can be bought right now: they sold out or left the shop."),
             "produse": {str(i.pk): date_produs(i) for i in instrumente.values()},
         })
-    return JsonResponse({"ok": True, "redirect": reverse("instruments:cos_comanda")})
+    # pe_loc: what the cart page said about "Buy" when it was pressed. A page from before the version
+    # was changed (in another tab, or with Back) promised the checkout, so that's where it leads.
+    if corp.get("pe_loc") and versiuni.laborator(request):
+        return _cumpara_pe_loc(request, cos, _cum_l_a_aratat(cos, instrumente, produse))
+    for lipsa in lipsuri:
+        messages.warning(request, lipsa)
+    return JsonResponse({"ok": True, "redirect": reverse("instruments:cos_comanda"), "semn": cos.marcheaza()})
+
+
+def _cum_l_a_aratat(cos, instrumente, produse):
+    """Is the cart still the one the page showed when "Buy" was pressed (produse, as the browser sent
+    it): every instrument still here, as many of each, at the same price?"""
+    try:
+        return all(
+            int(id) in instrumente and cos.cantitate(instrumente[int(id)]) == int(rand["cantitate"])
+            and instrumente[int(id)].price == Decimal(str(rand["pret"]))
+            for id, rand in produse.items()
+        )
+    except (KeyError, TypeError, InvalidOperation):
+        return False  # without its price, for example: the cart page fills it in again
+
+
+def _cumpara_pe_loc(request, cos, neschimbat):
+    """Lab 10, task 3, the way it's written, on the site's lab version: "Buy" places the order, and
+    that's all. Nothing is asked, so the order knows only what the site does: what was bought, and the
+    account, if the visitor is logged in (its name and email are on the invoice, which is emailed to
+    it). Where it goes and how it's paid stay open (Order.fara_detalii).
+
+    Only the cart exactly as the page showed it is bought (neschimbat). If something was sold or got
+    another price meanwhile, nothing is ordered, since there's no checkout to show it before: back to
+    the cart page, which says what changed."""
+    cont = request.user if request.user.is_authenticated else None
+    semn = cos.marcheaza()
+    try:
+        if not neschimbat:
+            raise StocInsuficient
+        comanda = plaseaza_comanda(
+            cos, email=cont.email if cont else "", nume=cont.get_full_name() if cont else "", telefon=cont.phone if cont else "",
+            curier=False, plata=Order.Payment.UNSPECIFIED, utilizator=cont,
+        )
+    except StocInsuficient:
+        messages.error(request, _("Nothing was ordered: something in your cart changed meanwhile. Look it over and press Buy again."))
+        return JsonResponse({"ok": True, "redirect": reverse("instruments:cos_virtual")})
+    s_a_comandat(request)
+    confirma(comanda)  # its journey starts, and the invoice goes
+    if cont:
+        messages.success(request, _("Thank you! Order %(numar)s is placed. The invoice went to %(email)s.") % {
+            "numar": comanda.numar, "email": comanda.email,
+        })
+    else:
+        messages.success(request, _("Thank you! Order %(numar)s is placed.") % {"numar": comanda.numar})
+    # the order's page has the mark, so the cart empties as it opens, and the marks on the cards go
+    return JsonResponse({"ok": True, "redirect": comanda.get_absolute_url(), "semn": semn})
+
+
+def _platita_intre_timp(request, comanda):
+    messages.success(request, _("Order %(numar)s is paid. Thank you! Its instruments left your cart.") % {"numar": comanda.numar})
 
 
 def cos_virtual(request):
-    """/cos_virtual: the cart page. cos.js draws it from the browser's cart.
-
-    The session's cart holds what was sent to the checkout with "Buy" and not ordered (the
-    customer came back). It goes back to the browser's cart, and leaves the session: the browser's
-    is the cart, the session's only an order being made."""
-    rezervate = _dupa_plata(request)
-    cos = Cos(request)
-    randuri, schimbate = cos.randuri(rezervate)
-    _spune_ce_s_a_schimbat(request, schimbate)
-    de_restaurat = {str(r.instrument.pk): {**date_produs(r.instrument), "cantitate": r.cantitate} for r in randuri}
-    if de_restaurat:
-        cos.goleste()
-    return render(request, "instruments/cos.html", {"de_restaurat": de_restaurat})
+    """/cos_virtual: the cart page. cos.js draws it from the browser's cart, with the prices and the
+    stock it asks for (/cos/date), and says what changed. Coming back here from Stripe's page ends
+    that payment (termina_plata), so what's in the cart can be changed."""
+    try:
+        platita = termina_plata(request)
+    except stripe.StripeError:
+        jurnal.warning("Couldn't settle a card payment with Stripe.", exc_info=True)
+        messages.warning(request, NU_RASPUNDE)
+    else:
+        if platita is not None:
+            _platita_intre_timp(request, platita)
+    return render(request, "instruments/cos.html", {"semn_comandat": semn_comandat(request)})
 
 
 # ---------- a card payment in progress ----------
@@ -122,21 +199,27 @@ CHEIE_PLATA = "comanda_in_plata"   # the held order's code
 CHEIE_ALEGERI = "alegeri_comanda"  # what the checkout form had, to fill it in again
 
 
+def s_a_comandat(request):
+    """The order is placed: for cash, when the button is pressed; for a card, once it's paid. Only
+    now do its instruments leave the cart, the session's copy and the browser's (Cos.comandat)."""
+    Cos(request).comandat()
+    for cheie in (CHEIE_PLATA, CHEIE_ALEGERI):
+        request.session.pop(cheie, None)
+
+
 def termina_plata(request):
     """Settles this browser's card payment, if it has one. Returns the order if it turned out to
-    be paid (the cart is emptied then), or None (no payment, or the hold let go). Raises
-    stripe.StripeError if Stripe can't be asked: then nothing changes."""
+    be paid (its instruments leave the cart then), or None (no payment, or the hold let go).
+    Raises stripe.StripeError if Stripe can't be asked: then nothing changes."""
     cod = request.session.get(CHEIE_PLATA)
     if not cod:
         return None
     comanda = Order.objects.filter(cod=cod).first()
     if comanda is not None and comanda.status == Order.Status.PLACED:
         try:
-            # closed first: once it's closed, nobody can pay a hold about to be let go
             if comanda.stripe_session:
+                # closed first: once it's closed, nobody can pay a hold about to be let go
                 plati.expira_sesiune(comanda.stripe_session)
-            elif comanda.stripe_payment:
-                plati.anuleaza_plata(comanda.stripe_payment)
         except stripe.InvalidRequestError:
             # Stripe refuses when it can't be closed: paid already, or closed already. Ask which.
             plati.sincronizeaza(comanda)
@@ -144,25 +227,9 @@ def termina_plata(request):
         comanda = Order.objects.filter(cod=cod).first()
     del request.session[CHEIE_PLATA]
     if comanda is not None and comanda.paid_at:
-        Cos(request).goleste()
-        request.session.pop(CHEIE_ALEGERI, None)
+        s_a_comandat(request)
         return comanda
     return None
-
-
-def _dupa_plata(request):
-    """termina_plata() for the cart's pages. If Stripe didn't answer, the hold stays, and its
-    instruments are counted as still in stock for this cart, so it isn't cut down to what's left."""
-    try:
-        platita = termina_plata(request)
-    except stripe.StripeError:
-        jurnal.warning("Couldn't settle a card payment with Stripe.", exc_info=True)
-        messages.warning(request, "The card payment service didn't answer, so the payment you started is still open. Try again in a minute.")
-        comanda = Order.objects.filter(cod=request.session.get(CHEIE_PLATA)).first()
-        return {str(r.instrument_id): r.quantity for r in comanda.items.all()} if comanda else {}
-    if platita is not None:
-        messages.success(request, f"Order {platita.pk} is paid. Thank you! Its instruments left your cart.")
-    return {}
 
 
 def plaseaza(request):
@@ -171,25 +238,29 @@ def plaseaza(request):
 
     Sending the form doesn't place anything yet: a valid form comes back with a window showing
     the whole order (revizuire). Only its button, which sends the form again with confirmat=da,
-    places it: at once for cash; for a card, once Stripe says it's paid."""
+    places it: at once for cash; for a card, saved or new, it leads to Stripe's page, and the order
+    is placed once Stripe says it's paid."""
+    if versiuni.laborator(request):
+        return redirect("instruments:cos_virtual")  # no checkout there: "Buy", on the cart page, is enough
     try:
         platita = termina_plata(request)  # back from Stripe without paying, or here again meanwhile
     except stripe.StripeError:
         jurnal.warning("Couldn't settle a card payment with Stripe.", exc_info=True)
-        messages.error(request, "The card payment service didn't answer, so the payment you started is still open. Try again in a minute.")
+        messages.error(request, NU_RASPUNDE)
         return redirect("instruments:cos_virtual")
     if platita is not None:
-        messages.success(request, f"Order {platita.pk} is paid already. Thank you!")
+        messages.success(request, _("Order %(numar)s is paid already. Thank you!") % {"numar": platita.numar})
         return redirect(platita)
 
     cos = Cos(request)
     randuri, schimbate = cos.randuri()
     if schimbate:
-        # the visitor should see the new cart before ordering it
-        _spune_ce_s_a_schimbat(request, schimbate)
+        # the visitor should see the new cart before ordering it; the cart page says what changed
+        messages.error(request, S_A_VANDUT)
         return redirect("instruments:cos_virtual")
     if not randuri:
-        messages.info(request, "Your cart is empty: add an instrument first.")
+        # nothing was sent with "Buy", or it's ordered already
+        messages.info(request, _("To check out, add an instrument to your cart and press Buy."))
         return redirect("instruments:cos_virtual")
 
     cont = request.user if request.user.is_authenticated else None
@@ -208,6 +279,7 @@ def plaseaza(request):
         "form": form,
         "randuri": randuri,
         "total": total(randuri),
+        "zile_retur": settings.RETURN_DAYS,
         "plata_card": plati.configurat(),
         "sandbox": plati.in_sandbox(),
         # while developing, say why there's no card payment, instead of just leaving it out
@@ -222,7 +294,7 @@ def plaseaza(request):
         try:
             comanda = plaseaza_comanda(cos, **date_)
         except StocInsuficient:
-            messages.error(request, "Someone bought some of these while you were ordering. Here's what's left.")
+            messages.error(request, S_A_VANDUT)
             return redirect("instruments:cos_virtual")
         if cont and form.adresa_noua and form.cleaned_data.get("salveaza"):
             _salveaza_adresa(cont, date_)
@@ -232,18 +304,17 @@ def plaseaza(request):
             request.session[CHEIE_ALEGERI] = {
                 cheie: valoare for cheie, valoare in request.POST.items() if cheie not in ("csrfmiddlewaretoken", "confirmat")
             }
-            if form.id_card:
-                return _plateste_cu_cardul_salvat(request, cos, comanda, form.id_card)
-            return _spre_pagina_stripe(request, comanda)
+            return _spre_pagina_stripe(request, comanda, form.id_card)
 
-        cos.goleste()
-        request.session.pop(CHEIE_ALEGERI, None)
+        s_a_comandat(request)
         confirma(comanda)  # cash on delivery: confirmed now, and the confirmation email goes
-        messages.success(request, f"Thank you! Order {comanda.pk} is confirmed. We've emailed {comanda.email}.")
+        messages.success(request, _("Thank you! Order %(numar)s is confirmed. We've emailed %(email)s.") % {
+            "numar": comanda.numar, "email": comanda.email,
+        })
         return redirect(comanda)
 
     if request.method == "POST":
-        messages.error(request, "The order wasn't placed. The notes next to the fields say what to change.")
+        messages.error(request, _("The order wasn't placed. The notes next to the fields say what to change."))
     return render(request, "instruments/comanda_noua.html", context)
 
 
@@ -257,7 +328,8 @@ def _salveaza_adresa(cont, date_):
     numar = cont.addresses.count()
     Address.objects.create(
         user=cont,
-        label="Home" if numar == 0 else f"Address {numar + 1}",
+        # a name it can be told apart by, in the language of the page; it can be changed later
+        label=_("Home") if numar == 0 else _("Address %(numar)s") % {"numar": numar + 1},
         full_name=date_["nume"],
         phone=date_["telefon"],
         street=date_["strada"],
@@ -267,49 +339,26 @@ def _salveaza_adresa(cont, date_):
     )
 
 
-def _spre_pagina_stripe(request, comanda):
-    """A new card: the instruments are held; now Stripe's payment page. Its back link comes to the
+def _spre_pagina_stripe(request, comanda, id_card):
+    """By card: the instruments are held; now Stripe's payment page, where every card is paid, the
+    saved one chosen at checkout too (id_card; it's filled in there). Its back link comes to the
     checkout, which lets the hold go and shows the same choices again (termina_plata)."""
     try:
         sesiune = plati.creeaza_sesiune(
             comanda,
             request.build_absolute_uri(reverse("instruments:plata_gata", args=[comanda.cod])),
             request.build_absolute_uri(reverse("instruments:cos_comanda")),
+            id_card,
         )
     except stripe.StripeError:
-        jurnal.exception("Stripe didn't make a payment page for order %s.", comanda.pk)
+        jurnal.exception("Stripe didn't make a payment page for order %s.", comanda.numar)
         renunta_la_comanda(comanda)  # back on sale, the hold deleted; the cart is still full
         request.session.pop(CHEIE_PLATA, None)
-        messages.error(request, "The card payment service didn't answer, so nothing was ordered. Try again in a minute.")
+        messages.error(request, _("The card payment service didn't answer, so nothing was ordered. Try again in a minute."))
         return redirect("instruments:cos_comanda")
     comanda.stripe_session = sesiune.id
     comanda.save(update_fields=["stripe_session"])
     return spre_stripe(sesiune.url)
-
-
-def _plateste_cu_cardul_salvat(request, cos, comanda, id_card):
-    """A saved card: charged at once, on this page. If the bank wants the customer to confirm it
-    (3D Secure), Stripe's page for that, and back to plata_gata after."""
-    try:
-        plata = plati.plateste_cu_cardul_salvat(
-            comanda, id_card, request.build_absolute_uri(reverse("instruments:plata_gata", args=[comanda.cod]))
-        )
-    except stripe.CardError as eroare:
-        renunta_la_comanda(comanda)
-        request.session.pop(CHEIE_PLATA, None)
-        messages.error(request, f"{eroare.user_message or 'Your bank refused the payment.'} Nothing was charged: try another card.")
-        return redirect("instruments:cos_comanda")
-    except stripe.StripeError:
-        jurnal.exception("Stripe didn't take the payment for order %s.", comanda.pk)
-        renunta_la_comanda(comanda)
-        request.session.pop(CHEIE_PLATA, None)
-        messages.error(request, "The card payment service didn't answer, so nothing was ordered. Try again in a minute.")
-        return redirect("instruments:cos_comanda")
-    comanda.stripe_payment = plata.id
-    comanda.save(update_fields=["stripe_payment"])
-    if plata.status == "requires_action" and plata.next_action and plata.next_action.redirect_to_url:
-        return spre_stripe(plata.next_action.redirect_to_url.url)
-    return redirect("instruments:plata_gata", cod=comanda.cod)
 
 
 def spre_stripe(adresa):

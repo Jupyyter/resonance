@@ -1,36 +1,43 @@
 {% extends "instruments/baza.html" %}
-{% load comenzi_extra %}
+{% load i18n comenzi_extra %}
 {# type comenzi: list[instruments.models.Order] #}
 
-{% block titlu %}Your orders | Resonance{% endblock %}
+{% block titlu %}{% translate "Your orders" %} | Resonance{% endblock %}
 
 {% block continut %}
-<nav class="firimituri" aria-label="You are here">
-  <a href="{% url 'instruments:profil' %}">Your profile</a>
+<nav class="firimituri" aria-label="{% translate 'You are here' %}">
+  <a href="{% url 'instruments:profil' %}">{% translate "Your profile" %}</a>
 </nav>
-<h1>Your orders</h1>
+<h1>{% translate "Your orders" %}</h1>
 
 {% if comenzi %}
   <ul class="lista-comenzi">
     {% for c in comenzi %}
       <li class="fisa comanda-rand">
         <div class="comanda-rand-antet">
-          <a class="comanda-rand-titlu" href="{{ c.get_absolute_url }}">Order {{ c.pk }}</a>
+          {# an order is named by its number, RES-4831-7059 (Order.numar) #}
+          <a class="comanda-rand-titlu" href="{{ c.get_absolute_url }}">{% blocktranslate with numar=c.numar %}Order <span class="numar-comanda">{{ numar }}</span>{% endblocktranslate %}</a>
           <span class="stare stare-{{ c.status }}">{{ c.stare_afisata }}</span>
         </div>
-        <p class="comanda-rand-cand">
-          {% if c.sosire %}{% if c.status == "returning" %}Refund expected {{ c.sosire|cand }}{% elif c.by_courier %}Arrives by {{ c.sosire|cand }}{% else %}Ready by {{ c.sosire|cand }}{% endif %}
-          {% elif c.status == "delivered" %}{% if c.by_courier %}Delivered{% else %}Collected{% endif %} {{ c.delivered_at|cand }}{% if c.se_poate_returna %}. You can send it back until {{ c.termen_retur|date:"j F" }}{% endif %}
-          {% elif c.status == "refunded" %}Refunded {{ c.refunded_at|cand }}
-          {% else %}Placed {{ c.placed_at|date:"j F Y" }}{% endif %}
-        </p>
+        {% if c.sosire or c.status == "delivered" and not c.fara_detalii or c.status == "refunded" %}<p class="comanda-rand-cand">
+          {% if c.sosire %}
+            {% if c.status == "returning" %}{% blocktranslate with cand=c.sosire|estimat %}Refund expected {{ cand }}{% endblocktranslate %}
+            {% elif c.by_courier %}{% blocktranslate with cand=c.sosire|estimat %}Arrives {{ cand }}{% endblocktranslate %}
+            {% else %}{% blocktranslate with cand=c.sosire|cand %}Ready by {{ cand }}{% endblocktranslate %}{% endif %}
+          {% elif c.status == "delivered" %}
+            {% if c.by_courier %}{% blocktranslate with cand=c.delivered_at|cand %}Delivered {{ cand }}{% endblocktranslate %}{% else %}{% blocktranslate with cand=c.delivered_at|cand %}Collected {{ cand }}{% endblocktranslate %}{% endif %}{% if c.se_poate_returna %}.
+            {% blocktranslate with data=c.termen_retur|date:"j F" %}You can send it back until {{ data }}{% endblocktranslate %}{% endif %}
+          {% elif c.status == "refunded" %}{% blocktranslate with cand=c.refunded_at|cand %}Refunded {{ cand }}{% endblocktranslate %}
+          {% endif %}
+        </p>{% endif %}
         <p class="comanda-rand-ce">{% for rand in c.items.all %}{{ rand.instrument.name }}{% if rand.quantity > 1 %} ×{{ rand.quantity }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-        <p class="comanda-rand-total">{{ c.total|floatformat:"-2g" }} lei</p>
+        <p class="comanda-rand-plasata">{% blocktranslate with data=c.placed_at|date:"j F Y" %}Placed on {{ data }}{% endblocktranslate %}</p>
+        <p class="comanda-rand-total">{{ c.total_scris }}</p>
       </li>
     {% endfor %}
   </ul>
 {% else %}
-  <p class="introducere">You haven't ordered anything yet.</p>
-  <p><a href="{% url 'instruments:produse' %}">See the instruments</a></p>
+  <p class="introducere">{% translate "You haven't ordered anything yet." %}</p>
+  <p><a href="{% url 'instruments:produse' %}">{% translate "See the instruments" %}</a></p>
 {% endif %}
 {% endblock %}

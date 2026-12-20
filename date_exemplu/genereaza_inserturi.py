@@ -13,6 +13,10 @@ The category, brand and distributor are written by name, as subqueries that look
   (SELECT id FROM instruments_category WHERE name = 'Basses')
 so the file works whatever ids those rows got. They must exist first (python manage.py incarca_date).
 "Studio and live gear" gets no instruments: the lab wants one category without products, for testing.
+
+Each instrument has its description twice, in English (description) and in Romanian
+(description_ro), for the site's two languages. Its tags and materials are only in English:
+instruments/vocabular.py translates those words where they're shown.
 """
 import argparse
 import random
@@ -82,6 +86,14 @@ CATEGORII = {
 FINISAJE = ["Black", "Sunburst", "Olympic White", "Natural", "Cherry", "Sea Foam Green", "Candy Apple Red",
             "Vintage White", "Ocean Blue", "Walnut"]
 
+# the same words in the Romanian descriptions; a finish that isn't here keeps its name, like Ocean Blue
+FINISAJE_RO = {"Black": "negru", "Natural": "natur", "Cherry": "cireș", "Walnut": "nuc", "Vintage White": "alb vintage"}
+MATERIALE_RO = {
+    "alder": "arin", "ash": "frasin", "basswood": "tei", "birch": "mesteacăn", "bronze": "bronz", "cedar": "cedru",
+    "ebony": "abanos", "mahogany": "mahon", "maple": "arțar", "poplar": "plop", "rosewood": "palisandru",
+    "spruce": "molid", "steel": "oțel", "walnut": "nuc",
+}
+
 DISTRIBUITORI = {  # who supplies which brands (names from date.json)
     "Fender": ["Carpathia Music Supply", "Danube Audio Distribution"],
     "Gibson": ["Danube Audio Distribution", "Baltic Sound Trading"],
@@ -102,6 +114,11 @@ def lista_sql(valori):
     if not valori:
         return "'{}'"
     return "ARRAY[" + ", ".join(text_sql(v) for v in valori) + "]"
+
+
+def enumerare(cuvinte, si):
+    """["a", "b", "c"], "and" → "a, b and c"."""
+    return cuvinte[0] if len(cuvinte) == 1 else ", ".join(cuvinte[:-1]) + f" {si} " + cuvinte[-1]
 
 
 def id_dupa_nume(tabel, nume):
@@ -143,18 +160,29 @@ def instrument(rnd, folosite):
         "used": f"Second-hand {model} in good playing condition, checked and set up in our workshop.",
         "refurbished": f"Refurbished {model}: repaired and fully checked, with new strings and a fresh setup.",
     }[stare]
+    finisaj_ro = finisaj and FINISAJE_RO.get(finisaj, finisaj)
+    descriere_ro = {
+        "new": f"Instrument nou: {model}" + (f", finisaj {finisaj_ro}" if finisaj else "")
+               + ". Îl reglăm în atelierul nostru înainte de livrare.",
+        "used": f"Instrument la mâna a doua: {model}, în stare bună, verificat și reglat în atelierul nostru.",
+        "refurbished": f"Instrument recondiționat: {model}, reparat și verificat complet, cu corzi noi și un reglaj nou.",
+    }[stare]
     # lab 12: a second sentence from its own materials and weight, so no two descriptions read the same
     if materiale:
-        lista = materiale[0] if len(materiale) == 1 else ", ".join(materiale[:-1]) + " and " + materiale[-1]
-        descriere += f" Made with {lista}" + (f", it weighs {greutate} kg." if greutate != "NULL" else ".")
+        descriere += f" Made with {enumerare(materiale, 'and')}" + (f", it weighs {greutate} kg." if greutate != "NULL" else ".")
+        descriere_ro += f" Materiale: {enumerare([MATERIALE_RO.get(m, m) for m in materiale], 'și')}."
     elif greutate != "NULL":
         descriere += f" It weighs {greutate} kg."
+    if greutate != "NULL":
+        descriere_ro += f" Cântărește {greutate.replace('.', ',')} kg."
     if stangaci:
         descriere += " Built for left-handed players."
+        descriere_ro += " Construit pentru stângaci."
 
     coloane = {
         "name": text_sql(nume),
         "description": text_sql(descriere),
+        "description_ro": text_sql(descriere_ro),
         "price": f"{pret:.2f}",
         "stock": str(stoc),
         "condition": text_sql(stare),

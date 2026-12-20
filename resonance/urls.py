@@ -6,6 +6,7 @@ from django.http import HttpResponse
 from django.urls import include, path
 
 from instruments.sitemaps import SITEMAPS
+from instruments.views_limba import CatalogJs
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -17,6 +18,8 @@ urlpatterns = [
     )),
     # lab 11, task 8: /i18n/setlang/, where the footer's language buttons send the chosen language
     path("i18n/", include("django.conf.urls.i18n")),
+    # the scripts' texts in a language, /jsi18n/ro/ (here, not among the shop's pages: it isn't a visit)
+    path("jsi18n/<str:limba>/", CatalogJs.as_view(), name="catalog_js"),
     # The shop lives at the site's root, so its pages are /, /info, ...
     path("", include("instruments.urls")),
 ]

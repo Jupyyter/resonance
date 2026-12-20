@@ -1,3 +1,4 @@
+{% load i18n %}
 {# The messages framework's messages: debug, info, success, warning, error, each with its own look. #}
 {# Looping over "messages" also marks them as shown, so each appears only once.                    #}
 {% if messages %}
@@ -7,11 +8,11 @@
       <i class="fa-solid fa-{% if m.level_tag == 'debug' %}bug{% elif m.level_tag == 'info' %}circle-info{% elif m.level_tag == 'success' %}circle-check{% elif m.level_tag == 'warning' %}triangle-exclamation{% else %}circle-xmark{% endif %}" aria-hidden="true"></i>
       {# a <div>, not a <p>: a message may hold a list (the empty details on "Your details") #}
       <div class="mesaj-text">
-        <span class="mesaj-nivel">{% if m.level_tag == 'debug' %}Debug{% elif m.level_tag == 'info' %}Note{% elif m.level_tag == 'success' %}Done{% elif m.level_tag == 'warning' %}Heads up{% else %}Problem{% endif %}</span>
+        <span class="mesaj-nivel">{% if m.level_tag == 'debug' %}{% translate "Debug" %}{% elif m.level_tag == 'info' %}{% translate "Note" %}{% elif m.level_tag == 'success' %}{% translate "Done" %}{% elif m.level_tag == 'warning' %}{% translate "Heads up" %}{% else %}{% translate "Problem" %}{% endif %}</span>
         {{ m }}
       </div>
       {# closes this message only (site.js); without JavaScript it isn't shown #}
-      <button type="button" class="inchide-mesaj" data-inchide-mesaj aria-label="Close this message">
+      <button type="button" class="inchide-mesaj" data-inchide-mesaj aria-label="{% translate 'Close this message' %}">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </li>

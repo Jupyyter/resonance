@@ -30,15 +30,15 @@ Gmail sends up to about 500 emails a day from a personal account, far more than 
 
 | When | Subject | Sent by |
 |---|---|---|
-| a cash order is placed, or a card payment is confirmed by Stripe | Order 12 is confirmed | `emailuri.confirmata` |
-| it leaves the workshop | Order 12 is on its way | `emailuri.expediata` |
-| the courier has it, the day it arrives | Order 12 arrives today | `emailuri.in_livrare` |
-| delivered | Order 12 was delivered | `emailuri.livrata` |
-| ready at the shop (collected orders) | Order 12 is ready to collect | `emailuri.gata_de_ridicare` |
-| cancelled | Order 12 is cancelled | `emailuri.anulata` |
-| a return is started | Return of order 12 | `emailuri.retur_inceput` |
-| the money is sent back | Refund for order 12 | `emailuri.rambursata` |
-| "Track an order", for a guest who lost the email | Your order 12 at Resonance | `emailuri.link_comanda` |
+| a cash order is placed, or a card payment is confirmed by Stripe | Order RES-4831-7059 is confirmed | `emailuri.confirmata` |
+| it leaves the workshop | Order RES-4831-7059 is on its way | `emailuri.expediata` |
+| the courier has it, the day it arrives | Order RES-4831-7059 arrives today | `emailuri.in_livrare` |
+| delivered | Order RES-4831-7059 was delivered | `emailuri.livrata` |
+| ready at the shop (collected orders) | Order RES-4831-7059 is ready to collect | `emailuri.gata_de_ridicare` |
+| cancelled | Order RES-4831-7059 is cancelled | `emailuri.anulata` |
+| a return is started | Return of order RES-4831-7059 | `emailuri.retur_inceput` |
+| the money is sent back | Refund for order RES-4831-7059 | `emailuri.rambursata` |
+| "Track an order", for a guest who lost the email | Your order RES-4831-7059 at Resonance | `emailuri.link_comanda` |
 | "Forgot your password?" | Resonance: choose a new password | Django's `PasswordResetView` |
 | signing up (lab 7) | Welcome to Resonance: confirm your email | `emailuri.confirmare_email` |
 | 3 wrong passwords for an account (lab 7) | Someone is trying to log in to your account | `emailuri.alerta_parola` |
@@ -51,6 +51,8 @@ Gmail sends up to about 500 emails a day from a personal account, far more than 
 Each email has two versions in one message: a designed one (HTML) and plain text, for mail apps that don't show HTML. Both come from templates in `instruments/templates/instruments/emailuri/`: `comanda.html` and `comanda.txt` for the orders, `cont.html` and `cont.txt` for the accounts, around `baza.html`, the shop's header (with the logo) and footer. The promotions are plain text only, because `send_mass_mail()` can't send HTML; the admins' emails have their own plain layout (`admin.html`), because `mail_admins()` can't carry the logo.
 
 The logo is a PNG sent inside each email, next to its HTML, which points to it with `src="cid:logo@resonance"` (`emailuri.EmailCuLogo`). A link to the site's copy wouldn't show: mail apps load pictures from the internet, and `127.0.0.1` is only your computer. The HTML is built with tables and styles written on each element, because that's what mail apps (Gmail and Outlook especially) display reliably; they ignore most of a normal web page's CSS.
+
+Each email is in its reader's language, English or Romanian: an account's in the one it uses the site in, an order's in the one it was placed in (docs/limbi.md). The subjects above are the English ones. The admins' alerts have only the subjects lab 7 asks for.
 
 Every order email has a button to the order's page. For an account, that's its page under "Your orders". For a guest, it's the order's secret link (`/comanda/<code>`); the code is random, 122 bits, so nobody can guess another customer's.
 

@@ -40,7 +40,7 @@ git push
 - **Tags**: the Tags button opens a window over the page, which dims and can't be used until the window closes. Tick as many tags as you like; instruments must have all of them. The window always shows every tag of the page's instruments (all of them, or one category's) in the same order, so ticking one never makes others disappear or move. Next to each tag is how many instruments would stay if you ticked it too, recounted as you tick; 0 means none would, and those tags get a dashed outline. Closing the window in any way (its "Show 4 instruments" button, the ×, Escape, a click beside it) applies the tags, if they changed. The button shows how many are ticked.
 - **Sort**: newest first (the default), or by name, price, date added or stock, ascending or descending. Order is hidden while the list is newest first, where it means nothing; sorting applies as soon as you choose.
 
-The form is sent to the page it's on, so on a category page the tags filter within that category. Categories are chosen from the menu: **Instrument categories** lists "All instruments", then every category that has instruments. Choosing "Newest first" sends an empty `by=`, which the view drops from the address with a redirect, so addresses stay short and can be shared.
+The form is sent to the page it's on, so on a category page the tags filter within that category. Categories are chosen from the menu: **Products** lists "All instruments", then, under the title **Categories**, every category that has instruments. Choosing "Newest first" sends an empty `by=`, which the view drops from the address with a redirect, so addresses stay short and can be shared.
 
 | Address | What it shows |
 |---|---|
@@ -89,15 +89,15 @@ The category, brand and distributor are looked up by name with subqueries, so th
 | Requirement | Where |
 |---|---|
 | Template namespacing | done since lab 2: `instruments/templates/instruments/`, rendered as `"instruments/produse.html"` |
-| Products page: a box per product, name, some specifications, image, category | `produse.html`; `imagini/imagine-indisponibila.svg` for instruments without a photo |
-| Name links to `get_absolute_url()`, full details, error page | `Instrument.get_absolute_url()` in models.py, `views.produs`, `produs.html`, `eroare.html` |
-| "From the same category": K random products | `views.produs`: `order_by("?")`, K = `PRODUSE_ASEMANATOARE` = 3 in settings |
+| Products page: a box per product, name, some specifications, image, category | `produse.html`, one `card_instrument.html` each: the picture, the category, the name, the tags (what kind of instrument it is: "88 keys", "weighted keys", "solid top"), the price and the stock. The brand, the condition, the weight and the rest are on the instrument's own page. For an instrument without a photo, `imagini/imagine-indisponibila.svg`, or `imagine-indisponibila-ro.svg` on the pages in Romanian (`{% imagine_indisponibila %}`) |
+| Name links to `get_absolute_url()`, full details, error page | `Instrument.get_absolute_url()` in models.py, `views.produs`, `produs.html` (its parts are in docs/aspect.md, "An instrument's page"), `eroare.html` |
+| "From the same category": K random products | `views.produs`: `order_by("?")`, K = `PRODUSE_ASEMANATOARE` = 4 in settings |
 | Sort parameter (a/d) and column parameter | `?sort=a\|d&by=name\|price\|date\|stock`, in `views._listare` |
 | stoc and tags (ArrayField), STOC_MIN, limited stock marked | `Instrument.tags`, `STOC_MIN = 3`; a red border and "Only N left" (`stoc.html`) |
-| Tags as links that add a filter; several tags; active tags with × | the tags on each card are links that add them; the Tags window ticks several at once; `tags__contains` keeps instruments that have all of them; the active ones show above the results with × |
+| Tags as links that add a filter; several tags; active tags with × | the tags are on each card, right under the name, as links that add them (on a brand's page and on a product's, which have no filters, a tag opens the whole list filtered by it); the Tags window ticks several at once; `tags__contains` keeps instruments that have all of them; the active ones show above the results with × |
 | Pagination, PROD_PER_PAG, "Page x of y" above and below, "Showing k to n of x", parameters kept | `Paginator` in `_listare`, `PROD_PER_PAG = 6`; the page bar is a template partial used twice, and `{% querystring %}` keeps the parameters |
 | `/categorii/<name>` with the same template, its details, paginated within the category | `views.categorie` calls the same `_listare` with only that category's instruments |
-| Categories menu built from the database, only categories with products | "Instrument categories" in the menu: `context_processors.meniu` uses `annotate(Count)` and `filter(numar__gt=0)`; the loop in `meniu.html`. "All instruments" comes first, as a fixed link to `/produse` |
+| A section called "categorii" in the menu, built from the database, only categories with products | in the menu's Products ("Produse") submenu, under the title "Categories" ("Categorii"): `context_processors.meniu` uses `annotate(Count)` and `filter(numar__gt=0)`; the loop in `meniu.html`. "All instruments" comes first, as a fixed link to `/produse` |
 | Category colour and icon, stored in the database, shown on products | `Category.color` and `icon` (Font Awesome); the card's top edge and the icon chip |
 | The category on a product links to the category page | `Category.get_absolute_url()` |
 
@@ -107,8 +107,8 @@ The category, brand and distributor are looked up by name with subqueries, so th
 
 - **Sorting and pages together**: open `/produse?by=price&sort=d`, go to page 2. The address keeps `by` and `sort`, and the prices keep going down.
 - **Tags**: open Tags, tick two (the numbers change as you tick), close the window. Both appear above the list with an ×; clicking × removes only that one. Clicking a tag on a card adds it too.
-- **Tags within a category**: open a category from Instrument categories, then tick a tag. Only that category's instruments with the tag remain.
+- **Tags within a category**: open a category from the menu (Products), then tick a tag. Only that category's instruments with the tag remain.
 - **Error page**: `/produse/99999` and `/categorii/Nope`.
-- **The menu updates itself**: add an instrument to "Studio and live gear" in the admin, and that category appears under Instrument categories. Delete it, and the category disappears again.
+- **The menu updates itself**: add an instrument to "Studio and live gear" in the admin, and that category appears in the menu, under Products. Delete it, and the category disappears again.
 - **Admin actions**: tick a few instruments, choose "Export the selected instruments as CSV", click Run. The file downloads.
 - **Collapsible section**: Change instrument, then click "Details".

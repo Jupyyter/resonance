@@ -1,18 +1,18 @@
-{% load static conectare %}
+{% load static i18n conectare %}
 {# The "Sign in with Google / GitHub" buttons, included inside a form sent with POST: they use #}
 {# that form's CSRF token, and on the login page its "Keep me logged in" box. formaction sends #}
 {# the form to the provider's view instead of the form's own. A provider's button is hidden #}
 {# until .env has its client id and secret; with none set up, nothing shows. #}
 {# On a wide screen this is the right-hand column of the form: "or" on a line down its left #}
 {# edge, the two buttons centred, one under the other (.formular-cont in site.css). #}
-{#   verb: "Sign in" (the default) or "Sign up". #}
-{# type verb: str #}
+{#   cont_nou: "Sign up with ..." on the sign-up page, instead of "Sign in with ...". #}
+{# type cont_nou: bool #}
 {% conectari_active as active %}
 {% g_google as g %}
 {% in_dezvoltare as dezvoltare %}
 {% if active %}
   <div class="conectare-externa">
-    <p class="sau" aria-hidden="true"><span>or</span></p>
+    <p class="sau" aria-hidden="true"><span>{% translate "or" %}</span></p>
     <div class="butoane-externe">
       {% if "google" in active %}
         {# Google's own look for its button (light theme), as its branding guidelines give it #}
@@ -25,7 +25,7 @@
           {% else %}
             <span class="logo-extern"></span>
           {% endif %}
-          <span class="text-extern">{{ verb|default:"Sign in" }} with Google</span>
+          <span class="text-extern">{% if cont_nou %}{% translate "Sign up with Google" %}{% else %}{% translate "Sign in with Google" %}{% endif %}</span>
         </button>
       {% endif %}
       {% if "github" in active %}
@@ -33,11 +33,11 @@
         {# The mark is GitHub's own file, from its icon set (@primer/octicons, mark-github-24.svg).   #}
         <button type="submit" class="buton-extern buton-github" formaction="{% url 'instruments:github' %}" formnovalidate>
           <span class="logo-extern logo-github"><img src="{% static 'imagini/github-mark.svg' %}" width="24" height="24" alt=""></span>
-          <span class="text-extern">{{ verb|default:"Sign in" }} with GitHub</span>
+          <span class="text-extern">{% if cont_nou %}{% translate "Sign up with GitHub" %}{% else %}{% translate "Sign in with GitHub" %}{% endif %}</span>
         </button>
       {% endif %}
       {% if "google" in active and g == "lipsa" and dezvoltare %}
-        <p class="nota-dezvoltare">Only you see this, while developing: Google's "G" is missing from the Google button. Add it as <code>instruments/static/imagini/google-g.svg</code> (docs/google.md, step 3).</p>
+        <p class="nota-dezvoltare">{% blocktranslate %}Only you see this, while developing: Google's "G" is missing from the Google button. Add it as <code>instruments/static/imagini/google-g.svg</code> (docs/google.md, step 3).{% endblocktranslate %}</p>
       {% endif %}
     </div>
   </div>

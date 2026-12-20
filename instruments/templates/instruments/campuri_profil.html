@@ -1,8 +1,9 @@
+{% load i18n %}
 {# type form: instruments.forms.ParteComunaCont #}
 {# The optional profile, on the "Your details" page (sign-up has the same fields, folded). #}
 <fieldset>
-  <legend>Your profile</legend>
-  <p class="ajutor-grup">Optional, all of it. It helps us suggest instruments that suit you.</p>
+  <legend>{% translate "Your profile" %}</legend>
+  <p class="ajutor-grup">{% translate "Optional, all of it. It helps us suggest instruments that suit you." %}</p>
   <div class="rand">
     {% include "instruments/camp.html" with camp=form.level %}
     {% include "instruments/camp.html" with camp=form.favorite_category %}

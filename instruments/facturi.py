@@ -12,6 +12,9 @@ its email, and can be made again from its order.
 
 The fonts are DejaVu Sans (fonturi/, free to share, licence next to them): the PDF's own fonts
 have no ă, ș or ț, which Romanian names and addresses need.
+
+It's in the order's language, like its emails (Order.limba), with its prices in the currency the
+order was placed in (Order.moneda), and its number is the order's own.
 """
 import io
 import logging
@@ -19,8 +22,10 @@ import time
 from pathlib import Path
 
 from django.conf import settings
+from django.template.defaultfilters import floatformat
 from django.utils import timezone
 from django.utils.html import escape
+from django.utils.translation import gettext as _
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -31,6 +36,9 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from . import emailuri
+from .emailuri import in_limba_lui
+from .monede import scrie
+from .vocabular import cuvant
 
 jurnal = logging.getLogger(__name__)
 
@@ -68,10 +76,6 @@ def _stiluri():
     }
 
 
-def _lei(suma):
-    return emailuri.lei(suma)
-
-
 def _p(text, stil):
     """A paragraph from plain text: escaped, since a paragraph reads a few HTML-like tags."""
     return Paragraph(escape(text).replace("\n", "<br/>"), stil)
@@ -81,24 +85,33 @@ def _descriere_produs(instrument, s):
     """Every descriptive detail the instruments' table has, with its own page's link, underlined."""
     link = emailuri.adresa_completa(instrument.get_absolute_url())
     detalii = [
-        ("Category", instrument.category.name),
-        ("Brand", f"{instrument.brand.name}, {instrument.brand.country}"),
-        ("Condition", instrument.get_condition_display()),
-        ("Materials", ", ".join(instrument.materials) if instrument.materials else ""),
-        ("Weight", f"{instrument.weight_kg:g} kg" if instrument.weight_kg else ""),
-        ("Left-handed", "yes" if instrument.left_handed else "no"),
-        ("Tags", ", ".join(instrument.tags) if instrument.tags else ""),
-        ("Supplied by", instrument.distributor.name if instrument.distributor else ""),
+        (_("Category"), instrument.category.nume_local),
+        (_("Brand"), f"{instrument.brand.name}, {cuvant(instrument.brand.country, 'country')}"),
+        (_("Condition"), instrument.get_condition_display()),
+        (_("Materials"), ", ".join(cuvant(m, "material") for m in instrument.materials or [])),
+        (_("Weight"), f"{floatformat(instrument.weight_kg, '-2')} kg" if instrument.weight_kg else ""),
+        (_("Left-handed"), _("yes") if instrument.left_handed else _("no")),
+        (_("Tags"), ", ".join(cuvant(t, "tag") for t in instrument.tags or [])),
+        (_("Supplied by"), instrument.distributor.name if instrument.distributor else ""),
     ]
     randuri = " · ".join(f"<b>{escape(n)}:</b> {escape(v)}" for n, v in detalii if v)
     return [
         Paragraph(f'<b><a href="{escape(link)}" color="#2d6b5d"><u>{escape(instrument.name)}</u></a></b>', s["baza"]),
         Paragraph(randuri, s["mic"]),
-        _p(instrument.description, s["mic"]),
+        _p(instrument.descriere_locala, s["mic"]),
         Paragraph(f'<a href="{escape(link)}" color="#2d6b5d"><u>{escape(link)}</u></a>', s["mic"]),
     ]
 
 
+def _unde_ajunge(comanda):
+    """The "Delivery" line: the address, the shop, or, for an order placed straight from the cart
+    (the site's lab version), that nobody asked."""
+    if comanda.fara_detalii:
+        return _("no address given")
+    return comanda.adresa_afisata() if comanda.by_courier else _("collected from the shop")
+
+
+@in_limba_lui
 def pdf_factura(comanda):
     """The invoice of an order, as the PDF's bytes."""
     _fonturi()
@@ -115,8 +128,8 @@ def pdf_factura(comanda):
     # the band at the top: the shop and the invoice's number, light on rosewood
     antet = Table([[
         [_p(settings.COMPANY_INFO["name"], s["titlu"]), _p(f"{settings.COMPANY_INFO['address']}\n{settings.COMPANY_INFO['phone']}", s["antet"])],
-        [_p("INVOICE", ParagraphStyle("f", parent=s["titlu"], alignment=TA_RIGHT)),
-         _p(f"no. {comanda.pk}\n{plasata:%d.%m.%Y, %H:%M}", ParagraphStyle("fa", parent=s["antet"], alignment=TA_RIGHT))],
+        [_p(_("INVOICE"), ParagraphStyle("f", parent=s["titlu"], alignment=TA_RIGHT)),
+         _p(_("no. %(numar)s") % {"numar": comanda.numar} + f"\n{plasata:%d.%m.%Y, %H:%M}", ParagraphStyle("fa", parent=s["antet"], alignment=TA_RIGHT))],
     ]], colWidths=[latime * 0.6, latime * 0.4])
     antet.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), PALISANDRU),
@@ -129,21 +142,21 @@ def pdf_factura(comanda):
     # who bought, when, and where to write in case of trouble
     nume = " ".join(x for x in (utilizator.first_name, utilizator.last_name) if x) if utilizator else ""
     client = [
-        ("Name", nume or comanda.full_name or "—"),
-        ("Username", utilizator.username if utilizator else "ordered without an account"),
-        ("Email", comanda.email),
-        ("Phone", comanda.phone or (utilizator.phone if utilizator else "") or "—"),
-        ("Delivery", comanda.delivery_address if comanda.by_courier else "collected from the shop"),
+        (_("Name"), nume or comanda.full_name or "—"),
+        (_("Username"), utilizator.username if utilizator else _("ordered without an account")),
+        (_("Email"), comanda.email or "—"),
+        (_("Phone"), comanda.phone or (utilizator.phone if utilizator else "") or "—"),
+        (_("Delivery"), _unde_ajunge(comanda)),
     ]
     detalii_comanda = [
-        ("Order date", f"{plasata:%d.%m.%Y, %H:%M}"),
-        ("Order", f"no. {comanda.pk}"),
-        ("Payment", comanda.get_payment_method_display()),
-        ("Questions or problems", admin),
+        (_("Order date"), f"{plasata:%d.%m.%Y, %H:%M}"),
+        (_("Order number"), comanda.numar),
+        (_("Payment"), comanda.get_payment_method_display()),
+        (_("Questions or problems"), admin),
     ]
     bloc = Table([[
-        [_p("BILLED TO", s["eticheta"])] + [Paragraph(f"<b>{escape(n)}:</b> {escape(v)}".replace("\n", "<br/>"), s["baza"]) for n, v in client],
-        [_p("ORDER", s["eticheta"])] + [Paragraph(f"<b>{escape(n)}:</b> {escape(v)}", s["baza"]) for n, v in detalii_comanda],
+        [_p(_("BILLED TO"), s["eticheta"])] + [Paragraph(f"<b>{escape(n)}:</b> {escape(v)}".replace("\n", "<br/>"), s["baza"]) for n, v in client],
+        [_p(_("ORDER"), s["eticheta"])] + [Paragraph(f"<b>{escape(n)}:</b> {escape(v)}", s["baza"]) for n, v in detalii_comanda],
     ]], colWidths=[latime * 0.55, latime * 0.45])
     bloc.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), FUNDAL),
@@ -155,7 +168,7 @@ def pdf_factura(comanda):
     elemente += [bloc, Spacer(1, 7 * mm)]
 
     # the instruments: every detail, the quantity, the unit price and the price for that quantity
-    randuri = [[_p(t, s["cap"]) for t in ("#", "Instrument", "Qty", "Unit price", "Total")]]
+    randuri = [[_p(t, s["cap"]) for t in ("#", _("Instrument"), _("Qty"), _("Unit price"), _("Total"))]]
     numar = 0
     total = 0
     for index, rand in enumerate(comanda.items.all(), start=1):
@@ -166,8 +179,8 @@ def pdf_factura(comanda):
             _p(str(index), s["baza"]),
             _descriere_produs(rand.instrument, s),
             _p(str(rand.quantity), s["dreapta"]),
-            _p(_lei(rand.unit_price), s["dreapta"]),
-            Paragraph(f"<b>{escape(_lei(suma))}</b>", s["dreapta"]),
+            _p(scrie(rand.unit_price, comanda.moneda), s["dreapta"]),
+            Paragraph(f"<b>{escape(scrie(suma, comanda.moneda))}</b>", s["dreapta"]),
         ])
     tabel = Table(randuri, colWidths=[8 * mm, latime - 8 * mm - 14 * mm - 2 * 26 * mm, 14 * mm, 26 * mm, 26 * mm], repeatRows=1)
     stil = [
@@ -181,9 +194,10 @@ def pdf_factura(comanda):
     elemente += [tabel, Spacer(1, 5 * mm)]
 
     # the totals: how many, and the price, underlined twice like on paper
+    de_platit = _("Total to pay")  # on its own line: makemessages doesn't look inside f"..."
     totaluri = Table([
-        [_p("Instruments bought", s["dreapta"]), _p(str(numar), s["dreapta"])],
-        [Paragraph("<b>Total to pay</b>", s["total"]), Paragraph(f"<b>{escape(_lei(total))}</b>", s["total"])],
+        [_p(_("Instruments bought"), s["dreapta"]), _p(str(numar), s["dreapta"])],
+        [Paragraph(f"<b>{escape(de_platit)}</b>", s["total"]), Paragraph(f"<b>{escape(scrie(total, comanda.moneda))}</b>", s["total"])],
     ], colWidths=[latime - 40 * mm, 40 * mm])
     totaluri.setStyle(TableStyle([
         ("LINEABOVE", (0, 1), (-1, 1), 1, PALISANDRU),
@@ -193,13 +207,13 @@ def pdf_factura(comanda):
     ]))
     elemente += [totaluri, Spacer(1, 8 * mm)]
     elemente.append(_p(
-        f"Prices include VAT. Delivery is free. Something wrong with this order? Write to the site's "
-        f"administrator at {admin}, with the order's number, {comanda.pk}.", s["mic"]))
+        _("Prices include VAT. Delivery is free. Something wrong with this order? Write to the site's "
+          "administrator at %(email)s, with the order's number, %(numar)s.") % {"email": admin, "numar": comanda.numar}, s["mic"]))
 
     memorie = io.BytesIO()
     SimpleDocTemplate(
         memorie, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm, topMargin=15 * mm, bottomMargin=15 * mm,
-        title=f"Invoice {comanda.pk}", author=settings.COMPANY_INFO["name"],
+        title=_("Invoice %(numar)s") % {"numar": comanda.numar}, author=settings.COMPANY_INFO["name"],
     ).build(elemente)
     return memorie.getvalue()
 
@@ -216,14 +230,16 @@ def salveaza(comanda, continut):
     return cale
 
 
+@in_limba_lui
 def trimite_factura(comanda):
-    """Makes the order's invoice, keeps it on disk and emails it to the customer. Returns its path."""
+    """Makes the order's invoice, keeps it on disk and emails it to the customer, if the order has
+    their email. Returns its path."""
     continut = pdf_factura(comanda)
     cale = salveaza(comanda, continut)
     emailuri.trimite(
-        comanda.email, f"Your invoice for order {comanda.pk}", "factura",
+        comanda.email, _("Your invoice for order %(numar)s") % {"numar": comanda.numar}, "factura",
         {"comanda": comanda, "link": emailuri.adresa_completa(comanda.link_secret())},
         atasamente=[(cale.name, continut, "application/pdf")],
     )
-    jurnal.info("Invoice for order %s: %s", comanda.pk, cale)
+    jurnal.info("Invoice for order %s: %s", comanda.numar, cale)
     return cale

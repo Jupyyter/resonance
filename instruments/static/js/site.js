@@ -14,7 +14,18 @@
 // (data-vedere) shows it; reached from the list, a view has an arrow back to it.
 //
 // An address ending in a field's id (#id_email, from a pencil next to a box filled in from the
-// account) puts the keyboard in that field.
+// account) puts the keyboard in that field. One ending in a question's id (/faq#garantie, from an
+// instrument's page) opens its answer.
+//
+// The scripts' own texts are in gettext("..."), like the templates' in {% translate %}: their
+// translations come from /jsi18n/<language>/, loaded before this file (baza.html, docs/limbi.md).
+// If it didn't load, the scripts still work, in English.
+if (!window.gettext) {
+  window.gettext = (text) => text;
+  window.ngettext = (unul, multe, numar) => (numar === 1 ? unul : multe);
+  window.interpolate = (text, valori) => text.replace(/%\((\w+)\)s/g, (tot, nume) => String(valori[nume]));
+}
+
 (function () {
   "use strict";
 
@@ -172,10 +183,12 @@
     }
   });
 
-  // ---------- the field named in the address ----------
-  const tinta = location.hash.startsWith("#id_") && document.getElementById(location.hash.slice(1));
+  // ---------- the field, or the question, named in the address ----------
+  const tinta = location.hash && document.getElementById(location.hash.slice(1));
   if (tinta && tinta.matches("input, select, textarea") && !tinta.disabled) {
     tinta.focus({ preventScroll: true });
     tinta.scrollIntoView({ block: "center" });
+  } else if (tinta && tinta.matches("details")) {
+    tinta.open = true;
   }
 })();

@@ -6,22 +6,60 @@
 //          "url": "/produse/7", "imagine": "/media/...", "categorie": "Basses", "adaugat": 1796...}}
 // keyed by the instrument's id. Besides the quantity it keeps what the cart page shows, so that page
 // can be drawn from it; the server sends the current price and stock when that page opens (/cos/date).
+// The price it keeps is the shop's, in lei; what's drawn is in the page's currency (inMoneda), so
+// the same cart is in euro in English and in lei in Romanian.
 //
 // What it draws:
-// - [data-cos-produs]: an instrument's controls, on the listing, the category pages and the product
-//   page (cos_widget.html). One quantity control everywhere: −, the number (it can be typed in), +.
-//   Not in the cart: that control, for how many to add, and "Add to cart". In it: the same
-//   control, for the cart's quantity, Remove, and "In your cart" on the card. Never more than the stock: a
-//   warning says so instead.
+// - [data-cos-produs]: adding an instrument (cos_widget.html), never more than the stock: a warning
+//   says so instead. On the normal version, on its own page (data-doar-buton): "Add to cart", and each
+//   click adds one; changing the quantity and removing are on the cart page. On the site's lab version
+//   (versiuni.py), on its page and on every card, with one quantity control: −, the number (it can be
+//   typed in), +. Not in the cart: that control, for how many to add, and "Add to cart". In it: the
+//   same control, for the cart's quantity, Remove, and "In your cart".
 // - [data-cos-numar]: the number next to "Cart" in the menu.
 // - [data-cos-pagina]: the cart page (cos.html): the lines, the totals, the order, "Buy" (the lab's "Cumpără").
-// Any change redraws all three, here and in the site's other open tabs (the "storage" event).
+// Any change redraws all of them, here and in the site's other open tabs (the "storage" event), and so
+// does a new list of instruments brought in by the filters (filtre.js, the "vitrina-noua" event).
+//
+// The cart empties when its order is placed, not at "Buy": see "from Buy to the order", below.
+// Its texts are translated with gettext() and ngettext() (docs/limbi.md); interpolate() puts the
+// values in their places, so a translation can move them around in the sentence.
 (function () {
   "use strict";
 
   const CHEIE = "resonance-cos";
   const CHEIE_ORDINE = "resonance-cos-ordine";
-  const lei = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+  const CHEIE_TRIMIS = "resonance-cos-trimis";
+
+  // ---------- prices ----------
+  // The page's currency and the exchange rate (lei for one euro) are on <html>, from the server.
+  // Both rules are the server's too (monede.py): the price of one in euro is rounded to the cent, then
+  // multiplied, and the decimals are written only when there are some.
+  const { moneda, curs } = document.documentElement.dataset;
+  const laborator = "laborator" in document.documentElement.dataset; // the site's lab version
+  const cifre = new Intl.NumberFormat(document.documentElement.lang === "ro" ? "ro-RO" : "en-GB", {
+    minimumFractionDigits: 2, maximumFractionDigits: 2, trailingZeroDisplay: "stripIfInteger",
+  });
+  const cuZecimale = new Intl.NumberFormat(cifre.resolvedOptions().locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // 4599 lei → 903.54 euro. toFixed(6) first: 312.49999999999994 is 312.5 that a computer can't write
+  // exactly, and it has to round up, like on the server.
+  function inEuro(lei) {
+    return Math.round(Number((lei / curs * 100).toFixed(6))) / 100;
+  }
+
+  // the same, only on a page in euro
+  function inMoneda(lei) {
+    return moneda === "eur" ? inEuro(lei) : lei;
+  }
+
+  // €903.54, or 4.599 lei
+  function cuMoneda(suma) {
+    return moneda === "eur" ? `€${cifre.format(suma)}` : `${cifre.format(suma)} lei`;
+  }
+
+  // a text with its values: completeaza(gettext("Quantity of the %(nume)s"), { nume: "Yamaha C40" })
+  const completeaza = (text, valori) => interpolate(text, valori, true);
 
   // ---------- the cart itself ----------
 
@@ -70,9 +108,11 @@
     if (!Number.isFinite(cantitate) || cantitate < 0) cantitate = 0;
     let avertisment = "";
     if (cantitate > produs.stoc) {
-      avertisment = produs.stoc === 1
-        ? `There's only 1 ${produs.nume} in stock, and it's in your cart.`
-        : `There are only ${produs.stoc} of the ${produs.nume} in stock: your cart has all ${produs.stoc}.`;
+      avertisment = completeaza(ngettext(
+        "%(nume)s: there's only %(stoc)s in stock, and it's in your cart.",
+        "%(nume)s: there are only %(stoc)s in stock, and your cart has them all.",
+        produs.stoc,
+      ), produs);
       cantitate = produs.stoc;
     }
     if (cantitate > 0) {
@@ -110,20 +150,31 @@
     return el("i", { class: `fa-solid fa-${nume}`, "aria-hidden": "true" });
   }
 
+  // An amount on the cart page: the sum of some prices (in lei), each with how many there are. On the
+  // lab version, like the prices the server writes there (templatetags/magazin.py), it has the same
+  // amount in the other currency in it, which site.css shows while the pointer is over it.
+  function pret(parti) {
+    const suma = (conversie) => parti.reduce((s, [lei, cate]) => s + conversie(lei) * cate, 0);
+    const aratat = cuMoneda(suma(inMoneda));
+    if (!laborator) return aratat;
+    const cealalta = moneda === "eur" ? `${cuZecimale.format(suma((lei) => lei))} RON` : `${cuZecimale.format(suma(inEuro))} EUR`;
+    return el("span", { class: "doua-monede", tabindex: "0" }, aratat, el("span", { class: "alta-moneda", text: ` (${cealalta})` }));
+  }
+
   // −, the number, +: the one quantity control, the same everywhere. In the cart (rol "cantitate")
   // its buttons change the cart; before adding (rol "de-adaugat") they change only how many
   // "Add to cart" will add. Its number can be typed in too.
   function pasi(produs, valoare, rol, minim) {
     const id = `cos-${rol}-${produs.id}-${Math.random().toString(36).slice(2, 7)}`;
     const sufix = rol === "cantitate" ? "" : "-de-adaugat";
-    return el("div", { class: "cos-pasi", role: "group", "aria-label": `Quantity of the ${produs.nume}` },
-      el("button", { type: "button", class: "cos-pas", "data-rol": "minus" + sufix, "aria-label": "One fewer" }, icoana("minus")),
-      el("label", { for: id, class: "vizual-ascuns", text: "Quantity" }),
+    return el("div", { class: "cos-pasi", role: "group", "aria-label": completeaza(gettext("Quantity of the %(nume)s"), produs) },
+      el("button", { type: "button", class: "cos-pas", "data-rol": "minus" + sufix, "aria-label": gettext("One fewer") }, icoana("minus")),
+      el("label", { for: id, class: "vizual-ascuns", text: gettext("Quantity") }),
       el("input", {
         type: "number", id, class: "cos-input", "data-rol": rol,
         value: valoare, min: minim, max: produs.stoc, inputmode: "numeric",
       }),
-      el("button", { type: "button", class: "cos-pas", "data-rol": "plus" + sufix, "aria-label": "One more" }, icoana("plus")),
+      el("button", { type: "button", class: "cos-pas", "data-rol": "plus" + sufix, "aria-label": gettext("One more") }, icoana("plus")),
     );
   }
 
@@ -132,7 +183,7 @@
     return el("div", { class: "cos-controale" },
       pasi(produs, cantitate, "cantitate", 0),
       el("button", { type: "button", class: "buton-scoate", "data-rol": "scoate" },
-        icoana("trash-can"), " Remove", el("span", { class: "vizual-ascuns", text: ` the ${produs.nume}` })),
+        icoana("trash-can"), " " + gettext("Remove"), el("span", { class: "vizual-ascuns", text: " " + produs.nume })),
     );
   }
 
@@ -150,16 +201,33 @@
     if (!Number.isFinite(numar) || numar < 1) numar = 1;
     if (numar > produs.stoc) {
       numar = produs.stoc;
-      avertizeaza(cutie, produs.stoc === 1
-        ? `There's only 1 ${produs.nume} in stock.`
-        : `There are only ${produs.stoc} of the ${produs.nume} in stock.`);
+      avertizeaza(cutie, completeaza(ngettext(
+        "%(nume)s: there's only %(stoc)s in stock.", "%(nume)s: there are only %(stoc)s in stock.", produs.stoc,
+      ), produs));
     } else {
       avertizeaza(cutie, "");
     }
     camp.value = numar;
   }
 
+  // "Add to cart", and under it what the last click did: nothing yet, when the page opens
+  function deseneazaButon(cutie, avertisment) {
+    if (!cutie.querySelector("button")) {
+      cutie.replaceChildren(
+        el("button", { type: "button", class: "cos-adauga-buton", "data-rol": "adauga-unul" }, icoana("cart-plus"), " " + gettext("Add to cart")),
+        el("p", { class: "cos-adaugat", role: "status", "aria-live": "polite" }),
+        el("p", { class: "cos-avertisment", role: "status", "aria-live": "polite" }),
+      );
+    }
+    cutie.querySelector(".cos-adaugat").replaceChildren();
+    avertizeaza(cutie, avertisment || "");
+  }
+
   function deseneazaWidget(cutie, avertisment) {
+    if ("doarButon" in cutie.dataset) {
+      deseneazaButon(cutie, avertisment);
+      return;
+    }
     const produs = dinElement(cutie);
     const rand = citeste()[produs.id];
     // how many it was about to add stays chosen when another instrument's change redraws it
@@ -168,18 +236,18 @@
     cutie.replaceChildren();
     if (rand) {
       cutie.append(
-        el("p", { class: "in-cos-marcaj" }, icoana("circle-check"), " In your cart"),
+        el("p", { class: "in-cos-marcaj" }, icoana("circle-check"), " " + gettext("In your cart")),
         controale(produs, rand.cantitate),
       );
     } else {
       cutie.append(el("div", { class: "cos-adauga" },
         pasi(produs, deAdaugatInainte, "de-adaugat", 1),
-        el("button", { type: "button", class: "cos-adauga-buton", "data-rol": "adauga" }, icoana("cart-plus"), " Add to cart"),
+        el("button", { type: "button", class: "cos-adauga-buton", "data-rol": "adauga" }, icoana("cart-plus"), " " + gettext("Add to cart")),
       ));
     }
     cutie.append(el("p", { class: "cos-avertisment", role: "status", "aria-live": "polite", text: avertisment || "" }));
-    // the card or the product page around it is marked while it's in the cart
-    const card = cutie.closest(".card, .produs-info");
+    // the card, or the product page's panel around it, is marked while it's in the cart
+    const card = cutie.closest(".card, .cumpara");
     if (card) card.classList.toggle("in-cos", Boolean(rand));
   }
 
@@ -208,10 +276,10 @@
     pagina.querySelector("[data-cos-gol]").hidden = plin;
     const lista = pagina.querySelector("[data-cos-randuri]");
     lista.replaceChildren();
-    let total = 0;
-    for (const rand of sortate(cos)) {
-      const subtotal = rand.pret * rand.cantitate;
-      total += subtotal;
+    const randuri = sortate(cos);
+    for (const rand of randuri) {
+      // "%(pret)s each": the sentence, with the price's element in the price's place
+      const [inainte, dupa] = gettext("%(pret)s each").split("%(pret)s");
       const cutie = el("div", {
         class: "cos-widget", "data-cos-produs": true, "data-pe-pagina": true,
         "data-id": rand.id, "data-nume": rand.nume, "data-pret": rand.pret, "data-stoc": rand.stoc,
@@ -223,19 +291,19 @@
           rand.imagine ? el("img", { src: rand.imagine, alt: "", width: 96, height: 72 }) : icoana("guitar")),
         el("div", { class: "cos-detalii" },
           el("h2", { class: "cos-nume" }, el("a", { href: rand.url, text: rand.nume })),
-          el("p", { class: "cos-pret-unitar", text: `${lei.format(rand.pret)} lei each` }),
-          el("p", { class: "stoc", text: `Stock: ${rand.stoc}` }),
+          el("p", { class: "cos-pret-unitar" }, inainte, pret([[rand.pret, 1]]), dupa),
+          el("p", { class: "stoc", text: completeaza(gettext("Stock: %(stoc)s"), rand) }),
         ),
         cutie,
         el("p", { class: "cos-subtotal" },
-          el("span", { class: "vizual-ascuns", text: `${rand.cantitate} × ${lei.format(rand.pret)} lei = ` }),
-          `${lei.format(subtotal)} lei`),
+          el("span", { class: "vizual-ascuns", text: `${rand.cantitate} × ${cuMoneda(inMoneda(rand.pret))} = ` }),
+          pret([[rand.pret, rand.cantitate]])),
         // under the whole line, not inside the controls' column: a long warning would squeeze the name
         el("p", { class: "cos-avertisment", role: "status", "aria-live": "polite", text: (avertismente && avertismente[rand.id]) || "" }),
       ));
     }
     pagina.querySelector("[data-cos-numar-total]").textContent = numarTotal(cos);
-    pagina.querySelector("[data-cos-total]").textContent = `${lei.format(total)} lei`;
+    pagina.querySelector("[data-cos-total]").replaceChildren(pret(randuri.map((rand) => [rand.pret, rand.cantitate])));
   }
 
   function nota(text, nivel) {
@@ -259,7 +327,7 @@
     const numar = numarTotal(cos);
     for (const insigna of document.querySelectorAll("[data-cos-numar]")) {
       insigna.hidden = numar === 0;
-      insigna.replaceChildren(String(numar), el("span", { class: "vizual-ascuns", text: ` item${numar === 1 ? "" : "s"}` }));
+      insigna.replaceChildren(String(numar), el("span", { class: "vizual-ascuns", text: " " + ngettext("item", "items", numar) }));
     }
     for (const cutie of document.querySelectorAll("[data-cos-produs]:not([data-pe-pagina])")) {
       deseneazaWidget(cutie, avertismente && avertismente[cutie.dataset.id]);
@@ -276,6 +344,8 @@
 
   // ---------- what the visitor does ----------
 
+  let adaugatLa = -Infinity; // when "Add to cart" was last pressed
+
   document.addEventListener("click", function (e) {
     const buton = e.target.closest("[data-cos-produs] button[data-rol]");
     if (!buton) return;
@@ -285,7 +355,15 @@
     const acum = rand ? rand.cantitate : 0;
     let avertisment = "";
     switch (buton.dataset.rol) {
+      case "adauga-unul":
+        avertisment = seteaza(produs, acum + 1);
+        if (!avertisment) {
+          cutie.querySelector(".cos-adaugat").append(icoana("circle-check"), " ",
+            el("a", { href: cutie.dataset.cosul, text: completeaza(gettext("Added: %(numar)s in your cart"), { numar: acum + 1 }) }));
+        }
+        break;
       case "adauga":
+        adaugatLa = e.timeStamp;
         avertisment = seteaza(produs, acum + Number(cutie.querySelector('[data-rol="de-adaugat"]').value || 1));
         break;
       case "plus":
@@ -295,6 +373,9 @@
         avertisment = seteaza(produs, acum - 1); // at 1, it leaves the cart
         break;
       case "scoate":
+        // Remove takes the place of "Add to cart", under the pointer: the second click of a double
+        // click there mustn't take the instrument out again
+        if (e.timeStamp - adaugatLa < 500) return;
         avertisment = seteaza(produs, 0);
         break;
       case "plus-de-adaugat":
@@ -329,6 +410,51 @@
     if (e.key === CHEIE || e.key === null) deseneazaTot();
   });
 
+  // the filters replaced the list (another page of it, more per page...): its new cards come from the
+  // server without their controls, which are drawn here (filtre.js)
+  document.addEventListener("vitrina-noua", () => deseneazaTot());
+
+  // Back to a page the browser had kept as it was (its back/forward cache): the cart may have
+  // changed since, and "Buy" may have been left switched off
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    deseneazaTot();
+    const buton = pagina && pagina.querySelector("[data-cos-cumpara] button");
+    if (buton) buton.disabled = false;
+  });
+
+  // ---------- from "Buy" to the order ----------
+  // "Buy" sends the cart to the server and changes nothing here: the customer may come back from the
+  // checkout, or from Stripe's page, without ordering. Its instruments leave the cart once the order
+  // is placed. The server's answer to "Buy" is a mark, kept here with the quantities it was sent;
+  // the page shown after the order (its own, or the cart's) has the same mark, [data-cos-comandat],
+  // and then those quantities are taken out, once. What was added in the meantime stays.
+  // On the lab version, "Buy" places the order at once: the next page is already the order's.
+
+  function tineMinteTrimis(semn, cos) {
+    const produse = {};
+    for (const [id, rand] of Object.entries(cos)) produse[id] = rand.cantitate;
+    try { localStorage.setItem(CHEIE_TRIMIS, JSON.stringify({ semn, produse })); } catch (e) { /* storage blocked */ }
+  }
+
+  function scoateComandate() {
+    const comandat = document.querySelector("[data-cos-comandat]");
+    if (!comandat) return;
+    let trimis = null;
+    try { trimis = JSON.parse(localStorage.getItem(CHEIE_TRIMIS)); } catch (e) { /* none */ }
+    if (!trimis || trimis.semn !== comandat.dataset.cosComandat) return; // taken out already
+    localStorage.removeItem(CHEIE_TRIMIS);
+    const cos = citeste();
+    for (const [id, cantitate] of Object.entries(trimis.produse)) {
+      if (!cos[id]) continue;
+      cos[id].cantitate -= cantitate;
+      if (cos[id].cantitate < 1) delete cos[id];
+    }
+    scrie(cos);
+  }
+
+  scoateComandate();
+
   // ---------- the cart page: the order, the current prices, "Buy" ----------
 
   if (pagina) {
@@ -340,17 +466,6 @@
       try { localStorage.setItem(CHEIE_ORDINE, ordine.value); } catch (e) { /* only this time */ }
       deseneazaPagina();
     });
-
-    // back from the checkout without ordering: the server sends back what "Buy" took
-    const restaurat = JSON.parse(document.getElementById("cos-de-restaurat").textContent || "{}");
-    if (Object.keys(restaurat).length) {
-      const cos = citeste();
-      for (const [id, rand] of Object.entries(restaurat)) {
-        if (!cos[id]) cos[id] = { ...rand, pret: Number(rand.pret), adaugat: Date.now() };
-      }
-      scrie(cos);
-      nota("The instruments from the order you didn't finish are back in your cart.");
-    }
 
     // the prices and stock as the shop has them now
     const cos = citeste();
@@ -365,20 +480,22 @@
             const produs = date.produse[id];
             const rand = actual[id];
             if (!produs) {
-              nota(`The ${rand.nume} is no longer sold here, so it left your cart.`, "warning");
+              nota(completeaza(gettext("%(nume)s is no longer sold here, so it left your cart."), rand), "warning");
               delete actual[id];
               continue;
             }
-            const pret = Number(produs.pret);
-            if (pret !== rand.pret) {
-              nota(`The ${produs.nume}'s price changed: ${lei.format(pret)} lei now (it was ${lei.format(rand.pret)} lei).`);
+            const acum = Number(produs.pret);
+            if (acum !== rand.pret) {
+              nota(completeaza(gettext("%(nume)s: the price changed to %(acum)s (it was %(inainte)s)."), {
+                nume: produs.nume, acum: cuMoneda(inMoneda(acum)), inainte: cuMoneda(inMoneda(rand.pret)),
+              }));
             }
-            Object.assign(rand, { nume: produs.nume, pret, stoc: produs.stoc, url: produs.url, imagine: produs.imagine, categorie: produs.categorie });
+            Object.assign(rand, { nume: produs.nume, pret: acum, stoc: produs.stoc, url: produs.url, imagine: produs.imagine, categorie: produs.categorie });
             if (produs.stoc === 0) {
-              nota(`The ${produs.nume} sold out, so it left your cart.`, "warning");
+              nota(completeaza(gettext("%(nume)s sold out, so it left your cart."), produs), "warning");
               delete actual[id];
             } else if (rand.cantitate > produs.stoc) {
-              nota(`Only ${produs.stoc} of the ${produs.nume} left now: your cart has that many.`, "warning");
+              nota(completeaza(gettext("%(nume)s: only %(stoc)s left now, so your cart has that many."), produs), "warning");
               rand.cantitate = produs.stoc;
             }
           }
@@ -387,12 +504,13 @@
         .catch(function () { /* the server didn't answer: the cart as it was saved */ });
     }
 
-    // "Buy": the whole cart to the server; it answers with the checkout's address, and the
-    // cart here empties (so does every "In your cart", in this tab and the others)
+    // "Buy": the whole cart to the server; it answers with the checkout's address or, on the lab
+    // version (data-pe-loc), with the address of the order it has just placed
     const formular = pagina.querySelector("[data-cos-cumpara]");
     formular.addEventListener("submit", function (e) {
       e.preventDefault();
       const buton = formular.querySelector("button");
+      const cos = citeste();
       buton.disabled = true;
       fetch(formular.action, {
         method: "POST",
@@ -401,12 +519,12 @@
           "X-CSRFToken": formular.querySelector("[name=csrfmiddlewaretoken]").value,
           "X-Requested-With": "fetch",
         },
-        body: JSON.stringify({ produse: citeste() }),
+        body: JSON.stringify({ produse: cos, pe_loc: "peLoc" in formular.dataset }),
       })
         .then((raspuns) => raspuns.json())
         .then(function (date) {
           if (date.ok) {
-            scrie({});
+            if (date.semn) tineMinteTrimis(date.semn, cos);
             window.location.assign(date.redirect);
             return;
           }
@@ -415,7 +533,7 @@
         })
         .catch(function () {
           buton.disabled = false;
-          nota("The shop didn't answer. Check your connection and try again.", "error");
+          nota(gettext("The shop didn't answer. Check your connection and try again."), "error");
         });
     });
   }

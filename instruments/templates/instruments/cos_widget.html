@@ -1,13 +1,15 @@
+{% load i18n %}
 {# type instrument: instruments.models.Instrument #}
-{# Lab 10: one instrument's cart controls, on the listing, the category pages and the product page.  #}
-{# The cart is in the browser (localStorage); cos.js draws the controls inside this box from it: Add  #}
-{# to cart with a quantity, then −, the quantity, + and Remove, and marks the card as in the cart.    #}
+{# Adding one instrument to the cart, which is in the browser (localStorage): cos.js draws what's in  #}
+{# this box. On the normal version, on the product page (data-doar-buton): "Add to cart", and each    #}
+{# click adds one. On the site's lab version, there and under every card, what lab 10 asks for: Add to #}
+{# cart with a quantity, then −, the quantity, + and Remove, and the mark of what's in the cart.       #}
 {# data-*: what the cart keeps about the instrument, and its stock, the most it lets you add.         #}
 {% if not instrument.out_of_stock %}
-<div class="cos-widget" data-cos-produs
+<div class="cos-widget" data-cos-produs{% if not laborator %} data-doar-buton data-cosul="{% url 'instruments:cos_virtual' %}"{% endif %}
      data-id="{{ instrument.id }}" data-nume="{{ instrument.name }}" data-pret="{{ instrument.price|stringformat:'s' }}"
      data-stoc="{{ instrument.stock }}" data-url="{{ instrument.get_absolute_url }}"
-     data-imagine="{% if instrument.image %}{{ instrument.image.url }}{% endif %}" data-categorie="{{ instrument.category.name }}">
-  <noscript><p class="cos-fara-js">The cart needs JavaScript, which is off in this browser.</p></noscript>
+     data-imagine="{% if instrument.image %}{{ instrument.image.url }}{% endif %}" data-categorie="{{ instrument.category.nume_local }}">
+  <noscript><p class="cos-fara-js">{% translate "The cart needs JavaScript, which is off in this browser." %}</p></noscript>
 </div>
 {% endif %}

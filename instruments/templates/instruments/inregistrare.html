@@ -1,13 +1,14 @@
 {% extends "instruments/baza.html" %}
+{% load i18n %}
 {# type form: instruments.forms.InregistrareForm #}
 
-{% block titlu %}Sign up | Resonance{% endblock %}
+{% block titlu %}{% translate "Sign up" %} | Resonance{% endblock %}
 
 {% block continut %}
-<h1>Sign up</h1>
-<p class="introducere">An account keeps your orders, your delivery addresses and your saved cards in one place, so the next checkout takes a click. A username, your email and a password are all it needs.</p>
+<h1>{% translate "Sign up" %}</h1>
+<p class="introducere">{% translate "An account keeps your orders, your delivery addresses and your saved cards in one place, so the next checkout takes a click. A username, your email and a password are all it needs." %}</p>
 {% if cod_comanda %}
-  <p class="nota-cont">Use the email address you ordered with, and the order you came from joins your account, with any other you placed as a guest.</p>
+  <p class="nota-cont">{% translate "Use the email address you ordered with, and the order you came from joins your account, with any other you placed as a guest." %}</p>
 {% endif %}
 
 {# novalidate: the server checks every field and answers with its own messages #}
@@ -16,7 +17,7 @@
   {{ form.non_field_errors }}
   {% if cod_comanda %}<input type="hidden" name="comanda" value="{{ cod_comanda }}">{% endif %}
   <fieldset class="cont-proprii">
-    <legend>Your account</legend>
+    <legend>{% translate "Your account" %}</legend>
     <div class="rand">
       {% include "instruments/camp.html" with camp=form.username %}
       {% include "instruments/camp.html" with camp=form.email %}
@@ -26,19 +27,19 @@
       {% include "instruments/camp.html" with camp=form.password2 %}
     </div>
   </fieldset>
-  {% include "instruments/butoane_conectare.html" with verb="Sign up" %}
+  {% include "instruments/butoane_conectare.html" with cont_nou=True %}
 
   {# Every other field of the account (lab 6: the sign-up form has them all), optional and folded #}
   {# into one line. Checkout asks for a name, phone and address when an order needs them. It opens #}
   {# by itself when one of its fields was filled in or has an error, so nothing typed is hidden.   #}
   <details class="mai-mult-acum"{% if form.detalii_deschise %} open{% endif %}>
     <summary>
-      <span class="mai-mult-titlu">Add more now <span class="optional">(optional)</span></span>
-      <span class="mai-mult-ajutor">Your name, phone and address, and what you play. Checkout asks for what an order needs anyway.</span>
+      <span class="mai-mult-titlu">{% translate "Add more now" %} <span class="optional">({% translate "optional" %})</span></span>
+      <span class="mai-mult-ajutor">{% translate "Your name, phone and address, and what you play. Checkout asks for what an order needs anyway." %}</span>
     </summary>
     <div class="mai-mult-campuri">
       <fieldset>
-        <legend class="vizual-ascuns">About you</legend>
+        <legend class="vizual-ascuns">{% translate "About you" %}</legend>
         <div class="rand">
           {% include "instruments/camp.html" with camp=form.first_name %}
           {% include "instruments/camp.html" with camp=form.last_name %}
@@ -47,7 +48,7 @@
         </div>
       </fieldset>
       <fieldset>
-        <legend class="vizual-ascuns">Your address</legend>
+        <legend class="vizual-ascuns">{% translate "Your address" %}</legend>
         <div class="rand">
           {% include "instruments/camp.html" with camp=form.street %}
           {% include "instruments/camp.html" with camp=form.city %}
@@ -56,7 +57,7 @@
         </div>
       </fieldset>
       <fieldset>
-        <legend class="vizual-ascuns">What you play</legend>
+        <legend class="vizual-ascuns">{% translate "What you play" %}</legend>
         <div class="rand">
           {% include "instruments/camp.html" with camp=form.level %}
           {% include "instruments/camp.html" with camp=form.favorite_category %}
@@ -67,8 +68,8 @@
   </details>
 
   <div class="formular-butoane">
-    <button type="submit">Create my account</button>
-    <p>Already have one? <a href="{% url 'instruments:login' %}">Log in</a></p>
+    <button type="submit">{% translate "Create my account" %}</button>
+    <p>{% translate "Already have one?" %} <a href="{% url 'instruments:login' %}">{% translate "Log in" %}</a></p>
   </div>
 </form>
 {% endblock %}

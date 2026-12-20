@@ -58,11 +58,11 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
-    # lab 11, task 8: the language chosen in the footer (a cookie), English by default
-    "instruments.middleware.LimbaMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # lab 11, task 8: the language chosen in the footer (a cookie), or the account's; English by default
+    "instruments.middleware.LimbaMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "instruments.middleware.IpMiddleware",
@@ -96,6 +96,9 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "instruments.context_processors.companie",
+                # {{ laborator }}: is this the site's lab version? (instruments/versiuni.py)
+                "instruments.context_processors.versiune",
+                "instruments.context_processors.bani",
                 "instruments.context_processors.meniu",
                 # lab 11, task 4: the customer service line in the footer
                 "instruments.context_processors.relatii_clienti",
@@ -144,14 +147,18 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-# Lab 11, task 8: English, and Romanian for the pages translated so far (docs/lab11.md). The
-# language is chosen in the footer and kept in a cookie (middleware.LimbaMiddleware); the
-# translations are in locale/ro/LC_MESSAGES/django.po.
+# Lab 11, task 8: the whole site, its emails and its admin, in English and Romanian (docs/limbi.md).
+# The language is chosen in the footer and kept in a cookie (middleware.LimbaMiddleware); the
+# translations are in locale/ro/LC_MESSAGES: django.po, and djangojs.po for the scripts' texts.
 LANGUAGE_CODE = "en"
 LANGUAGES = [("en", "English"), ("ro", "Română")]
 LOCALE_PATHS = [BASE_DIR / "locale"]
+LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60  # a year; without it, the choice is forgotten when the browser closes
 # the time zone each language's pages show the local time in (the home page)
 FUSURI_ORARE = {"en": "Europe/London", "ro": "Europe/Bucharest"}
+# the currency each language's pages show the prices in, and take the payments in (instruments/monede.py).
+# The database has them in lei; the euro is worked out at CURS_EUR, further down.
+MONEDE = {"en": "eur", "ro": "ron"}
 
 TIME_ZONE = "Europe/Bucharest"
 
@@ -185,7 +192,7 @@ MESSAGE_LEVEL = message_constants.DEBUG if DEBUG else message_constants.INFO
 # The products pages (lab 4)
 STOC_MIN = 3        # fewer than this many in stock: marked as limited stock
 PROD_PER_PAG = 6    # instruments per page in the listings
-PRODUSE_ASEMANATOARE = 3  # how many random instruments "From the same category" shows
+PRODUSE_ASEMANATOARE = 4  # how many random instruments "From the same category" shows
 
 # The shop's details, shown in every page's footer (see instruments/context_processors.py).
 COMPANY_INFO = {
@@ -245,9 +252,9 @@ EMAIL_SUBJECT_PREFIX = ""
 
 
 # ---------- Deliveries (instruments/livrare.py) ----------
-# A real delivery takes about two days. In this demo every hour of it lasts DELIVERY_SECONDS_PER_HOUR
-# seconds, so an order arrives in about four minutes. A real shop would set 3600.
-DELIVERY_SECONDS_PER_HOUR = float(os.environ.get("DELIVERY_SECONDS_PER_HOUR", "6"))
+# How many times faster than in real life the deliveries go. 1: as long as a real one, one or two
+# working days. For a presentation, DELIVERY_SPEED=600 in .env: two days pass in about five minutes.
+DELIVERY_SPEED = max(1.0, float(os.environ.get("DELIVERY_SPEED") or 1))
 # How long after delivery the customer can still send it back (the EU's right of withdrawal is 14 days)
 RETURN_DAYS = 30
 
@@ -342,6 +349,9 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "cache_resonance",
         "TIMEOUT": 24 * 3600,  # one day, for whatever doesn't say otherwise
+        # part of every key: one more, and what's in the cache from before is ignored (the menu and
+        # the profile page, made by the site as it was then)
+        "VERSION": 5,
         "OPTIONS": {"MAX_ENTRIES": 5000},
     }
 }
@@ -361,7 +371,9 @@ INTERNAL_IPS = ["127.0.0.1", "::1"]
 # Task 4: the customer service department's hours, by day (a data file, not code)
 PROGRAM_RELATII_CLIENTI = BASE_DIR / "instruments" / "date" / "relatii_clienti.json"
 
-# Task 6: the exchange rate the prices in euro use: lei for one euro
+# Task 6: the exchange rate, fixed by us: lei for one euro. Every price in euro is worked out with it:
+# all of them on the pages in English, and the ones shown on hover on the pages in Romanian, on the
+# site's lab version (instruments/monede.py). Orders already placed keep the prices they had.
 CURS_EUR = Decimal("5.09")
 
 # Task 7: how many of the instruments looked at today the "Looked at today" strip shows (at most

@@ -1,12 +1,15 @@
 {% extends "instruments/baza.html" %}
+{% load i18n %}
 
 {# For a page that isn't built yet. None uses it now: products, contact and cart are done. #}
-{% block titlu %}In lucru{% endblock %}
+{% block titlu %}{% translate "Being built" %}{% endblock %}
 
 {% block continut %}
 <section class="in-lucru">
-  <h1>In lucru</h1>
-  <p class="introducere">The {{ pagina|lower }} page is still being built.</p>
-  <p>Meanwhile you can read <a href="{% url 'instruments:despre' %}">about the shop</a>, see what the workshop does in <a href="{% url 'instruments:services' %}">setup and repairs</a>, or go back to the <a href="{% url 'instruments:index' %}">home page</a>.</p>
+  {# in Romanian, the lab's text: "In lucru" #}
+  <h1>{% translate "Being built" %}</h1>
+  <p class="introducere">{% blocktranslate with pagina=pagina|lower %}The {{ pagina }} page is still being built.{% endblocktranslate %}</p>
+  {% url 'instruments:despre' as despre %}{% url 'instruments:services' as servicii %}{% url 'instruments:index' as acasa %}
+  <p>{% blocktranslate %}Meanwhile you can read <a href="{{ despre }}">about the shop</a>, see what the workshop does in <a href="{{ servicii }}">setup and repairs</a>, or go back to the <a href="{{ acasa }}">home page</a>.{% endblocktranslate %}</p>
 </section>
 {% endblock %}

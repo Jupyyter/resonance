@@ -15,6 +15,7 @@ import requests
 from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
 from . import conturi_externe as externe
@@ -32,7 +33,7 @@ ADRESE_ASCUNSE = "@users.noreply.github.com"
 @require_POST  # sent by a form with its CSRF token, like logging in with a password
 def github_start(request):
     if not externe.configurat(FURNIZOR):
-        messages.error(request, "Sign in with GitHub isn't set up on this site yet.")
+        messages.error(request, _("Sign in with %(furnizor)s isn't set up on this site yet.") % {"furnizor": "GitHub"})
         return redirect("instruments:login")
     state, provocare = externe.porneste(request, FURNIZOR)
     parametri = {
@@ -110,14 +111,14 @@ def github_inapoi(request):
         id_github = str(persoana["id"])  # GitHub's permanent id for the person; the login can change
         email = _email_verificat(emailuri)
     except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
-        messages.error(request, "GitHub didn't confirm who you are. Try again in a minute.")
+        messages.error(request, _("%(furnizor)s didn't confirm who you are. Try again in a minute.") % {"furnizor": "GitHub"})
         return redirect("instruments:login")
 
     if not email:
         messages.error(
             request,
-            "Your GitHub account has no verified email, so it can't be used to log in here. "
-            "Verify one in GitHub's email settings, then try again.",
+            _("Your GitHub account has no verified email, so it can't be used to log in here. "
+              "Verify one in GitHub's email settings, then try again."),
         )
         return redirect("instruments:login")
 

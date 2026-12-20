@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load i18n limba magazin %}
 {# type instrumente: list[instruments.models.Instrument] #}
 {# Lab 11, task 7: the {% vazute_azi %} inclusion tag (templatetags/magazin.py): the last VIZ_PROD #}
 {# instruments the account looked at today. Nothing at all when the list is empty.              #}
@@ -9,9 +9,9 @@
     {% for i in instrumente %}
       <li>
         <a href="{{ i.get_absolute_url }}">
-          <img src="{% if i.image %}{{ i.image.url }}{% else %}{% static 'imagini/imagine-indisponibila.svg' %}{% endif %}" alt="" width="160" height="120" loading="lazy">
+          <img src="{% if i.image %}{{ i.image.url }}{% else %}{% imagine_indisponibila %}{% endif %}" alt="" width="160" height="120" loading="lazy">
           <span class="vazute-azi-nume">{{ i.name }}</span>
-          <span class="pret">{{ i.price|floatformat:"-2g" }} lei</span>
+          <span class="pret">{% pret_doua_monede i.price in_link=True %}</span>
         </a>
       </li>
     {% endfor %}

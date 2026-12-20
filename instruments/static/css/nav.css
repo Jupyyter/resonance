@@ -148,9 +148,20 @@
   color: var(--spuma);
 }
 
+/* just wide enough for the bar: its entries closer together, so the longer words fit too
+   ("Intră în cont", "Creează cont"), and the cart's number next to them */
+@media (65rem < width <= 70rem) {
+  .meniu {
+    gap: 1rem;
+  }
+  .meniu-lista > li > a {
+    padding: 0 0.6rem;
+  }
+}
+
 /* ---------- Narrow screens ---------- */
 
-@media (max-width: 60rem) {
+@media (max-width: 65rem) {
   .meniu {
     flex-wrap: wrap;
     gap: 0;
@@ -244,7 +255,21 @@
   }
 }
 
-/* Category icons in the Categories submenu */
+/* The title of the categories, under "All instruments" */
+.submeniu-titlu {
+  margin: 0.35rem 0.8rem 0.25rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgb(251 252 251 / 0.15);
+  color: var(--nisip);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+@media (max-width: 65rem) {
+  .submeniu-titlu {
+    margin-inline: 0.6rem;
+  }
+}
+/* Category icons in the Products submenu */
 .submeniu a {
   white-space: nowrap;
 }
@@ -310,7 +335,7 @@
   /* measured from the box's lower edge (inside its 1px border) down to the dot's place in the bar */
   bottom: calc(var(--punct-jos) - (var(--inaltime-meniu) - var(--cutie)) / 2 - 1px);
 }
-@media (max-width: 60rem) {
+@media (max-width: 65rem) {
   .meniu-lista > li > a.link-inregistrare {
     height: auto;
     padding: 0.7rem 0;

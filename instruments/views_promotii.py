@@ -11,6 +11,8 @@ from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from . import promotii
 from .forms import PromotieForm
@@ -22,7 +24,7 @@ jurnal = logging.getLogger(__name__)
 
 def promotii_pagina(request):
     if not request.user.has_perm("instruments.add_promotie"):
-        return raspuns_403(request, "Eroare promoții", "Nu ai voie să trimiți promoții.")
+        return raspuns_403(request, _("Error: promotions"), _("You aren't allowed to send promotions."))
     if request.method == "POST":
         form = PromotieForm(request.POST)
         if form.is_valid():
@@ -36,19 +38,13 @@ def promotii_pagina(request):
                 pe_categorii = promotii.trimite(promotie)
             except Exception:  # the mail server refused, or there's no network: the promotion stays saved
                 jurnal.exception("The emails of promotion %r couldn't be sent.", promotie.nume)
-                messages.error(request, f"{promotie.nume} is saved, but its emails couldn't be sent: the mail server didn't take them.")
+                messages.error(request, _("%(nume)s is saved, but its emails couldn't be sent: the mail server didn't take them.") % {
+                    "nume": promotie.nume_local,
+                })
                 return redirect("instruments:promotii")
-            cu = ", ".join(f"{c.name}: {n}" for c, n in pe_categorii.items() if n)
-            fara = sum(1 for n in pe_categorii.values() if not n)
-            if promotie.trimise:
-                rest = f" No account qualified in the other {fara} categor{'ies' if fara != 1 else 'y'}." if fara else ""
-                messages.success(request, f"{promotie.nume} is saved, and {promotie.trimise} email{'s' if promotie.trimise != 1 else ''} "
-                                          f"went out ({cu}).{rest}")
-            else:
-                messages.warning(request, f"{promotie.nume} is saved, but nobody qualifies for it yet: no account "
-                                          f"looked at {promotie.vizualizari_minime} or more instruments of those categories lately.")
+            messages.add_message(request, *_rezultat(promotie, pe_categorii))
             return redirect("instruments:promotii")
-        messages.error(request, "The promotion wasn't saved. The notes next to the fields say what to change.")
+        messages.error(request, _("The promotion wasn't saved. The notes next to the fields say what to change."))
     else:
         form = PromotieForm()
     return render(request, "instruments/promotii.html", {
@@ -56,6 +52,27 @@ def promotii_pagina(request):
         "promotii": Promotie.objects.prefetch_related("categorii")[:10],
         "acum": timezone.now(),
     })
+
+
+def _rezultat(promotie, pe_categorii):
+    """What happened with the emails, as a message: its level and its text."""
+    if not promotie.trimise:
+        return messages.WARNING, ngettext(
+            "%(nume)s is saved, but nobody qualifies for it yet: no account looked at %(minim)s or more instrument of those categories lately.",
+            "%(nume)s is saved, but nobody qualifies for it yet: no account looked at %(minim)s or more instruments of those categories lately.",
+            promotie.vizualizari_minime,
+        ) % {"nume": promotie.nume_local, "minim": promotie.vizualizari_minime}
+    text = ngettext(
+        "%(nume)s is saved, and %(numar)s email went out (%(categorii)s).",
+        "%(nume)s is saved, and %(numar)s emails went out (%(categorii)s).",
+        promotie.trimise,
+    ) % {"nume": promotie.nume_local, "numar": promotie.trimise,
+         "categorii": ", ".join(f"{c.nume_local}: {n}" for c, n in pe_categorii.items() if n)}
+    fara = sum(1 for n in pe_categorii.values() if not n)
+    if fara:
+        text += " " + ngettext("No account qualified in the other category.", "No account qualified in the other %(numar)s categories.",
+                               fara) % {"numar": fara}
+    return messages.SUCCESS, text
 
 
 def dezabonare(request, token):

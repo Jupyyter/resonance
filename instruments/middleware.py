@@ -13,6 +13,8 @@ from django.urls import reverse
 from django.utils import translation
 from django.utils.cache import patch_vary_headers
 from django.utils.html import format_html
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from .models import Accesare, User
 
@@ -81,7 +83,7 @@ class AccesariMiddleware:
         return raspuns
 
     def process_view(self, request, view_func, view_args, view_kwargs):
-        # a page's own script asking for an update (the order's journey, every few seconds) isn't a visit
+        # a page's own script asking for an update (the order's journey, now and then) isn't a visit
         if request.resolver_match.namespace == "instruments" and request.headers.get("X-Requested-With") != "fetch":
             request.accesare = Accesare.din_cerere(request)
         return None  # None means "carry on": Django goes on to call the view
@@ -99,8 +101,9 @@ class ConturiBlocateMiddleware:
         utilizator = getattr(request, "user", None)
         if utilizator is not None and utilizator.is_authenticated and utilizator.blocat:
             logout(request)
-            messages.error(request, "Your account has been blocked by a moderator, so you were logged out. "
-                                    f"To ask why, write to {settings.COMPANY_INFO['email']}.")
+            messages.error(request, _("Your account has been blocked by a moderator, so you were logged out. To ask why, write to %(email)s.") % {
+                "email": settings.COMPANY_INFO["email"],
+            })
         return self.get_response(request)
 
 
@@ -124,10 +127,14 @@ class DateLipsaMiddleware:
 
             lipsa = date_importante_lipsa(utilizator)
             if lipsa:
+                # one sentence for each number, not "it" or "them" put in its place: other languages
+                # change more than one word. format_html: the {} are filled in with escaped values.
                 messages.warning(request, format_html(
-                    "Your account is still missing: {}. Add {} on <a href=\"{}\">Your details</a>, so checkout can fill {} in for you.",
-                    ", ".join(lipsa), "it" if len(lipsa) == 1 else "them", reverse("instruments:date_cont"),
-                    "it" if len(lipsa) == 1 else "them",
+                    ngettext(
+                        "Your account is still missing: {ce}. Add it on <a href=\"{adresa}\">Your details</a>, so checkout can fill it in for you.",
+                        "Your account is still missing: {ce}. Add them on <a href=\"{adresa}\">Your details</a>, so checkout can fill them in for you.",
+                        len(lipsa),
+                    ), ce=", ".join(lipsa), adresa=reverse("instruments:date_cont"),
                 ), extra_tags="date-lipsa")
             # update(): only this column, and without the user's own save() running
             User.objects.filter(pk=utilizator.pk).update(date_lipsa_de_aratat=False)
@@ -136,28 +143,38 @@ class DateLipsaMiddleware:
 
 
 class LimbaMiddleware:
-    """Lab 11, task 8: the page's language, from the cookie the footer's language buttons set
-    (Django's set_language view, /i18n/setlang/). Without it, English: the site's own language.
+    """Lab 11, task 8: the page's language (docs/limbi.md). In this order:
+
+    1. the cookie the footer's language buttons set (Django's set_language view, /i18n/setlang/);
+    2. without one, the account's (User.limba): the last one it used the site in, on any browser;
+    3. without an account, English, the site's own language.
 
     Django's LocaleMiddleware would also take the browser's language (Accept-Language), so a
-    Romanian browser would get the Romanian pages without asking. Only some pages are translated
-    so far (docs/lab11.md), so here the language changes only when the visitor chooses it, and a
-    page is never half in a language they didn't pick.
+    Romanian browser would get the pages in Romanian without asking. Here the language changes only
+    when the visitor chooses it.
 
-    activate() sets the language for this request's thread: {% translate %}, gettext(), the dates'
-    month names and the numbers' format all follow it."""
+    The account remembers the choice, because its emails follow it, also those sent when no page
+    is open. After AuthenticationMiddleware, which finds request.user.
+
+    translation.override() sets the language for this request's thread, and puts the old one back
+    after it: {% translate %}, gettext(), the dates' month names and the numbers' format follow it."""
 
     def __init__(self, get_response):
         self.get_response = get_response
-        self.limbi = {cod for cod, _ in settings.LANGUAGES}
+        self.limbi = dict(settings.LANGUAGES)
 
     def __call__(self, request):
+        utilizator = request.user if request.user.is_authenticated else None
         limba = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME, "")
         if limba not in self.limbi:
-            limba = settings.LANGUAGE_CODE
-        translation.activate(limba)
-        request.LANGUAGE_CODE = limba
-        raspuns = self.get_response(request)
+            limba = utilizator.limba if utilizator else settings.LANGUAGE_CODE
+        if utilizator and utilizator.limba != limba:
+            # update(): only this column, and without the user's own save() running
+            User.objects.filter(pk=utilizator.pk).update(limba=limba)
+            utilizator.limba = limba
+        with translation.override(limba):
+            request.LANGUAGE_CODE = limba
+            raspuns = self.get_response(request)
         raspuns.headers.setdefault("Content-Language", limba)
         patch_vary_headers(raspuns, ("Cookie",))  # the same address is in two languages, by cookie
         return raspuns

@@ -1,12 +1,12 @@
-{% autoescape off %}{{ subiect }}
+{% load i18n %}{% autoescape off %}{{ subiect }}
 
 {% for p in paragrafe %}{{ p }}
 
 {% endfor %}{% for nume, valoare in detalii %}{{ nume }}: {{ valoare }}
 {% endfor %}{% if eroare %}
-The error:
+{% translate "The error" %}:
 {{ eroare }}
 {% endif %}
 --
-{{ companie.name }}, for the site's administrators. Sent on {{ moment }} by {{ site }}
+{% blocktranslate with firma=companie.name %}{{ firma }}, for the site's administrators{% endblocktranslate %}. {% blocktranslate %}Sent on {{ moment }} by {{ site }}{% endblocktranslate %}
 {% endautoescape %}

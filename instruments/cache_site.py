@@ -26,7 +26,7 @@ from django.utils.cache import get_cache_key
 from django.views.decorators.cache import cache_page
 from django.views.decorators.vary import vary_on_cookie
 
-LIMBI = [cod for cod, _ in settings.LANGUAGES]
+LIMBI = [cod for cod, nume in settings.LANGUAGES]
 jurnal = logging.getLogger(__name__)
 
 

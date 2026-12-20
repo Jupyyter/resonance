@@ -1,10 +1,10 @@
 {% extends "instruments/baza.html" %}
-{% load static icoane i18n magazin %}
+{% load static icoane i18n magazin limba bani comenzi_extra %}
 {# type instrument: instruments.models.Instrument #}
 {# type asemanatoare: list[instruments.models.Instrument] #}
 
 {% block titlu %}{{ instrument.name }} | Resonance{% endblock %}
-{% block descriere %}{{ instrument.description }}{% endblock %}
+{% block descriere %}{{ instrument.descriere_locala }}{% endblock %}
 {% block inainte %}
   {% if instrument.model_3d %}
     {# The viewer and the model start downloading with the page, not when the page has been read: #}
@@ -14,126 +14,204 @@
   {% endif %}
 {% endblock %}
 
-{% block continut %}
-<nav class="firimituri" aria-label="You are here">
-  <a href="{% url 'instruments:produse' %}">All instruments</a>
-  <span aria-hidden="true">/</span>
-  <a href="{{ instrument.category.get_absolute_url }}">{{ instrument.category.name }}</a>
-</nav>
+{% block clasa_continut %} continut-produs{% endblock %}
 
+{% block continut %}
+{# Three parts (site.css, "the product page"): the instrument on its stage, what there is to know    #}
+{# about it underneath, and the panel it's bought from, which stays on the screen: on the right, or, #}
+{# on a phone, its price and button along the bottom.                                                #}
 <article class="produs" style="--culoare-categorie: {{ instrument.category.color }}">
-  <div class="produs-imagine">
+  <div class="produs-scena">
+    <nav class="firimituri" aria-label="{% translate 'You are here' %}">
+      <a href="{% url 'instruments:produse' %}">{% translate "All instruments" %}</a>
+      <span aria-hidden="true">/</span>
+      <a href="{{ instrument.category.get_absolute_url }}">{{ instrument.category.nume_local }}</a>
+    </nav>
     {% if instrument.model_3d %}
       {% if instrument.image %}
         {# Two radio buttons choose what shows; site.css hides the other one. No JavaScript needed. #}
         <fieldset class="comutator-vedere">
-          <legend class="vizual-ascuns">Show</legend>
-          <label><input type="radio" name="vedere" value="model" checked> 3D model</label>
-          <label><input type="radio" name="vedere" value="foto"> Picture</label>
+          <legend class="vizual-ascuns">{% translate "Show" %}</legend>
+          <label><input type="radio" name="vedere" value="model" checked> {% translate "3D model" %}</label>
+          <label><input type="radio" name="vedere" value="foto"> {% translate "Picture" %}</label>
         </fieldset>
-        <img class="foto-produs" src="{{ instrument.image.url }}" alt="{{ instrument.name }}" width="800" height="600" loading="lazy">
+        <img class="foto-produs" src="{{ instrument.image.url }}" alt="{{ instrument.name }}" width="1200" height="900" loading="lazy">
       {% endif %}
       {# <model-viewer> is an HTML element defined by js/vendor/model-viewer.min.js (loaded at the #}
       {# bottom): it downloads the .glb, draws it with WebGL, and turns it when it's dragged. #}
       {# variant-name: which of the model's finishes to show, when the file holds several #}
       <model-viewer class="model-3d" src="{{ instrument.model_3d.url }}"
                     {% if instrument.model_3d_variant %}variant-name="{{ instrument.model_3d_variant }}"{% endif %}
-                    alt="3D model of the {{ instrument.name }}"
+                    alt="{% blocktranslate with nume=instrument.name %}3D model of the {{ nume }}{% endblocktranslate %}"
                     camera-controls touch-action="pan-y"
                     auto-rotate auto-rotate-delay="2500" rotation-per-second="16deg"
                     shadow-intensity="0.9" shadow-softness="0.8" exposure="1.05"
                     ar ar-modes="webxr scene-viewer quick-look" loading="eager">
         {# No poster: the picture would show for a moment before the model replaced it. While the #}
-        {# model loads, its frame is empty, with a loading bar in the category's colour. #}
+        {# model loads, there's only this line, filling up (model-3d.js). #}
+        <span slot="progress-bar" class="model-3d-incarca"></span>
       </model-viewer>
       <p class="model-3d-ajutor">
-        Drag to turn it around, scroll or pinch to zoom.
-        {% if instrument.model_3d_credit %}<br>3D model: {{ instrument.model_3d_credit }}{% endif %}
+        <span class="cu-mouse">{% translate "Drag to turn it around, hold Ctrl and scroll to zoom." %}</span>
+        <span class="cu-degetul">{% translate "Drag to turn it around, pinch to zoom." %}</span>
+        {% if instrument.model_3d_credit %}<br>{% translate "3D model" %}: {{ instrument.model_3d_credit|cuvant:"credit" }}{% endif %}
       </p>
-      <noscript><p class="model-3d-ajutor">The 3D model needs JavaScript.</p></noscript>
+      <noscript><p class="model-3d-ajutor">{% translate "The 3D model needs JavaScript." %}</p></noscript>
     {% else %}
-      <img src="{% if instrument.image %}{{ instrument.image.url }}{% else %}{% static 'imagini/imagine-indisponibila.svg' %}{% endif %}"
-           alt="{% if instrument.image %}{{ instrument.name }}{% else %}No picture of this instrument yet{% endif %}" width="800" height="600">
+      <img class="foto-produs" src="{% if instrument.image %}{{ instrument.image.url }}{% else %}{% imagine_indisponibila %}{% endif %}"
+           alt="{% if instrument.image %}{{ instrument.name }}{% else %}{% translate 'No picture of this instrument yet' %}{% endif %}" width="1200" height="900">
     {% endif %}
   </div>
 
-  <div class="produs-info">
-    <a class="categorie-link" href="{{ instrument.category.get_absolute_url }}">
-      <span class="icon-categorie" aria-hidden="true">{% icoana instrument.category.icon %}</span>{{ instrument.category.name }}
-    </a>
-    <h1>{{ instrument.name }}</h1>
-    {# lab 11, task 6: the block tag adds the price in euro, shown when the pointer is over the price #}
-    <p class="pret pret-mare">{% pret_euro %}{% translate "Price" %}: {{ instrument.price|pret_local }} RON{% endpret_euro %}</p>
-    {% if nota_cumparatori %}
-      {# lab 11, task 2: what the buyers rated it, from the monthly emails' stars #}
-      <p class="nota-cumparatori"><i class="fa-solid fa-star" aria-hidden="true"></i> <strong>{{ nota_cumparatori.medie|floatformat:1 }}</strong> / 5 from {{ nota_cumparatori.numar }} buyer{{ nota_cumparatori.numar|pluralize }}</p>
-    {% endif %}
-    {% include "instruments/stoc.html" %}
-    {# lab 10: the cart's controls (cos.js), from the browser's cart; none when it's unavailable #}
-    {% include "instruments/cos_widget.html" %}
-    <p>{{ instrument.description }}</p>
+  <section class="cumpara" aria-labelledby="nume-produs">
+    <div class="cumpara-antet">
+      <a class="categorie-link" href="{{ instrument.category.get_absolute_url }}">
+        <span class="icon-categorie" aria-hidden="true">{% icoana instrument.category.icon %}</span>{{ instrument.category.nume_local }}
+      </a>
+      <h1 id="nume-produs">{{ instrument.name }}</h1>
+      {% if nota_cumparatori %}
+        {# lab 11, task 2: what the buyers rated it, from the monthly emails' stars #}
+        <p class="nota-cumparatori"><i class="fa-solid fa-star" aria-hidden="true"></i> {% blocktranslate count numar=nota_cumparatori.numar with medie=nota_cumparatori.medie|floatformat:1 %}<strong>{{ medie }}</strong> / 5 from {{ numar }} buyer{% plural %}<strong>{{ medie }}</strong> / 5 from {{ numar }} buyers{% endblocktranslate %}</p>
+      {% endif %}
+    </div>
+    <div class="cumpara-actiune">
+      <div class="cumpara-pret">
+        {# lab 11, task 6, on the site's lab version: the block tag adds the price in the other currency,   #}
+        {# shown when the pointer is over the price: euro in Romanian, lei in English (monede.py).         #}
+        <p class="pret pret-mare">
+          {% if laborator %}{% pret_euro %}{% translate "Price" %}: {{ instrument.price|pret_local }} RON{% endpret_euro %}
+          {% else %}<span class="vizual-ascuns">{% translate "Price" %}: </span>{{ instrument.price|pret }}{% endif %}
+        </p>
+        {% include "instruments/stoc.html" %}
+      </div>
+      {# lab 10: "Add to cart" (cos.js; with a quantity and Remove on the lab version); not when it's unavailable #}
+      {% include "instruments/cos_widget.html" %}
+      {% if instrument.out_of_stock %}
+        <a class="buton-secundar-link" href="{{ instrument.category.get_absolute_url }}">{% translate "See similar instruments" %}</a>
+      {% endif %}
+    </div>
+    {# what comes with it; each one opens its answer on the questions page (faq.html, site.js) #}
+    {% url 'instruments:faq' as intrebari %}
+    <ul class="avantaje">
+      <li><a href="{{ intrebari }}#livrare">
+        <i class="fa-solid fa-truck-fast" aria-hidden="true"></i>
+        <span><b>{% translate "Free delivery" %}</b> <small>{% if ajunge %}{% blocktranslate with cand=ajunge|estimat %}Arrives {{ cand }}{% endblocktranslate %}{% else %}{% translate "Anywhere in Romania" %}{% endif %}</small></span>
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      </a></li>
+      <li><a href="{{ intrebari }}#retur">
+        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+        <span><b>{% blocktranslate count zile=zile_retur %}{{ zile }} day to send it back{% plural %}{{ zile }} days to send it back{% endblocktranslate %}</b> <small>{% translate "A courier collects it, free" %}</small></span>
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      </a></li>
+      <li><a href="{{ intrebari }}#garantie">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+        <span><b>{% if instrument.condition == "new" %}{% translate "2-year warranty" %}{% else %}{% translate "1-year warranty" %}{% endif %}</b> <small>{% translate "Repaired or replaced, free" %}</small></span>
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      </a></li>
+      <li><a href="{{ intrebari }}#reglaj">
+        <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>
+        <span><b>{% translate "Set up in our workshop" %}</b> <small>{% translate "Checked before it leaves" %}</small></span>
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      </a></li>
+    </ul>
+  </section>
 
-    {% if taguri %}
-      <ul class="taguri" aria-label="Tags">
-        {% for tag, adresa in taguri %}<li><a href="{{ adresa }}">{{ tag }}</a></li>{% endfor %}
-      </ul>
-    {% endif %}
+  <div class="produs-detalii">
+    <section>
+      <h2>{% translate "Description" %}</h2>
+      <p class="produs-descriere">{{ instrument.descriere_locala }}</p>
+    </section>
 
-    <h2>Specifications</h2>
-    <dl class="specificatii">
-      <dt>Brand</dt>
-      <dd><a href="{{ instrument.brand.get_absolute_url }}">{{ instrument.brand.name }}</a>, {{ instrument.brand.country }}{% if instrument.brand.founded_year %}, since {{ instrument.brand.founded_year }}{% endif %}</dd>
-      <dt>Condition</dt><dd>{{ instrument.get_condition_display }}</dd>
-      <dt>In stock</dt><dd>{{ instrument.stock }}</dd>
-      {% if instrument.materials %}<dt>Materials</dt><dd>{{ instrument.materials|join:", " }}</dd>{% endif %}
-      <dt>Weight</dt><dd>{% if instrument.weight_kg %}{{ instrument.weight_kg }} kg{% else %}not measured yet{% endif %}</dd>
-      <dt>Left-handed</dt><dd>{{ instrument.left_handed|yesno:"yes,no" }}</dd>
-      <dt>Supplied by</dt><dd>{{ instrument.distributor.name|default:"bought from a player" }}</dd>
-      <dt>Added</dt><dd><time datetime="{{ instrument.date_added|date:'c' }}">{{ instrument.date_added|date:"j F Y" }}</time></dd>
-    </dl>
+    <section>
+      <h2>{% translate "Specifications" %}</h2>
+      <table class="specificatii">
+        <tr>
+          <th scope="row"><i class="fa-solid fa-industry" aria-hidden="true"></i> {% translate "Brand" %}</th>
+          <td><a href="{{ instrument.brand.get_absolute_url }}">{{ instrument.brand.name }}</a>, {{ instrument.brand.country|cuvant:"country" }}{% if instrument.brand.founded_year %}, {% blocktranslate with an=instrument.brand.founded_year %}since {{ an }}{% endblocktranslate %}{% endif %}</td>
+        </tr>
+        <tr>
+          <th scope="row"><i class="fa-solid fa-award" aria-hidden="true"></i> {% translate "Condition" %}</th>
+          <td>{{ instrument.get_condition_display }}</td>
+        </tr>
+        {% if instrument.materials %}
+          <tr>
+            <th scope="row"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {% translate "Materials" %}</th>
+            <td>{{ instrument.materials|cuvinte:"material" }}</td>
+          </tr>
+        {% endif %}
+        <tr>
+          <th scope="row"><i class="fa-solid fa-weight-hanging" aria-hidden="true"></i> {% translate "Weight" %}</th>
+          <td>{% if instrument.weight_kg %}{{ instrument.weight_kg }} kg{% else %}{% translate "not measured yet" %}{% endif %}</td>
+        </tr>
+        <tr>
+          <th scope="row"><i class="fa-solid fa-hand" aria-hidden="true"></i> {% translate "Left-handed" %}</th>
+          <td>{% if instrument.left_handed %}{% translate "yes" %}{% else %}{% translate "no" %}{% endif %}</td>
+        </tr>
+        <tr>
+          <th scope="row"><i class="fa-solid fa-truck-ramp-box" aria-hidden="true"></i> {% translate "Supplied by" %}</th>
+          <td>{{ instrument.distributor.name|default:_("bought from a player") }}</td>
+        </tr>
+        <tr>
+          <th scope="row"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> {% translate "Added" %}</th>
+          <td><time datetime="{{ instrument.date_added|date:'c' }}">{{ instrument.date_added|date:"j F Y" }}</time></td>
+        </tr>
+      </table>
+      {% if taguri %}
+        <ul class="taguri" aria-label="{% translate 'Tags' %}">
+          {% for tag, adresa in taguri %}<li><a href="{{ adresa }}">{{ tag|cuvant:"tag" }}</a></li>{% endfor %}
+        </ul>
+      {% endif %}
+    </section>
 
     {% with servicii=instrument.services.all %}
       {% if servicii %}
-        <h2>Services you can add</h2>
-        <ul class="servicii">
-          {% for s in servicii %}
-            <li><span>{{ s.name }}{% if not s.available %} (not available right now){% endif %}</span> <span class="pret">{{ s.price|floatformat:"-2g" }} lei</span></li>
-          {% endfor %}
-        </ul>
+        <section>
+          <h2>{% translate "Services you can add" %}</h2>
+          <ul class="servicii">
+            {% for s in servicii %}
+              <li><span>{{ s.nume_local }}{% if not s.available %} ({% translate "not available right now" %}){% endif %}</span> <span class="pret">{{ s.price|pret }}</span></li>
+            {% endfor %}
+          </ul>
+        </section>
       {% endif %}
     {% endwith %}
 
     {% with inregistrari=instrument.recordings.all %}
       {% if inregistrari %}
-        <h2>Listen</h2>
-        <ul class="inregistrari">
-          {% for r in inregistrari %}
-            <li>
-              <p><b>{{ r.title }}</b> <span class="detaliu">{{ r.get_sound_display }}, {{ r.duration_s }} s</span></p>
-              <audio controls preload="none" src="{{ r.audio_file.url }}"></audio>
-            </li>
-          {% endfor %}
-        </ul>
+        <section>
+          <h2>{% translate "Listen" %}</h2>
+          <ul class="inregistrari">
+            {% for r in inregistrari %}
+              <li>
+                <p><b>{{ r.titlu_local }}</b> <span class="detaliu">{{ r.get_sound_display }}, {{ r.duration_s }} s</span></p>
+                <audio controls preload="none" src="{{ r.audio_file.url }}"></audio>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
       {% endif %}
     {% endwith %}
   </div>
 </article>
 
-{# lab 11: the instrument of the day (task 5; not on its own page), and what you looked at today (task 7) #}
-{% produsul_zilei %}
-{% vazute_azi fara=instrument %}
+{# lab 11, on the site's lab version: the instrument of the day (task 5; not on its own page), and   #}
+{# what you looked at today (task 7)                                                                 #}
+{% if laborator %}
+  {% produsul_zilei %}
+  {% vazute_azi fara=instrument %}
+{% endif %}
 
 {% if asemanatoare %}
 <section class="sectiune">
-  <h2>From the same category</h2>
+  <h2>{% translate "From the same category" %}</h2>
   <ul class="asemanatoare">
     {% for a in asemanatoare %}
       <li>
         {# the whole item is one link: image, name and price all lead to that instrument #}
         <a href="{{ a.get_absolute_url }}">
-          <img src="{% if a.image %}{{ a.image.url }}{% else %}{% static 'imagini/imagine-indisponibila.svg' %}{% endif %}" alt="" width="400" height="300" loading="lazy">
+          <img src="{% if a.image %}{{ a.image.url }}{% else %}{% imagine_indisponibila %}{% endif %}" alt="" width="400" height="300" loading="lazy">
           <span class="asemanator-nume">{{ a.name }}</span>
-          <span class="pret">{{ a.price|floatformat:"-2g" }} lei</span>
+          <span class="pret">{% pret_doua_monede a.price in_link=True %}</span>
         </a>
       </li>
     {% endfor %}

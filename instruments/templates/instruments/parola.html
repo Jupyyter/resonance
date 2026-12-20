@@ -1,12 +1,15 @@
 {% extends "instruments/baza.html" %}
+{% load i18n %}
 {# type form: instruments.forms.ParolaForm #}
+{# type parola_noua: bool #}
 
-{% block titlu %}Change your password | Resonance{% endblock %}
+{% block titlu %}{% if parola_noua %}{% translate "Set a password" %}{% else %}{% translate "Change your password" %}{% endif %} | Resonance{% endblock %}
 
 {% block continut %}
-<nav class="firimituri" aria-label="You are here"><a href="{% url 'instruments:profil' %}">Your profile</a></nav>
-<h1>{% if parola_noua %}Set a password{% else %}Change your password{% endif %}</h1>
-{% if parola_noua %}<p class="introducere">You log in with Google. With a password you can also log in with your username, <strong>{{ user.username }}</strong>.</p>{% endif %}
+<nav class="firimituri" aria-label="{% translate 'You are here' %}"><a href="{% url 'instruments:profil' %}">{% translate "Your profile" %}</a></nav>
+<h1>{% if parola_noua %}{% translate "Set a password" %}{% else %}{% translate "Change your password" %}{% endif %}</h1>
+{# an account made with Google or GitHub has no password yet #}
+{% if parola_noua %}<p class="introducere">{% if user.google_id and user.github_id %}{% translate "You log in with Google or GitHub." %}{% elif user.github_id %}{% translate "You log in with GitHub." %}{% else %}{% translate "You log in with Google." %}{% endif %} {% blocktranslate with cont=user.username %}With a password you can also log in with your username, <strong>{{ cont }}</strong>.{% endblocktranslate %}</p>{% endif %}
 <form class="formular" method="post" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}
@@ -16,8 +19,8 @@
     {% include "instruments/camp.html" with camp=form.new_password2 %}
   </div>
   <div class="formular-butoane">
-    <button type="submit">{% if parola_noua %}Set my password{% else %}Change my password{% endif %}</button>
-    <a class="buton-secundar" href="{% url 'instruments:profil' %}">Cancel</a>
+    <button type="submit">{% if parola_noua %}{% translate "Set my password" %}{% else %}{% translate "Change my password" %}{% endif %}</button>
+    <a class="buton-secundar" href="{% url 'instruments:profil' %}">{% translate "Cancel" %}</a>
   </div>
 </form>
 {% endblock %}

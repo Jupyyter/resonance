@@ -3,18 +3,16 @@
 A card number never reaches this site. It's typed on Stripe's own page (Checkout), and Stripe
 gives the site only ids: the payment's (pi_...), the card's (pm_...), the customer's (cus_...).
 
-Two ways to pay:
-1. A new card, on Stripe's page. creeaza_sesiune() makes a Checkout Session with the order's lines
-   and prices; the browser goes to its address, the customer pays, Stripe sends them back. For an
-   account, the page offers to save the card, and shows the cards saved before.
-2. A saved card, without leaving the site (accounts only). plateste_cu_cardul_salvat() asks Stripe
-   to charge the card at once. If the bank wants the customer to confirm (3D Secure), Stripe gives
-   an address for that, and sends them back after.
+Every card payment is made on Stripe's page, with a new card or a saved one. creeaza_sesiune() makes
+a Checkout Session with the order's lines and prices, in the order's currency (Order.moneda); the
+browser goes to its address, the customer pays, Stripe sends them back. An account that chose one
+of its saved cards at checkout finds it filled in there; for a new one, the page offers to save it.
+If the bank wants the customer to confirm (3D Secure), Stripe's page takes care of that too.
 
-Either way, an order is marked paid only after asking Stripe itself (sincronizeaza()), never
-because a browser arrived at some address: anyone can type an address. Until it's paid, the order
-is only a hold on its instruments (status "placed"): not in "Your orders", no email about it. If
-the payment doesn't happen, the hold is let go and the order deleted (views_cos.termina_plata).
+An order is marked paid only after asking Stripe itself (sincronizeaza()), never because a browser
+arrived at some address: anyone can type an address. Until it's paid, the order is only a hold on
+its instruments (status "placed"): not in "Your orders", no email about it. If the payment
+doesn't happen, the hold is let go and the order deleted (views_cos.termina_plata).
 
 Setup: docs/plati.md. Only test keys (sk_test_...) while developing: in Stripe's sandbox no money
 moves, and test card numbers like 4242 4242 4242 4242 stand in for real cards.
@@ -25,13 +23,16 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import stripe
 from django.conf import settings
+from django.utils.translation import get_language
+from django.utils.translation import gettext as _
+
+from . import monede
 
 jurnal = logging.getLogger(__name__)
 
 # How long the instruments stay reserved while the customer pays. Stripe accepts between 30
 # minutes and 24 hours; 35 leaves a margin for a computer clock a little behind Stripe's.
 TIMP_PLATA = 35 * 60
-MONEDA = "ron"
 # Cards only. Apple Pay and Google Pay are cards too, so they appear where the device has them.
 # (Stripe's API since September 2026 calls this allowed_payment_method_types; the old
 # payment_method_types is refused.)
@@ -66,9 +67,10 @@ def _client():
     return stripe.StripeClient(settings.STRIPE_SECRET_KEY)
 
 
-def in_bani(lei):
-    """Stripe takes amounts in the smallest unit of the currency: 4,599.90 lei is 459990 bani."""
-    return int((Decimal(lei) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+def in_bani(suma):
+    """Stripe takes amounts in the smallest unit of the currency: 4,599.90 lei is 459990 bani, and
+    €903.54 is 90354 cents."""
+    return int((Decimal(suma) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 def eticheta_card(marca, ultimele4):
@@ -114,10 +116,39 @@ def _cu_clientul(utilizator, cerere):
 # ---------- paying ----------
 
 
-def creeaza_sesiune(comanda, adresa_succes, adresa_anulare):
+def _descriere(comanda):
+    """What the payment is for, on Stripe's receipt and in its Dashboard: "Resonance order RES-4831-7059"."""
+    return _("%(firma)s order %(numar)s") % {"firma": settings.COMPANY_INFO["name"], "numar": comanda.numar}
+
+
+def _carduri_pe_pagina(utilizator, id_card):
+    """Which of the account's saved cards Stripe's page offers: the one chosen at checkout, already
+    filled in, or none, for a new card. Returns the page's allow_redisplay_filters.
+
+    Stripe fills in the newest saved card, and has no setting for another one. But the page can be
+    told which cards to show, by the mark each one carries (allow_redisplay): the chosen card gets
+    "limited", the others go back to "always", and the page is asked for the "limited" ones only.
+    Both marks mean a card the customer agreed to keep, and carduri() lists both. If Stripe doesn't
+    take the marks, the page shows every saved card and the customer picks there."""
+    if not id_card:
+        return ["unspecified"]  # no saved card has this mark: the page opens with an empty form
+    try:
+        for card in carduri(utilizator):
+            marcaj = "limited" if card["id"] == id_card else "always"
+            if card["marcaj"] != marcaj:
+                _client().v1.payment_methods.update(card["id"], params={"allow_redisplay": marcaj})
+    except stripe.StripeError:
+        jurnal.warning("Stripe didn't mark the card chosen at checkout: its page shows all of them.", exc_info=True)
+        return ["always", "limited"]
+    return ["limited"]
+
+
+def creeaza_sesiune(comanda, adresa_succes, adresa_anulare, id_card=""):
     """Stripe's payment page for an order: what is paid, by whom, and where the customer goes after.
+    id_card: the account's saved card chosen at checkout (pm_...), if it isn't a new one.
     Returns the Checkout Session; its .url is the page."""
     randuri = comanda.items.select_related("instrument")
+    filtre_carduri = _carduri_pe_pagina(comanda.user, id_card) if comanda.user_id else []
 
     def cerere(client=None):
         params = {
@@ -127,55 +158,41 @@ def creeaza_sesiune(comanda, adresa_succes, adresa_anulare):
                 {
                     "quantity": r.quantity,
                     "price_data": {
-                        "currency": MONEDA,
+                        "currency": comanda.moneda,
                         "unit_amount": in_bani(r.unit_price),  # the price saved in the order
                         "product_data": {"name": r.instrument.name},
                     },
                 }
                 for r in randuri
             ],
-            # how the order is found again from Stripe's side (webhooks, the Dashboard)
-            "client_reference_id": str(comanda.pk),
-            "metadata": {"comanda": str(comanda.pk)},
-            "payment_intent_data": {"description": f"Resonance order {comanda.pk}", "metadata": {"comanda": str(comanda.pk)}},
+            # the currency is the order's, not one Stripe picks by the customer's country
+            "adaptive_pricing": {"enabled": False},
+            # how the order is found again from Stripe's side (webhooks, the Dashboard): by its number,
+            # the one the customer and the admin see. The description is on Stripe's receipt too.
+            "client_reference_id": comanda.numar,
+            "metadata": {"comanda": comanda.numar},
+            "payment_intent_data": {"description": _descriere(comanda), "metadata": {"comanda": comanda.numar}},
             "success_url": adresa_succes,
             "cancel_url": adresa_anulare,
             "expires_at": int(time.time()) + TIMP_PLATA,
-            "locale": "en",
+            "locale": get_language(),  # Stripe's page is in the site's language too
         }
         if client:
-            # an account: its saved cards are offered, and a box to save this one
+            # an account: the saved card it chose, or an empty form with a box to save the new one
             params["customer"] = client
-            params["saved_payment_method_options"] = {"payment_method_save": "enabled"}
+            params["saved_payment_method_options"] = {
+                "payment_method_save": "enabled",
+                "allow_redisplay_filters": filtre_carduri,
+            }
         else:
             params["customer_email"] = comanda.email
         # the same order never gets two sessions, even if this request is repeated
-        cheie = f"resonance-comanda-{comanda.pk}-{client or 'oaspete'}"
+        cheie = f"resonance-comanda-{comanda.numar}-{client or 'oaspete'}"
         return _client().v1.checkout.sessions.create(params=params, options={"idempotency_key": cheie})
 
     if comanda.user_id:
         return _cu_clientul(comanda.user, cerere)
     return cerere()
-
-
-def plateste_cu_cardul_salvat(comanda, id_card, adresa_intoarcere):
-    """Charges a saved card for the order, without Stripe's page. Returns the PaymentIntent:
-    .status "succeeded" (paid), or "requires_action" (the bank wants the customer to confirm:
-    .next_action.redirect_to_url.url is where). A declined card raises stripe.CardError."""
-    return _client().v1.payment_intents.create(
-        params={
-            "amount": in_bani(comanda.total()),
-            "currency": MONEDA,
-            "customer": client_stripe(comanda.user),
-            "payment_method": id_card,
-            "allowed_payment_method_types": TIPURI,
-            "confirm": True,  # charge it now
-            "return_url": adresa_intoarcere,  # after the bank's check, if there is one
-            "description": f"Resonance order {comanda.pk}",
-            "metadata": {"comanda": str(comanda.pk)},
-        },
-        options={"idempotency_key": f"resonance-plata-{comanda.pk}"},
-    )
 
 
 def citeste_sesiune(id_sesiune):
@@ -193,10 +210,6 @@ def expira_sesiune(id_sesiune):
     return _client().v1.checkout.sessions.expire(id_sesiune)
 
 
-def anuleaza_plata(id_plata):
-    return _client().v1.payment_intents.cancel(id_plata)
-
-
 def detalii_plata(id_plata):
     """(the card, like "Visa •••• 4242"; Stripe's receipt address) of a payment."""
     plata = citeste_plata(id_plata)
@@ -210,35 +223,25 @@ def detalii_plata(id_plata):
 def sincronizeaza(comanda):
     """Brings an order held for its card payment up to date with what Stripe says.
 
-    Returns "platita" if this call marked it paid, "anulata" if it can't be paid any more (the
-    page expired, the bank refused) and was let go (comenzi.anuleaza_neplatita: its instruments
-    back on sale, the order deleted), or None if nothing changed.
+    Returns "platita" if this call marked it paid, "anulata" if it can't be paid any more (its page
+    expired) and was let go (comenzi.anuleaza_neplatita: its instruments back on sale, the order
+    deleted), or None if nothing changed.
     """
     from .comenzi import anuleaza_neplatita, confirma_plata  # comenzi imports this module
 
     if comanda.status != comanda.Status.PLACED:
         return None
-    if comanda.stripe_session:
-        sesiune = citeste_sesiune(comanda.stripe_session)
-        if sesiune.payment_status == "paid":
-            plata = sesiune.payment_intent
-            return "platita" if confirma_plata(comanda, getattr(plata, "id", plata) or "") else None
-        if sesiune.status == "expired":
-            return "anulata" if anuleaza_neplatita(comanda) else None
-        return None
-    if comanda.stripe_payment:
-        plata = citeste_plata(comanda.stripe_payment)
-        if plata.status == "succeeded":
-            return "platita" if confirma_plata(comanda, plata.id) else None
-        # refused, or the bank's check failed; or abandoned, and the time to pay is over
+    if not comanda.stripe_session:
+        # no page was made for it, so nobody can pay it: the server stopped right before. It's let go
+        # when its time is over (not at once: another request may be making the page right now).
         expirata = time.time() - comanda.placed_at.timestamp() > TIMP_PLATA
-        if plata.status in ("canceled", "requires_payment_method") or expirata:
-            if plata.status not in ("canceled", "succeeded"):
-                try:
-                    anuleaza_plata(plata.id)
-                except stripe.StripeError:
-                    pass  # already in a state that can't be cancelled: it can't be paid either
-            return "anulata" if anuleaza_neplatita(comanda) else None
+        return "anulata" if expirata and anuleaza_neplatita(comanda) else None
+    sesiune = citeste_sesiune(comanda.stripe_session)
+    if sesiune.payment_status == "paid":
+        plata = sesiune.payment_intent
+        return "platita" if confirma_plata(comanda, getattr(plata, "id", plata) or "") else None
+    if sesiune.status == "expired":
+        return "anulata" if anuleaza_neplatita(comanda) else None
     return None
 
 
@@ -246,15 +249,14 @@ def sincronizeaza(comanda):
 
 
 def carduri(utilizator):
-    """The cards an account has saved, as [{"id", "eticheta", "expira"}]. Only the ones the customer
-    agreed to keep (allow_redisplay "always": the box on Stripe's page, or "Add a card")."""
+    """The cards an account has saved, as [{"id", "eticheta", "expira", "marcaj"}]. Only the ones the
+    customer agreed to keep (the box on Stripe's page, or "Add a card"), which carry one of two
+    marks: "always", or "limited", the one chosen at the last checkout (_carduri_pe_pagina)."""
     if not utilizator.stripe_customer:
         return []
 
     def cerere(client):
-        return _client().v1.payment_methods.list(
-            params={"customer": client, "type": "card", "allow_redisplay": "always", "limit": 20}
-        )
+        return _client().v1.payment_methods.list(params={"customer": client, "type": "card", "limit": 50})
 
     lista = _cu_clientul(utilizator, cerere)
     return [
@@ -262,8 +264,10 @@ def carduri(utilizator):
             "id": pm.id,
             "eticheta": eticheta_card(pm.card.brand, pm.card.last4),
             "expira": f"{pm.card.exp_month:02d}/{pm.card.exp_year % 100:02d}",
+            "marcaj": pm.allow_redisplay,
         }
         for pm in lista.data
+        if pm.allow_redisplay in ("always", "limited")
     ]
 
 
@@ -289,10 +293,10 @@ def sesiune_card_nou(utilizator, adresa_succes, adresa_anulare=None):
     def cerere(client):
         parametri = {
             "mode": "setup",
-            "currency": MONEDA,
+            "currency": monede.moneda_paginii(),  # nothing is charged; Stripe wants one anyway
             "customer": client,
             "allowed_payment_method_types": TIPURI,
-            "locale": "en",
+            "locale": get_language(),
         }
         if adresa_anulare is None:
             parametri.update(ui_mode="embedded_page", return_url=adresa_succes)
@@ -317,7 +321,7 @@ def ramburseaza(comanda):
         id_plata = getattr(plata, "id", plata)
     try:
         return _client().v1.refunds.create(
-            params={"payment_intent": id_plata, "reason": "requested_by_customer", "metadata": {"comanda": str(comanda.pk)}},
+            params={"payment_intent": id_plata, "reason": "requested_by_customer", "metadata": {"comanda": comanda.numar}},
             options={"idempotency_key": f"resonance-rambursare-{comanda.pk}"},
         )
     except stripe.InvalidRequestError as eroare:

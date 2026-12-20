@@ -11,6 +11,8 @@
    templates/instruments/emailuri/promotii/: <category's name as a slug>.txt. Only categories with
    a template can have promotions. Each email is made for its reader: their name, the instruments
    of that category they looked at, and a link to stop these emails.
+   In Romanian for the accounts whose language it is (User.limba), with the promotion's Romanian
+   name, subject and message if the staff wrote them (the form has a box for each).
 4. All the emails of the promotion, every category's, go out in one send_mass_mail() call, over
    one connection to the mail server. One email per person and category: a message with several
    people in "To" would show each of them the others' addresses.
@@ -30,7 +32,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.text import slugify
 
-from .emailuri import adresa_completa
+from .emailuri import adresa_completa, in_limba_lui
 from .models import Category, Vizualizare
 
 jurnal = logging.getLogger(__name__)
@@ -50,7 +52,7 @@ def inregistreaza_vizualizare(utilizator, instrument):
             Vizualizare.objects.filter(utilizator=utilizator).order_by("-data", "-pk")
             .values_list("pk", flat=True)[settings.VIZUALIZARI_PASTRATE:]
         )
-        sterse, _ = Vizualizare.objects.filter(pk__in=prea_vechi).delete() if prea_vechi else (0, {})
+        sterse = Vizualizare.objects.filter(pk__in=prea_vechi).delete()[0] if prea_vechi else 0
     # DEBUG (lab 7, task 4): only useful while following what the site does, step by step
     jurnal.debug("Saved a view of %r by %s%s.", instrument.name, utilizator.username,
                  f"; deleted {sterse} older one{'s' if sterse > 1 else ''}" if sterse else "")
@@ -99,17 +101,19 @@ def cont_din_dezabonare(token):
         return None
 
 
-def mesaj(promotie, categorie, utilizator, sablon_categorie):
-    """The text of one email: the template's variables are the subject, the end date, and the rest."""
+@in_limba_lui
+def mesaj(utilizator, promotie, categorie, sablon_categorie):
+    """One account's email, (subject, text), in its language: the template's variables are the
+    subject, the end date, and the rest."""
     vazute = (
         Vizualizare.objects.filter(utilizator=utilizator, instrument__category=categorie)
         .select_related("instrument").order_by("-data")
     )
-    return sablon_categorie.render({
-        "subiect": promotie.subiect,
+    return promotie.subiect_local, sablon_categorie.render({
+        "subiect": promotie.subiect_local,
         "data_expirare": date_format(timezone.localtime(promotie.data_expirare), "l j F Y, H:i"),
-        "nume_promotie": promotie.nume,
-        "mesaj": promotie.mesaj,
+        "nume_promotie": promotie.nume_local,
+        "mesaj": promotie.mesaj_local,
         "categorie": categorie,
         "nume_client": utilizator.first_name or utilizator.username,
         "instrumente": [v.instrument.name for v in vazute],
@@ -132,7 +136,7 @@ def trimite(promotie):
         conturi = list(destinatari(categorie, promotie.vizualizari_minime))
         pe_categorii[categorie] = len(conturi)
         emailuri += [
-            (promotie.subiect, mesaj(promotie, categorie, u, sablon_categorie), None, [u.email])  # None: DEFAULT_FROM_EMAIL
+            (*mesaj(u, promotie, categorie, sablon_categorie), None, [u.email])  # None: DEFAULT_FROM_EMAIL
             for u in conturi
         ]
     trimise = send_mass_mail(emailuri) if emailuri else 0  # one call, one connection, every email

@@ -1,28 +1,29 @@
 {% extends "instruments/baza.html" %}
+{% load i18n %}
 {# type form: instruments.forms.LoginForm #}
 
-{% block titlu %}Log in | Resonance{% endblock %}
+{% block titlu %}{% translate "Log in" %} | Resonance{% endblock %}
 
 {% block continut %}
-<h1>Log in</h1>
-<p class="introducere">Your orders, addresses and saved cards are in your account.</p>
+<h1>{% translate "Log in" %}</h1>
+<p class="introducere">{% translate "Your orders, addresses and saved cards are in your account." %}</p>
 {# The site's own way on the left; Google and GitHub on the right, after "or" (butoane_conectare.html). #}
 <form class="formular formular-cont" method="post" novalidate>
   {% csrf_token %}
   {% if suspendat %}
     {# Lab 7: too many wrong passwords. When it unlocks by itself, and the unlock email (its form is below). #}
     <div class="anunt-cont anunt-atentie" role="alert">
-      <h2>This account is suspended for a while</h2>
-      <p>After too many wrong passwords, nobody can log in to <strong>{{ suspendat.username }}</strong> until <strong>{{ suspendat.suspendat_pana_la|date:"j F Y, H:i" }}</strong>. Then it unlocks by itself.</p>
-      <p>Is it your account? We can email you a link that unlocks it now.</p>
-      <button type="submit" form="cere-deblocare" class="buton-mic">Email me an unlock link</button>
+      <h2>{% translate "This account is suspended for a while" %}</h2>
+      <p>{% blocktranslate with cont=suspendat.username data=suspendat.suspendat_pana_la|date:"j F Y, H:i" %}After too many wrong passwords, nobody can log in to <strong>{{ cont }}</strong> until <strong>{{ data }}</strong>. Then it unlocks by itself.{% endblocktranslate %}</p>
+      <p>{% translate "Is it your account? We can email you a link that unlocks it now." %}</p>
+      <button type="submit" form="cere-deblocare" class="buton-mic">{% translate "Email me an unlock link" %}</button>
     </div>
   {% elif de_confirmat %}
     {# Lab 7: the right password, but the email isn't confirmed: the error, and the welcome email again #}
     <div class="anunt-cont anunt-eroare" role="alert">
       {% for eroare in form.non_field_errors %}<p class="anunt-titlu">{{ eroare }}</p>{% endfor %}
-      <p>{% if de_confirmat.cod_expirat %}That link has run out: get a new one.{% else %}Can't find it? Look in the spam folder, or get it again.{% endif %}</p>
-      <button type="submit" form="retrimite-confirmarea" class="buton-mic">Send me the link again</button>
+      <p>{% if de_confirmat.cod_expirat %}{% translate "That link has run out: get a new one." %}{% else %}{% translate "Can't find it? Look in the spam folder, or get it again." %}{% endif %}</p>
+      <button type="submit" form="retrimite-confirmarea" class="buton-mic">{% translate "Send me the link again" %}</button>
     </div>
   {% else %}
     {{ form.non_field_errors }}
@@ -32,11 +33,11 @@
   <div class="cont-proprii">
     {% include "instruments/camp.html" with camp=form.username %}
     {% include "instruments/camp.html" with camp=form.password %}
-    <p class="link-parola-uitata"><a href="{% url 'instruments:parola_uitata' %}">Forgot your password?</a></p>
+    <p class="link-parola-uitata"><a href="{% url 'instruments:parola_uitata' %}">{% translate "Forgot your password?" %}</a></p>
     {% include "instruments/camp.html" with camp=form.pastreaza %}
     <div class="formular-butoane">
-      <button type="submit">Log in</button>
-      <p>No account yet? <a href="{% url 'instruments:inregistrare' %}">Sign up</a></p>
+      <button type="submit">{% translate "Log in" %}</button>
+      <p>{% translate "No account yet?" %} <a href="{% url 'instruments:inregistrare' %}">{% translate "Sign up" %}</a></p>
     </div>
   </div>
   {% include "instruments/butoane_conectare.html" %}

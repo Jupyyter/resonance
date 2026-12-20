@@ -17,21 +17,25 @@ from django.core import mail
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
-from stripe.params import PaymentIntentCreateParams
+from stripe.params import PaymentMethodListParams, PaymentMethodUpdateParams
 from stripe.params.checkout import SessionCreateParams
 
 from . import plati
 from .models import Address, Brand, Category, Distributor, Instrument, Order
 
 PAGINA_STRIPE = "https://checkout.stripe.com/c/pay/cs_test_1"
-CONFIRMARE_BANCA = "https://hooks.stripe.com/3d_secure_2/hosted/x"
 
 
-def plata(id_, stare="succeeded", **altele):
+def plata(id_):
     """A PaymentIntent, as Stripe returns it with expand=["latest_charge"]."""
     taxare = NS(payment_method_details=NS(card=NS(brand="visa", last4="4242")),
                 receipt_url=f"https://pay.stripe.com/receipts/{id_}")
-    return NS(id=id_, status=stare, latest_charge=taxare, next_action=None, **altele)
+    return NS(id=id_, status="succeeded", latest_charge=taxare)
+
+
+def card_salvat(id_="pm_1", ultimele="4242", marcaj="always"):
+    """A saved card. marcaj: Stripe's allow_redisplay, whether it may be offered again."""
+    return NS(id=id_, card=NS(brand="visa", last4=ultimele, exp_month=4, exp_year=2030), allow_redisplay=marcaj)
 
 
 def sesiune(stare="open", platita="unpaid", id_="cs_test_1"):
@@ -46,8 +50,7 @@ def stripe_fals():
     s.v1.checkout.sessions.create.return_value = sesiune()
     s.v1.checkout.sessions.retrieve.return_value = sesiune("complete", "paid")
     s.v1.payment_intents.retrieve.side_effect = lambda id_, **_: plata(id_)
-    s.v1.payment_intents.create.return_value = plata("pi_2")
-    s.v1.payment_methods.list.return_value = NS(data=[NS(id="pm_1", card=NS(brand="visa", last4="4242", exp_month=4, exp_year=2030))])
+    s.v1.payment_methods.list.return_value = NS(data=[card_salvat()])
     s.v1.payment_methods.retrieve.return_value = NS(id="pm_1", customer="cus_1")
     s.v1.refunds.create.return_value = NS(id="re_1", status="succeeded")
     return s
@@ -58,7 +61,7 @@ def chei(tip):
     return {cheie for clasa in tip.__mro__ for cheie in getattr(clasa, "__annotations__", {})}
 
 
-@override_settings(STRIPE_SECRET_KEY="sk_test_fals", STRIPE_WEBHOOK_SECRET="whsec_fals", DELIVERY_SECONDS_PER_HOUR=60)
+@override_settings(STRIPE_SECRET_KEY="sk_test_fals", STRIPE_WEBHOOK_SECRET="whsec_fals")
 class PlataTest(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -83,12 +86,14 @@ class PlataTest(TestCase):
 
     def in_cos(self):
         """The guitar in the browser's cart, sent with "Cumpără" (lab 10: the cart is in localStorage)."""
-        self.client.post("/cos/cumpara", json.dumps({"produse": {str(self.chitara.pk): {"cantitate": 1}}}),
-                         content_type="application/json")
+        return self.client.post("/cos/cumpara", json.dumps({"produse": {str(self.chitara.pk): {"cantitate": 1}}}),
+                                content_type="application/json")
 
-    def oaspete_cu_cardul(self):
-        """A guest orders with a new card; returns the answer (towards Stripe's page) and the order."""
-        self.in_cos()
+    def oaspete_cu_cardul(self, trimite=True):
+        """A guest orders with a new card; returns the answer (towards Stripe's page) and the order.
+        trimite=False: the cart was sent with "Cumpără" already."""
+        if trimite:
+            self.in_cos()
         raspuns = self.client.post("/cos/comanda", {
             "email": "maria@example.com", "livrare": "curier", "plata": "card", "nume": "Maria Ionescu",
             "telefon": "0722 111 222", "strada": "Strada Florilor 12", "oras": "Cluj-Napoca", "judet": "Cluj",
@@ -108,7 +113,7 @@ class PlataTest(TestCase):
     def parametri(self, metoda):
         return metoda.call_args.kwargs["params"]
 
-    # ---------- a new card, on Stripe's page ----------
+    # ---------- paying, on Stripe's page ----------
 
     def test_oaspete_spre_pagina_stripe(self):
         raspuns, comanda = self.oaspete_cu_cardul()
@@ -125,12 +130,23 @@ class PlataTest(TestCase):
         self.assertNotIn("payment_method_types", p)  # refused by the API since September 2026
         self.assertEqual((p["mode"], p["allowed_payment_method_types"], p["customer_email"]), ("payment", ["card"], "maria@example.com"))
         self.assertNotIn("customer", p)
+        # on a page in English, in euro: 4,599.90 lei at 5.09 is €903.71
         self.assertEqual(p["line_items"], [{"quantity": 1, "price_data": {
-            "currency": "ron", "unit_amount": 459990, "product_data": {"name": "Stratocaster"}}}])
+            "currency": "eur", "unit_amount": 90371, "product_data": {"name": "Stratocaster"}}}])
+        self.assertEqual((p["adaptive_pricing"], p["locale"]), ({"enabled": False}, "en"))  # no other currency on Stripe's page
         self.assertTrue(p["success_url"].endswith(f"/comanda/{comanda.cod}/platita"))
         self.assertTrue(p["cancel_url"].endswith("/cos/comanda"))  # Stripe's back link: checkout, to change something
         self.assertEqual(self.stripe.v1.checkout.sessions.create.call_args.kwargs["options"],
-                         {"idempotency_key": f"resonance-comanda-{comanda.pk}-oaspete"})
+                         {"idempotency_key": f"resonance-comanda-{comanda.numar}-oaspete"})
+
+    def test_in_romana_se_plateste_in_lei(self):
+        self.client.cookies["django_language"] = "ro"
+        _, comanda = self.oaspete_cu_cardul()
+        p = self.parametri(self.stripe.v1.checkout.sessions.create)
+        self.assertEqual((p["line_items"][0]["price_data"]["currency"], p["line_items"][0]["price_data"]["unit_amount"], p["locale"]),
+                         ("ron", 459990, "ro"))
+        self.client.get(f"/comanda/{comanda.cod}/platita")
+        self.assertIn("Ai plătit 4.599,90 lei cu cardul (Visa •••• 4242).", mail.outbox[0].body)
 
     def test_contul_isi_poate_salva_cardul(self):
         self.client.force_login(self.ana)
@@ -138,7 +154,8 @@ class PlataTest(TestCase):
         self.client.post("/cos/comanda", {"livrare": "curier", "adresa": self.acasa.pk, "plata": "card", "confirmat": "da"})
         p = self.parametri(self.stripe.v1.checkout.sessions.create)
         self.assertEqual(p["customer"], "cus_1")
-        self.assertEqual(p["saved_payment_method_options"], {"payment_method_save": "enabled"})
+        # a box to save the card, and an empty form: a new card was asked for, so no saved one is offered
+        self.assertEqual(p["saved_payment_method_options"], {"payment_method_save": "enabled", "allow_redisplay_filters": ["unspecified"]})
         self.assertNotIn("customer_email", p)
         self.ana.refresh_from_db()
         self.assertEqual(self.ana.stripe_customer, "cus_1")
@@ -159,7 +176,7 @@ class PlataTest(TestCase):
     def test_intoarcerea_de_pe_stripe(self):
         _, comanda = self.oaspete_cu_cardul()
         raspuns = self.client.get(f"/comanda/{comanda.cod}/platita", follow=True)
-        self.assertContains(raspuns, f"Paid. Thank you! Order {comanda.pk} is confirmed")
+        self.assertContains(raspuns, f"Paid. Thank you! Order {comanda.numar} is confirmed")
         self.assertEqual(raspuns.redirect_chain[-1][0], f"/comanda/{comanda.cod}")  # the order's own page
         self.assertFalse(self.client.session.get("cos"))  # paid: its instruments left the cart
         comanda.refresh_from_db()
@@ -167,8 +184,8 @@ class PlataTest(TestCase):
         self.assertEqual(comanda.receipt_url, "https://pay.stripe.com/receipts/pi_1")
         self.assertIsNotNone(comanda.paid_at)
         # the confirmation, then (lab 10) the invoice: an order paid by card gets it once it's paid
-        self.assertEqual([m.subject for m in mail.outbox], [f"Order {comanda.pk} is confirmed", f"Your invoice for order {comanda.pk}"])
-        self.assertIn("You paid 4,599.90 lei by card (Visa •••• 4242).", mail.outbox[0].body)
+        self.assertEqual([m.subject for m in mail.outbox], [f"Order {comanda.numar} is confirmed", f"Your invoice for order {comanda.numar}"])
+        self.assertIn("You paid €903.71 by card (Visa •••• 4242).", mail.outbox[0].body)
         self.assertEqual(mail.outbox[0].to, ["maria@example.com"])
         # coming back twice (a reload) confirms it once: one confirmation, one invoice (lab 10)
         self.client.get(f"/comanda/{comanda.cod}/platita")
@@ -180,7 +197,7 @@ class PlataTest(TestCase):
         self.stripe.v1.checkout.sessions.retrieve.return_value = sesiune("open", "unpaid")
         raspuns = self.client.get(f"/comanda/{comanda.cod}/platita", follow=True)
         self.assertContains(raspuns, "Stripe hasn&#x27;t confirmed the payment yet")
-        self.assertContains(raspuns, "Pay 4,599.90 lei by card")
+        self.assertContains(raspuns, "Pay €903.71 by card")
         comanda.refresh_from_db()
         self.assertEqual((comanda.status, comanda.paid_at), ("placed", None))
         self.assertEqual(mail.outbox, [])
@@ -212,7 +229,7 @@ class PlataTest(TestCase):
         # the same choices as before, ready to change
         self.assertContains(pagina, 'value="Strada Florilor 12"')
         self.assertContains(pagina, 'value="maria@example.com"')
-        self.assertContains(pagina, '<input type="radio" name="plata" value="card" id="id_plata_0" required checked>', html=False)
+        self.assertContains(pagina, '<input type="radio" name="plata" value="card" id="id_plata_card" checked>', html=False)
         self.assertEqual(mail.outbox, [])
 
     def test_platita_intre_timp(self):
@@ -231,66 +248,125 @@ class PlataTest(TestCase):
             "email": "maria@example.com", "livrare": "curier", "plata": "card", "nume": "Maria Ionescu",
             "telefon": "0722 111 222", "strada": "Strada Florilor 12", "oras": "Cluj-Napoca", "judet": "Cluj",
         })
-        self.assertContains(raspuns, "Pay 4,599.90 lei")
+        self.assertContains(raspuns, "Pay €903.71</button>")
         self.assertContains(raspuns, "By card, on Stripe&#x27;s secure page, next")
         self.assertFalse(Order.objects.exists())
         self.stripe.v1.checkout.sessions.create.assert_not_called()
 
-    # ---------- a saved card, on this page ----------
+    # ---------- a saved card: Stripe's page too, with it filled in ----------
 
-    def test_cardul_salvat_la_comanda(self):
+    def comanda_cu_cardul(self, plata_="card:pm_1", **altele):
+        return self.client.post("/cos/comanda", {"livrare": "curier", "adresa": self.acasa.pk, "plata": plata_, "confirmat": "da", **altele})
+
+    def test_cardul_salvat_se_plateste_pe_pagina_stripe(self):
         self.ana_cu_card_salvat()
+        self.stripe.v1.payment_methods.list.return_value = NS(data=[card_salvat("pm_2", "4444"), card_salvat()])
         self.in_cos()
         pagina = self.client.get("/cos/comanda")
         self.assertContains(pagina, "Visa •••• 4242")
         self.assertContains(pagina, "Expires 04/30")
+        self.assertContains(pagina, "Paid on Stripe's page, where it's already filled in.")
         self.assertContains(pagina, "A new card")
         self.assertContains(pagina, "4000 0025 0000 3155")  # the sandbox's test cards, shown with test keys
+        self.assertContains(self.comanda_cu_cardul(confirmat=""), "Visa •••• 4242, on Stripe&#x27;s secure page, next")
 
-        raspuns = self.client.post("/cos/comanda", {"livrare": "curier", "adresa": self.acasa.pk, "plata": "card:pm_1", "confirmat": "da"})
+        raspuns = self.comanda_cu_cardul()
         comanda = Order.objects.get()
-        self.assertRedirects(raspuns, f"/comanda/{comanda.cod}/platita", fetch_redirect_response=False)
-        self.assertTrue(self.client.session.get("cos"))  # not paid yet, as far as the site knows
-        p = self.parametri(self.stripe.v1.payment_intents.create)
-        self.assertLessEqual(set(p), chei(PaymentIntentCreateParams))
-        self.assertEqual((p["amount"], p["currency"], p["customer"], p["payment_method"], p["confirm"]),
-                         (459990, "ron", "cus_1", "pm_1", True))
-        self.assertTrue(p["return_url"].endswith(f"/comanda/{comanda.cod}/platita"))
-        self.assertRedirects(self.client.get(raspuns["Location"]), f"/profil/comenzi/{comanda.pk}", fetch_redirect_response=False)
+        self.assertEqual((raspuns.status_code, raspuns["Location"]), (303, PAGINA_STRIPE))
+        self.assertEqual((comanda.status, comanda.stripe_session), ("placed", "cs_test_1"))  # a hold, until it's paid there
+        self.stripe.v1.payment_intents.create.assert_not_called()  # nothing is charged from here
+        # the chosen card is the only one Stripe's page is asked to show, so it's the one filled in
+        self.stripe.v1.payment_methods.update.assert_called_once_with("pm_1", params={"allow_redisplay": "limited"})
+        p = self.parametri(self.stripe.v1.checkout.sessions.create)
+        self.assertLessEqual(set(p), chei(SessionCreateParams))
+        self.assertEqual((p["customer"], p["saved_payment_method_options"]),
+                         ("cus_1", {"payment_method_save": "enabled", "allow_redisplay_filters": ["limited"]}))
+        self.assertLessEqual({"allow_redisplay"}, chei(PaymentMethodUpdateParams))
+
+        # paid there: the order is placed, in the account's orders
+        self.assertRedirects(self.client.get(f"/comanda/{comanda.cod}/platita"), f"/profil/comenzi/{comanda.numar}", fetch_redirect_response=False)
         comanda.refresh_from_db()
-        self.assertEqual((comanda.status, comanda.stripe_payment, comanda.card), ("processing", "pi_2", "Visa •••• 4242"))
-        self.assertEqual(len(mail.outbox), 2)  # confirmed, and its invoice (lab 10)
+        self.assertEqual((comanda.status, comanda.stripe_payment, comanda.card), ("processing", "pi_1", "Visa •••• 4242"))
         self.assertFalse(self.client.session.get("cos"))
 
-    def test_banca_cere_confirmare(self):
+    def test_alt_card_data_viitoare(self):
+        """The card chosen last time goes back among the others, and both stay on the account."""
         self.ana_cu_card_salvat()
-        self.stripe.v1.payment_intents.create.return_value = NS(
-            id="pi_2", status="requires_action", next_action=NS(redirect_to_url=NS(url=CONFIRMARE_BANCA)))
+        self.stripe.v1.payment_methods.list.return_value = NS(data=[card_salvat("pm_2", "4444"), card_salvat(marcaj="limited")])
+        self.assertEqual([c["id"] for c in plati.carduri(self.ana)], ["pm_2", "pm_1"])
         self.in_cos()
-        raspuns = self.client.post("/cos/comanda", {"livrare": "curier", "adresa": self.acasa.pk, "plata": "card:pm_1", "confirmat": "da"})
-        self.assertEqual((raspuns.status_code, raspuns["Location"]), (303, CONFIRMARE_BANCA))
-        comanda = Order.objects.get()
-        self.assertEqual((comanda.status, comanda.stripe_payment), ("placed", "pi_2"))
+        self.comanda_cu_cardul("card:pm_2")
+        self.assertEqual([(a.args[0], a.kwargs["params"]["allow_redisplay"]) for a in self.stripe.v1.payment_methods.update.call_args_list],
+                         [("pm_2", "limited"), ("pm_1", "always")])
 
-    def test_card_refuzat(self):
+    def test_acelasi_card_data_viitoare(self):
         self.ana_cu_card_salvat()
-        self.stripe.v1.payment_intents.create.side_effect = stripe.CardError(
-            "Your card has insufficient funds.", None, "card_declined",
-            json_body={"error": {"message": "Your card has insufficient funds."}},
-        )
+        self.stripe.v1.payment_methods.list.return_value = NS(data=[card_salvat(marcaj="limited")])
         self.in_cos()
-        raspuns = self.client.post("/cos/comanda", {"livrare": "curier", "adresa": self.acasa.pk, "plata": "card:pm_1", "confirmat": "da"}, follow=True)
-        self.assertContains(raspuns, "Your card has insufficient funds. Nothing was charged: try another card.")
-        self.assertFalse(Order.objects.exists())
-        self.assertEqual(self.stoc(), 3)
-        self.assertEqual(self.client.session.get("cos"), {str(self.chitara.pk): 1})
+        self.assertEqual(self.comanda_cu_cardul().status_code, 303)
+        self.stripe.v1.payment_methods.update.assert_not_called()  # it's marked already
+
+    def test_cardul_nu_se_poate_marca(self):
+        """Stripe didn't take the mark: its page shows every saved card, and the customer picks there."""
+        self.ana_cu_card_salvat()
+        self.stripe.v1.payment_methods.update.side_effect = stripe.APIConnectionError("no network")
+        self.in_cos()
+        with self.assertLogs("instruments.plati", "WARNING"):
+            self.assertEqual(self.comanda_cu_cardul().status_code, 303)
+        p = self.parametri(self.stripe.v1.checkout.sessions.create)
+        self.assertEqual(p["saved_payment_method_options"]["allow_redisplay_filters"], ["always", "limited"])
 
     def test_cardul_altcuiva_nu_se_poate_alege(self):
         self.ana_cu_card_salvat()
         self.in_cos()
-        raspuns = self.client.post("/cos/comanda", {"livrare": "curier", "adresa": self.acasa.pk, "plata": "card:pm_strain", "confirmat": "da"})
-        self.assertContains(raspuns, "Select a valid choice")
-        self.stripe.v1.payment_intents.create.assert_not_called()
+        self.assertContains(self.comanda_cu_cardul("card:pm_strain"), "Select a valid choice")
+        self.stripe.v1.checkout.sessions.create.assert_not_called()
+
+    # ---------- the cart: full until the order is placed ----------
+
+    def test_cosul_se_goleste_doar_dupa_plata(self):
+        """The order's page and the cart's get the mark that lets cos.js empty the browser's cart."""
+        raspuns = self.in_cos()
+        semn = raspuns.json()["semn"]
+        _, comanda = self.oaspete_cu_cardul(trimite=False)
+        self.stripe.v1.checkout.sessions.retrieve.return_value = sesiune("open", "unpaid")
+        self.assertNotContains(self.client.get(f"/comanda/{comanda.cod}"), "data-cos-comandat")  # held, not paid
+        self.stripe.v1.checkout.sessions.retrieve.return_value = sesiune("complete", "paid")
+        pagina = self.client.get(f"/comanda/{comanda.cod}/platita", follow=True)
+        self.assertContains(pagina, f'data-cos-comandat="{semn}"')
+        self.assertContains(self.client.get("/cos_virtual"), f'data-cos-comandat="{semn}"')  # in case the first page never loaded
+
+    def test_platita_fara_intoarcere(self):
+        """Paid, and the page closed before coming back: the next time the cart opens, it's settled."""
+        semn = self.in_cos().json()["semn"]
+        _, comanda = self.oaspete_cu_cardul(trimite=False)
+        self.stripe.v1.checkout.sessions.expire.side_effect = stripe.InvalidRequestError("Session is not open", None)
+        pagina = self.client.get("/cos_virtual")
+        self.assertContains(pagina, f"Order {comanda.numar} is paid. Thank you! Its instruments left your cart.")
+        self.assertContains(pagina, f'data-cos-comandat="{semn}"')
+        self.assertFalse(self.client.session.get("cos"))
+
+    def test_cumpara_cu_o_plata_tocmai_incheiata(self):
+        """"Buy" again, when the first payment went through: what's bought already isn't ordered twice."""
+        _, comanda = self.oaspete_cu_cardul()
+        self.stripe.v1.checkout.sessions.expire.side_effect = stripe.InvalidRequestError("Session is not open", None)
+        self.assertEqual(self.in_cos().json(), {"ok": True, "redirect": "/cos_virtual"})
+        self.assertFalse(self.client.session.get("cos"))
+        self.assertContains(self.client.get("/cos_virtual"), f"Order {comanda.numar} is paid.")
+
+    def test_plata_deschisa_si_stripe_nu_raspunde(self):
+        """The payment can't be closed, so its instruments stay held, and the cart page counts them as in stock for this browser."""
+        _, comanda = self.oaspete_cu_cardul()
+        self.stripe.v1.checkout.sessions.expire.side_effect = stripe.APIConnectionError("no network")
+        with self.assertLogs("instruments.views_cos", "WARNING"):
+            self.assertContains(self.client.get("/cos_virtual"), "the payment you started is still open")
+        adresa = f"/cos/date?id={self.chitara.pk}"
+        self.assertEqual(self.client.get(adresa).json()["produse"][str(self.chitara.pk)]["stoc"], 3)
+        self.assertEqual(self.client_class().get(adresa).json()["produse"][str(self.chitara.pk)]["stoc"], 2)  # for anyone else, 2
+        with self.assertLogs("instruments.views_cos", "WARNING"):
+            raspuns = self.in_cos()
+        self.assertEqual((raspuns.status_code, raspuns.json()["ok"]), (503, False))
+        self.assertEqual(Order.objects.get(), comanda)
 
     # ---------- cancelling one that isn't paid ----------
 
@@ -346,20 +422,15 @@ class PlataTest(TestCase):
         self.assertEqual(Order.objects.get(pk=platita.pk).status, "processing")
         self.assertFalse(Order.objects.filter(pk=expirata.pk).exists())
 
-    def test_plata_abandonata_la_banca(self):
-        """A saved card whose bank check was never finished: after the time to pay, it's cancelled."""
-        self.ana_cu_card_salvat()
-        self.stripe.v1.payment_intents.create.return_value = NS(
-            id="pi_2", status="requires_action", next_action=NS(redirect_to_url=NS(url=CONFIRMARE_BANCA)))
-        self.in_cos()
-        self.client.post("/cos/comanda", {"livrare": "curier", "adresa": self.acasa.pk, "plata": "card:pm_1", "confirmat": "da"})
-        comanda = Order.objects.get()
-        self.stripe.v1.payment_intents.retrieve.side_effect = lambda id_, **_: plata(id_, "requires_action")
-        self.assertIsNone(plati.sincronizeaza(comanda))  # still within the time to pay
+    def test_comanda_fara_pagina_de_plata(self):
+        """The server stopped before Stripe's page was made: nobody can pay it, so after a while it's let go."""
+        _, comanda = self.oaspete_cu_cardul()
+        Order.objects.filter(pk=comanda.pk).update(stripe_session="")
+        comanda.refresh_from_db()
+        self.assertIsNone(plati.sincronizeaza(comanda))  # its page may be in the making right now
         Order.objects.filter(pk=comanda.pk).update(placed_at=timezone.now() - timedelta(minutes=40))
         comanda.refresh_from_db()
         self.assertEqual(plati.sincronizeaza(comanda), "anulata")
-        self.stripe.v1.payment_intents.cancel.assert_called_once_with("pi_2")
         self.assertFalse(Order.objects.filter(pk=comanda.pk).exists())
         self.assertEqual(self.stoc(), 3)
 
@@ -371,8 +442,12 @@ class PlataTest(TestCase):
         self.assertContains(pagina, 'id="carduri"')
         self.assertContains(pagina, "Visa •••• 4242")
         self.assertContains(pagina, "04/30")
-        self.assertEqual(self.parametri(self.stripe.v1.payment_methods.list),
-                         {"customer": "cus_1", "type": "card", "allow_redisplay": "always", "limit": 20})
+        p = self.parametri(self.stripe.v1.payment_methods.list)
+        self.assertEqual(p, {"customer": "cus_1", "type": "card", "limit": 50})
+        self.assertLessEqual(set(p), chei(PaymentMethodListParams))
+        # one the customer didn't agree to keep isn't offered
+        self.stripe.v1.payment_methods.list.return_value = NS(data=[card_salvat("pm_9", "0009", "unspecified")])
+        self.assertEqual(plati.carduri(self.ana), [])
 
     def test_cardurile_cand_stripe_nu_raspunde(self):
         # the rest of the page still works; the cards' part says why it's empty
@@ -389,7 +464,7 @@ class PlataTest(TestCase):
         self.assertEqual((raspuns.status_code, raspuns["Location"]), (303, "https://checkout.stripe.com/c/pay/cs_setup"))
         p = self.parametri(self.stripe.v1.checkout.sessions.create)
         self.assertLessEqual(set(p), chei(SessionCreateParams))
-        self.assertEqual((p["mode"], p["customer"], p["currency"]), ("setup", "cus_1", "ron"))
+        self.assertEqual((p["mode"], p["customer"], p["currency"]), ("setup", "cus_1", "eur"))  # nothing is charged
         self.assertTrue(p["success_url"].endswith("/profil/date?card=salvat"))
         self.assertTrue(p["cancel_url"].endswith("/profil/date?card=renuntat"))
         # back from Stripe: the message, at the cards, and the address without ?card=
@@ -417,7 +492,7 @@ class PlataTest(TestCase):
         # three on the page, every one in the window behind "See all"
         self.ana_cu_card_salvat()
         self.stripe.v1.payment_methods.list.return_value = NS(data=[
-            NS(id=f"pm_{i}", card=NS(brand="visa", last4=f"424{i}", exp_month=4, exp_year=2030)) for i in range(5)])
+            card_salvat(f"pm_{i}", f"424{i}") for i in range(5)])
         pagina = self.client.get("/profil/date")
         self.assertEqual(len(pagina.context["carduri_pe_pagina"]), 3)
         self.assertContains(pagina, "See all 5 cards")
@@ -543,6 +618,7 @@ class BaniTest(SimpleTestCase):
         self.assertEqual(plati.in_bani(Decimal("4599.90")), 459990)
         self.assertEqual(plati.in_bani(4599), 459900)
         self.assertEqual(plati.in_bani("0.005"), 1)  # half a ban rounds up, like a shop's till
+        self.assertEqual(plati.in_bani(Decimal("903.71")), 90371)  # the same for euro, in cents
 
     def test_eticheta_card(self):
         self.assertEqual(plati.eticheta_card("mastercard", "4444"), "Mastercard •••• 4444")

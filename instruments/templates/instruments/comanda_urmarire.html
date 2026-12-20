@@ -1,39 +1,49 @@
-{% load comenzi_extra %}
+{% load i18n comenzi_extra %}
 {# The order's journey: when it should arrive, the big moments, and every step with its place. #}
 {# Shown inside comanda.html, and alone (?parte=urmarire) for js/comanda-live.js. #}
 {# data-stare: the script reloads the whole page when it changes, so the buttons change too. #}
 <div class="urmarire" data-stare="{{ comanda.status }}">
   <h2 id="titlu-urmarire">
-    {% if comanda.status == "delivered" %}{% if comanda.by_courier %}Delivered{% else %}Collected{% endif %} {{ comanda.delivered_at|cand }}
-    {% elif comanda.status == "ready" %}Ready to collect
-    {% elif comanda.status == "refunded" %}Refunded {{ comanda.refunded_at|cand }}
-    {% elif comanda.status == "cancelled" %}Cancelled
-    {% elif comanda.status == "returning" %}On its way back to us{% if sosire %}: refunded by {{ sosire|cand }}{% endif %}
-    {% elif sosire %}{% if comanda.by_courier %}Arrives{% else %}Ready to collect{% endif %} by {{ sosire|cand }}
-    {% elif comanda.asteapta_plata %}Starts as soon as it's paid
-    {% else %}Where it is{% endif %}
+    {% if comanda.fara_detalii %}{{ comanda.stare_afisata }}
+    {% elif comanda.status == "delivered" and comanda.by_courier %}{% blocktranslate with cand=comanda.delivered_at|cand %}Delivered {{ cand }}{% endblocktranslate %}
+    {% elif comanda.status == "delivered" %}{% blocktranslate with cand=comanda.delivered_at|cand %}Collected {{ cand }}{% endblocktranslate %}
+    {% elif comanda.status == "ready" %}{% translate "Ready to collect" %}
+    {% elif comanda.status == "refunded" %}{% blocktranslate with cand=comanda.refunded_at|cand %}Refunded {{ cand }}{% endblocktranslate %}
+    {% elif comanda.status == "cancelled" %}{% translate "Cancelled" %}
+    {% elif comanda.status == "returning" and sosire %}{% blocktranslate with cand=sosire|estimat %}On its way back to us: refund expected {{ cand }}{% endblocktranslate %}
+    {% elif comanda.status == "returning" %}{% translate "On its way back to us" %}
+    {% elif sosire and comanda.by_courier %}{% blocktranslate with cand=sosire|estimat %}Arrives {{ cand }}{% endblocktranslate %}
+    {% elif sosire %}{% blocktranslate with cand=sosire|cand %}Ready to collect by {{ cand }}{% endblocktranslate %}
+    {% elif comanda.asteapta_plata %}{% translate "Starts as soon as it's paid" %}
+    {% else %}{% translate "Where it is" %}{% endif %}
   </h2>
 
   {% if repere %}
-    <ol class="repere" aria-label="Progress">
+    <ol class="repere" aria-label="{% translate 'Progress' %}">
       {% for titlu, gata in repere %}
         <li class="{% if gata %}reper-gata{% endif %}"><span>{{ titlu }}</span></li>
       {% endfor %}
     </ol>
   {% endif %}
 
+  {% if comanda.fara_detalii %}
+    {# from the site's lab version: only the stages above, without places or times (livrare.plan) #}
+    <p class="nota-demo">{% translate "This order has no address, so there's no route to follow, only roughly where it is." %}
+      {% if comanda.in_desfasurare %}{% translate "It updates by itself." %}{% endif %}</p>
+  {% endif %}
+
   {% if traseu %}
     <ol class="traseu">
       {% for pas in traseu %}
         <li class="{% if pas.gata %}pas-gata{% else %}pas-urmeaza{% endif %}">
-          <time datetime="{{ pas.cand|date:'c' }}">{% if not pas.gata %}expected {% endif %}{{ pas.cand|cand }}</time>
+          <time datetime="{{ pas.cand|date:'c' }}">{% if pas.gata %}{{ pas.cand|cand }}{% else %}{% blocktranslate with cand=pas.cand|estimat %}expected {{ cand }}{% endblocktranslate %}{% endif %}</time>
           <span class="pas-titlu">{{ pas.titlu }}</span>
           {% if pas.loc %}<span class="pas-loc">{{ pas.loc }}</span>{% endif %}
         </li>
       {% endfor %}
     </ol>
     {% if comanda.in_desfasurare %}
-      <p class="nota-demo">A demo shop: a delivery that takes two days in real life passes here in a few minutes. This list updates by itself.</p>
+      <p class="nota-demo">{% if viteza > 1 %}{% blocktranslate with ori=viteza|floatformat %}For a presentation, deliveries go {{ ori }} times faster here than in real life.{% endblocktranslate %} {% endif %}{% translate "This list updates by itself." %}</p>
     {% endif %}
   {% endif %}
 </div>

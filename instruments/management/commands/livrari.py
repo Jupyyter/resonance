@@ -22,7 +22,7 @@ class Command(BaseCommand):
             pasi, platite = fundal.o_tura()
             self.stdout.write(self.style.SUCCESS(f"Steps written: {pasi}. Payments settled: {platite}."))
             return
-        self.stdout.write(f"Moving orders along every {fundal.PAUZA} seconds. Ctrl+C to stop.")
+        self.stdout.write(f"Moving orders along every {fundal.pauza()} seconds. Ctrl+C to stop.")
         try:
             fundal.bucla()
         except KeyboardInterrupt:

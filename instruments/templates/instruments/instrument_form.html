@@ -1,27 +1,29 @@
 {% extends "instruments/baza.html" %}
+{% load i18n %}
 {# type form: instruments.forms.InstrumentForm #}
 
-{% block titlu %}Add an instrument | Resonance{% endblock %}
+{% block titlu %}{% translate "Add an instrument" %} | Resonance{% endblock %}
 
 {% block continut %}
-<h1>Add an instrument</h1>
-<p class="introducere">The selling price is worked out for you: the purchase price plus the markup, rounded to end in 9.</p>
+<h1>{% translate "Add an instrument" %}</h1>
+<p class="introducere">{% translate "The selling price is worked out for you: the purchase price plus the markup, rounded so that in lei it ends in 9." %}</p>
 
 <form class="formular" method="post" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}
   <fieldset>
-    <legend>The instrument</legend>
+    <legend>{% translate "The instrument" %}</legend>
     {% include "instruments/camp.html" with camp=form.name %}
     <div class="rand">
       {% include "instruments/camp.html" with camp=form.category %}
       {% include "instruments/camp.html" with camp=form.brand %}
     </div>
     {% include "instruments/camp.html" with camp=form.description %}
+    {% include "instruments/camp.html" with camp=form.description_ro %}
     {% include "instruments/camp.html" with camp=form.tags %}
   </fieldset>
   <fieldset>
-    <legend>Stock and price</legend>
+    <legend>{% translate "Stock and price" %}</legend>
     <div class="rand">
       {% include "instruments/camp.html" with camp=form.condition %}
       {% include "instruments/camp.html" with camp=form.stock %}
@@ -33,7 +35,7 @@
     </div>
   </fieldset>
   <div class="formular-butoane">
-    <button type="submit">Add to the shop</button>
+    <button type="submit">{% translate "Add to the shop" %}</button>
   </div>
 </form>
 {% endblock %}

@@ -23,6 +23,8 @@ from django.contrib.auth import get_user_model, login
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import get_language
+from django.utils.translation import gettext as _
 
 from .forms import NUME_REZERVATE
 from .views_conturi import _salveaza_in_sesiune
@@ -74,10 +76,10 @@ def flux_intors(request, furnizor, nume):
     flux = request.session.pop(furnizor, None)
     if request.GET.get("error"):
         # "access_denied" when the person cancels on the provider's page
-        messages.info(request, f"{nume} sign-in was cancelled. You can log in with your username instead.")
+        messages.info(request, _("%(furnizor)s sign-in was cancelled. You can log in with your username instead.") % {"furnizor": nume})
         return None
     if not flux or not secrets.compare_digest(request.GET.get("state", ""), flux["state"]):
-        messages.error(request, f"That {nume} sign-in didn't start on this page, or took too long. Try again.")
+        messages.error(request, _("That %(furnizor)s sign-in didn't start on this page, or took too long. Try again.") % {"furnizor": nume})
         return None
     return flux
 
@@ -131,6 +133,7 @@ def gaseste_sau_creeaza(camp, id_extern, email, prenume="", nume="", nume_dorit=
         first_name=prenume[:150],
         last_name=nume[:150],
         email_confirmat=True,  # the provider has checked it
+        limba=get_language(),  # the language of its emails, from now on
         **{camp: id_extern},
     )
     utilizator.set_unusable_password()
@@ -146,16 +149,19 @@ def conecteaza(request, flux, nume_furnizor, camp, id_extern, email, **detalii):
     except ContLegatAltfel:
         messages.error(
             request,
-            f"The account with this email is linked to a different {nume_furnizor} account. Log in with your username.",
+            _("The account with this email is linked to a different %(furnizor)s account. Log in with your username.") % {
+                "furnizor": nume_furnizor,
+            },
         )
         return redirect("instruments:login")
     if not utilizator.is_active:
-        messages.error(request, "This account is switched off. Write to us through the contact page.")
+        messages.error(request, _("This account is switched off. Write to us through the contact page."))
         return redirect("instruments:login")
     if utilizator.blocat:
         # lab 8: a moderator blocked it; no way of logging in gets past that
-        messages.error(request, "Your account has been blocked by a moderator, so it can't log in. "
-                                f"To ask why, write to {settings.COMPANY_INFO['email']}.")
+        messages.error(request, _("Your account has been blocked by a moderator, so it can't log in. To ask why, write to %(email)s.") % {
+            "email": settings.COMPANY_INFO["email"],
+        })
         return redirect("instruments:login")
     if not utilizator.email_confirmat:
         # lab 7: the provider has checked that the email is theirs, so it counts as confirmed
@@ -170,7 +176,7 @@ def conecteaza(request, flux, nume_furnizor, camp, id_extern, email, **detalii):
     nume = utilizator.first_name or utilizator.username
     if nou:
         # nothing else to fill in now: checkout asks for a phone and an address when an order needs them
-        messages.success(request, f"Welcome, {nume}. Your account is ready.")
+        messages.success(request, _("Welcome, %(nume)s. Your account is ready.") % {"nume": nume})
     else:
-        messages.success(request, f"Welcome back, {nume}.")
+        messages.success(request, _("Welcome back, %(nume)s.") % {"nume": nume})
     return redirect(flux["next"] or "instruments:profil")

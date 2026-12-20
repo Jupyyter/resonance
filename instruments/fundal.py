@@ -5,7 +5,7 @@ were never finished. A real shop runs it as a separate process; here it's a loop
   developing everything just happens.
 - python manage.py livrari runs it on its own, the way it would run next to a real server.
 
-One pass (o_tura) does both jobs; the loop repeats it every few seconds. Each job is safe to run
+One pass (o_tura) does both jobs; the loop repeats it every pauza() seconds. Each job is safe to run
 from two places at once (see livrare.py and comenzi.py), so the thread and the command can't step
 on each other.
 """
@@ -14,13 +14,18 @@ import threading
 import time
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import close_old_connections
 from django.utils import timezone
 
 jurnal = logging.getLogger(__name__)
 
-PAUZA = 3  # seconds between two passes
 PLATI_LA = 60  # the unfinished payments are checked with Stripe once a minute: it's a call per order
+
+
+def pauza():
+    """Seconds between two passes. An order's steps are hours apart; sped up, only seconds."""
+    return 3 if settings.DELIVERY_SPEED > 1 else 30
 
 
 def o_tura(cu_platile=True):
@@ -39,12 +44,12 @@ def o_tura(cu_platile=True):
                 if plati.sincronizeaza(comanda):
                     platite += 1
             except Exception:
-                jurnal.warning("Couldn't check order %s with Stripe.", comanda.pk, exc_info=True)
+                jurnal.warning("Couldn't check order %s with Stripe.", comanda.numar, exc_info=True)
     return pasi, platite
 
 
 def bucla(opreste=None):
-    """o_tura() every PAUZA seconds, until opreste (a threading.Event) is set, if there is one."""
+    """o_tura() every pauza() seconds, until opreste (a threading.Event) is set, if there is one."""
     ultima_plata = 0.0
     while not (opreste and opreste.is_set()):
         try:
@@ -57,7 +62,7 @@ def bucla(opreste=None):
             jurnal.exception("The background loop failed this time; it goes on.")
         finally:
             close_old_connections()
-        time.sleep(PAUZA)
+        time.sleep(pauza())
 
 
 def porneste():

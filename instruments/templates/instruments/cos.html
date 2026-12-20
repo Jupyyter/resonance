@@ -1,15 +1,16 @@
 {% extends "instruments/baza.html" %}
-{% load magazin %}
-{# type de_restaurat: dict #}
+{% load i18n magazin bani %}
+{# type semn_comandat: str #}
 {# Lab 10: the cart page. The cart is in the browser (localStorage), so cos.js draws everything in  #}
 {# [data-cos-pagina] from it: each instrument with its unit price, quantity (−, the number, +),     #}
 {# price for that quantity, link and Remove; the number of items and the total; the sort order.    #}
-{# de_restaurat: what was sent to the checkout and not ordered; cos.js puts it back in the cart.   #}
 
-{% block titlu %}Your cart | Resonance{% endblock %}
+{% block titlu %}{% translate "Your cart" %} | Resonance{% endblock %}
 
 {% block continut %}
-<h1>Your cart</h1>
+{# the cart this browser ordered last: cos.js takes it out of the browser's cart now (cos.py) #}
+{% if semn_comandat %}<div data-cos-comandat="{{ semn_comandat }}" hidden></div>{% endif %}
+<h1>{% translate "Your cart" %}</h1>
 
 <div class="cos-pagina" data-cos-pagina data-date="{% url 'instruments:cos_date' %}">
   {# notes about the cart (a price that changed, an instrument that sold out), written by cos.js #}
@@ -18,48 +19,60 @@
   <div class="cos" data-cos-plin hidden>
     <div class="cos-lista">
       <p class="cos-ordine">
-        <label for="cos-ordine">Order by</label>
+        <label for="cos-ordine">{% translate "Order by" %}</label>
         <select id="cos-ordine" data-cos-ordine>
-          <option value="adaugat">When added</option>
-          <option value="nume-a">Name, A to Z</option>
-          <option value="nume-d">Name, Z to A</option>
-          <option value="pret-a">Price, lowest first</option>
-          <option value="pret-d">Price, highest first</option>
+          <option value="adaugat">{% translate "When added" %}</option>
+          <option value="nume-a">{% translate "Name, A to Z" %}</option>
+          <option value="nume-d">{% translate "Name, Z to A" %}</option>
+          <option value="pret-a">{% translate "Price, lowest first" %}</option>
+          <option value="pret-d">{% translate "Price, highest first" %}</option>
         </select>
       </p>
       <ul class="cos-randuri" data-cos-randuri></ul>
     </div>
 
     <aside class="fisa cos-sumar" aria-labelledby="titlu-sumar">
-      <h2 id="titlu-sumar">Summary</h2>
+      <h2 id="titlu-sumar">{% translate "Summary" %}</h2>
       <dl>
-        <dt>Items</dt><dd data-cos-numar-total>0</dd>
-        <dt>Delivery</dt><dd>Free</dd>
-        <dt class="cos-total">Total</dt><dd class="cos-total" data-cos-total>0 lei</dd>
+        <dt>{% translate "Items" %}</dt><dd data-cos-numar-total>0</dd>
+        <dt>{% translate "Delivery" %}</dt><dd>{% translate "Free" %}</dd>
+        <dt class="cos-total">{% translate "Total" %}</dt><dd class="cos-total" data-cos-total>{{ 0|suma }}</dd>
       </dl>
-      <p class="cos-nota">Prices include VAT.</p>
-      {# Lab 10, task 3: sends the cart to the server, which keeps it for the order; the cart here empties #}
-      <form method="post" action="{% url 'instruments:cos_cumpara' %}" data-cos-cumpara>
+      <p class="cos-nota">{% translate "Prices include VAT." %}</p>
+      {# Lab 10, task 3: sends the cart to the server, which keeps it for the order. The cart here #}
+      {# empties once the order is placed, so going back from the checkout finds it as it was.    #}
+      {# data-pe-loc: on the site's lab version there's no checkout, this button places the order  #}
+      {# (views_cos._cumpara_pe_loc). cos.js sends it along: what the page said is what happens.  #}
+      <form method="post" action="{% url 'instruments:cos_cumpara' %}" data-cos-cumpara{% if laborator %} data-pe-loc{% endif %}>
         {% csrf_token %}
-        <button type="submit" class="buton-principal"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> Buy</button>
+        <button type="submit" class="buton-principal"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> {% translate "Buy" %}</button>
       </form>
-      <p class="cos-nota">Next: where it goes and how you pay. The invoice comes by email once the order is confirmed.</p>
-      {% if not user.is_authenticated %}
-        <p class="cos-nota">No account needed. With one, your addresses and cards are filled in for you: <a href="{% url 'instruments:login' %}?next={% url 'instruments:cos_virtual' %}">log in</a>; the cart stays in this browser.</p>
+      {% if laborator %}
+        <p class="cos-nota">{% translate "Buy places the order right away, without asking for an address or a payment." %}</p>
+        {% if user.is_authenticated %}
+          <p class="cos-nota">{% blocktranslate with email=user.email %}The invoice goes to {{ email }}.{% endblocktranslate %}</p>
+        {% else %}
+          {% url 'instruments:login' as login %}{% url 'instruments:cos_virtual' as cosul %}
+          <p class="cos-nota">{% blocktranslate %}You aren't logged in, so there's no email to send the invoice to: it'll be on the order's page. <a href="{{ login }}?next={{ cosul }}">Log in</a> first to get it by email too; the cart stays in this browser.{% endblocktranslate %}</p>
+        {% endif %}
+      {% else %}
+        <p class="cos-nota">{% translate "Next: where it goes and how you pay. The invoice comes by email once the order is confirmed." %}</p>
       {% endif %}
-      <p class="cos-nota"><a href="{% url 'instruments:produse' %}">Keep shopping</a></p>
+      {% if not laborator and not user.is_authenticated %}
+        {% url 'instruments:login' as login %}{% url 'instruments:cos_virtual' as cosul %}
+        <p class="cos-nota">{% blocktranslate %}No account needed. With one, your addresses and cards are filled in for you: <a href="{{ login }}?next={{ cosul }}">log in</a>; the cart stays in this browser.{% endblocktranslate %}</p>
+      {% endif %}
+      <p class="cos-nota"><a href="{% url 'instruments:produse' %}">{% translate "Keep shopping" %}</a></p>
     </aside>
   </div>
 
   <section class="cos-gol" data-cos-gol>
-    <p class="introducere">Your cart is empty.</p>
-    <p>Every instrument goes through our workshop before it ships. <a href="{% url 'instruments:produse' %}">See the instruments</a>.</p>
+    <p class="introducere">{% translate "Your cart is empty." %}</p>
+    <p>{% translate "Every instrument goes through our workshop before it ships." %} <a href="{% url 'instruments:produse' %}">{% translate "See the instruments" %}</a></p>
   </section>
-  <noscript><p class="cos-fara-js">The cart is kept in your browser, and needs JavaScript, which is off.</p></noscript>
+  <noscript><p class="cos-fara-js">{% translate "The cart is kept in your browser, and needs JavaScript, which is off." %}</p></noscript>
 </div>
-{{ de_restaurat|json_script:"cos-de-restaurat" }}
 
-{# lab 11: what you looked at today (task 7), and the instrument of the day (task 5) #}
-{% vazute_azi %}
-{% produsul_zilei %}
+{# lab 11, task 7: what you looked at today, on the site's lab version #}
+{% if laborator %}{% vazute_azi %}{% endif %}
 {% endblock %}

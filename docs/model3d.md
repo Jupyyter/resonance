@@ -1,6 +1,6 @@
 # The 3D model on the product page
 
-A product page whose instrument has a 3D model shows it in place of the picture. Visitors can drag to turn it, scroll or pinch to zoom, and, on a phone that supports it, place it in their room with augmented reality. When the instrument has a picture too, a "3D model / Picture" switch above it chooses between them.
+A product page whose instrument has a 3D model shows it in place of the picture. Visitors can drag to turn it, zoom with Ctrl and the mouse wheel or with two fingers, and, on a phone that supports it, place it in their room with augmented reality. When the instrument has a picture too, a "3D model / Picture" switch above it chooses between them.
 
 Every sample instrument has both: a stand-in model in its own finish (Ocean Blue, Sunburst...) and a picture of that model. Where they come from is in "The sample models" and "The sample pictures" below.
 
@@ -13,8 +13,8 @@ Every sample instrument has both: a stand-in model in its own finish (Ocean Blue
 | The checks | `model_glb()`, `finisaje_glb()` in `validatori.py`; `Instrument.clean()` | Refuses files that aren't real `.glb` or are over 20 MB, and a finish the file doesn't have |
 | The viewer | `static/js/vendor/model-viewer.min.js` | Google's `<model-viewer>` element: loads the file and draws it |
 | The page | `produs.html` | Puts `<model-viewer src="...">` where the picture was |
-| The look | `site.css`, "3D model on the product page" | The frame, the switch, the "3D" badge on the cards |
-| Two extras | `static/js/model-3d.js` | No turning by itself for people who asked for less motion; a message if the file fails |
+| The look | `site.css`, "the product page" and "3D model on the product page" | The stage it's on, the line that fills up while it loads, the switch, the "3D" badge on the cards |
+| A few extras | `static/js/model-3d.js` | The wheel scrolls the page, and zooms only with Ctrl; no turning by itself for people who asked for less motion; how much has loaded; a message if the file fails |
 
 ### glTF and .glb
 
@@ -26,11 +26,11 @@ Units are metres, so in augmented reality a guitar shows at its real size.
 
 `<model-viewer>` is a custom HTML element, made by Google and free to use (Apache 2.0 licence, in `model-viewer-LICENSE.txt`). Once its script has loaded, the browser knows the new tag. It downloads the `.glb`, draws it with WebGL (the browser's access to the graphics card), lights it, adds a soft shadow, and handles the mouse, touch and keyboard. Its attributes in `produs.html` set the behaviour:
 
-- `camera-controls`: drag to turn, scroll or pinch to zoom
+- `camera-controls`: drag to turn, scroll or pinch to zoom. The model takes most of the window, so a plain turn of the wheel would stop the page from scrolling there: `model-3d.js` lets the viewer see the wheel only with Ctrl (Cmd on a Mac) held down
 - `auto-rotate`: turns slowly until someone touches it
 - `shadow-intensity`, `exposure`: the shadow under it and the brightness
 - `ar`: the "view in your space" button, shown only on devices that can do it
-- `loading="eager"`: the model loads at once. There's no `poster` (a picture shown while it loads): the picture appeared for a moment and was then replaced by the model. The page's head also starts downloading the viewer and the `.glb` (`modulepreload`, `preload`), so the model is the first thing that shows; while it loads, its frame shows a loading bar
+- `loading="eager"`: the model loads at once. There's no `poster` (a picture shown while it loads): the picture appeared for a moment and was then replaced by the model. The page's head also starts downloading the viewer and the `.glb` (`modulepreload`, `preload`), so the model is the first thing that shows; while it loads, a short line in its place fills up (`slot="progress-bar"`)
 - `variant-name`: which finish to show, from `model_3d_variant`, when the file holds several
 
 The script is served by the site itself (`static/js/vendor/`), not from Google's servers: the page works without depending on them, and visitors aren't tracked by a third party. It's about 1 MB, so `produs.html` loads it only on pages that have a model.

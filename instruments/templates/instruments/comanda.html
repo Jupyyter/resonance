@@ -1,24 +1,27 @@
 {% extends "instruments/baza.html" %}
-{% load static comenzi_extra %}
+{% load static i18n comenzi_extra bani %}
 {# type comanda: instruments.models.Order #}
 {# type traseu: list[dict] #}
 {# type repere: list[tuple] #}
 {# type timp_plata: int #}
 {# type cu_contul: bool #}
 
-{% block titlu %}Order {{ comanda.pk }} | Resonance{% endblock %}
+{% block titlu %}{% blocktranslate with numar=comanda.numar %}Order {{ numar }}{% endblocktranslate %} | Resonance{% endblock %}
 
 {% block continut %}
+{# the cart this browser ordered last: cos.js takes it out of the browser's cart now (cos.py) #}
+{% if semn_comandat %}<div data-cos-comandat="{{ semn_comandat }}" hidden></div>{% endif %}
+{% with suma=comanda.total_scris %}
 {% if cu_contul %}
-  <nav class="firimituri" aria-label="You are here">
-    <a href="{% url 'instruments:profil' %}">Your profile</a>
+  <nav class="firimituri" aria-label="{% translate 'You are here' %}">
+    <a href="{% url 'instruments:profil' %}">{% translate "Your profile" %}</a>
     <span aria-hidden="true">/</span>
-    <a href="{% url 'instruments:comenzi' %}">Your orders</a>
+    <a href="{% url 'instruments:comenzi' %}">{% translate "Your orders" %}</a>
   </nav>
 {% endif %}
-<h1>Order {{ comanda.pk }}</h1>
+<h1>{% blocktranslate with numar=comanda.numar %}Order <span class="numar-comanda">{{ numar }}</span>{% endblocktranslate %}</h1>
 <p class="introducere">
-  Placed on {{ comanda.placed_at|date:"j F Y, H:i" }}.
+  {% blocktranslate with data=comanda.placed_at|date:"j F Y, H:i" %}Placed on {{ data }}.{% endblocktranslate %}
   <span class="stare stare-{{ comanda.status }}">{{ comanda.stare_afisata }}</span>
 </p>
 
@@ -26,112 +29,136 @@
   {# Only while Stripe hasn't confirmed a card payment yet: the order is a hold on its instruments, #}
   {# placed once it's paid (views_cos.termina_plata). It doesn't happen with cards, but it can. #}
   <section class="asteapta-plata" aria-labelledby="titlu-plata">
-    <h2 id="titlu-plata">Waiting for the payment</h2>
-    <p>The order is placed once Stripe confirms the payment. We keep these instruments for you for about {{ timp_plata }} minutes; if it isn't paid by then, nothing is ordered and they go back on sale.</p>
+    <h2 id="titlu-plata">{% translate "Waiting for the payment" %}</h2>
+    <p>{% blocktranslate count minute=timp_plata trimmed %}
+      The order is placed once Stripe confirms the payment. We keep these instruments for you for about {{ minute }} minute; if it isn't paid by then, nothing is ordered and they go back on sale.
+      {% plural %}
+      The order is placed once Stripe confirms the payment. We keep these instruments for you for about {{ minute }} minutes; if it isn't paid by then, nothing is ordered and they go back on sale.
+    {% endblocktranslate %}</p>
     <div class="formular-butoane">
       {% if comanda.stripe_session %}
         <form method="post" action="{% url 'instruments:plateste' comanda.cod %}">
           {% csrf_token %}
-          <button type="submit"><i class="fa-solid fa-lock" aria-hidden="true"></i> Pay {{ comanda.total|floatformat:"-2g" }} lei by card</button>
+          <button type="submit"><i class="fa-solid fa-lock" aria-hidden="true"></i> {% blocktranslate %}Pay {{ suma }} by card{% endblocktranslate %}</button>
         </form>
       {% endif %}
       <form method="post" action="{% url 'instruments:anuleaza_comanda' comanda.cod %}">
         {% csrf_token %}
-        <button type="submit" class="buton-secundar">Don't pay, let it go</button>
+        <button type="submit" class="buton-secundar">{% translate "Don't pay, let it go" %}</button>
       </form>
     </div>
   </section>
 {% endif %}
 
-{# The journey. While the order moves, js/comanda-live.js asks for this part again every few seconds. #}
+{# The journey. While the order moves, js/comanda-live.js asks for this part again now and then. #}
 <section class="urmarire-comanda" id="urmarire" aria-labelledby="titlu-urmarire" aria-live="polite"
-         {% if comanda.in_desfasurare %}data-actualizeaza="{{ request.path }}?parte=urmarire"{% endif %}>
+         {% if comanda.in_desfasurare %}data-actualizeaza="{{ request.path }}?parte=urmarire" data-secunde="{% if viteza > 1 %}5{% else %}60{% endif %}"{% endif %}>
   {% include "instruments/comanda_urmarire.html" %}
 </section>
 
 <div class="actiuni-comanda">
   {% if comanda.se_poate_anula and not comanda.asteapta_plata %}
-    <a class="buton-secundar-link" href="{% url 'instruments:anulare' comanda.cod %}">Cancel the order</a>
+    <a class="buton-secundar-link" href="{% url 'instruments:anulare' comanda.cod %}">{% translate "Cancel the order" %}</a>
   {% endif %}
   {% if comanda.se_poate_returna %}
-    <a class="buton-secundar-link" href="{% url 'instruments:retur' comanda.cod %}">Send it back</a>
+    <a class="buton-secundar-link" href="{% url 'instruments:retur' comanda.cod %}">{% translate "Send it back" %}</a>
   {% endif %}
   {% if comanda.paid_at %}
-    <a class="buton-secundar-link" href="{% url 'instruments:chitanta' comanda.cod %}">Receipt</a>
+    <a class="buton-secundar-link" href="{% url 'instruments:chitanta' comanda.cod %}">{% translate "Receipt" %}</a>
+  {% endif %}
+  {% if comanda.fara_detalii %}
+    {# from the site's lab version: its buyer may have left no email to send the invoice to #}
+    <a class="buton-secundar-link" href="{% url 'instruments:factura' comanda.cod %}">{% translate "Invoice (PDF)" %}</a>
   {% endif %}
   {% if comanda.receipt_url %}
-    <a class="buton-secundar-link" href="{{ comanda.receipt_url }}" rel="noopener">Stripe's receipt</a>
+    <a class="buton-secundar-link" href="{{ comanda.receipt_url }}" rel="noopener">{% translate "Stripe's receipt" %}</a>
   {% endif %}
 </div>
 
 <div class="tabel-derulant">
   <table class="tabel">
     <thead>
-      <tr><th scope="col">Instrument</th><th scope="col" class="numar">Price each</th><th scope="col" class="numar">Quantity</th><th scope="col" class="numar">Subtotal</th></tr>
+      <tr><th scope="col">{% translate "Instrument" %}</th><th scope="col" class="numar">{% translate "Price each" %}</th><th scope="col" class="numar">{% translate "Quantity" %}</th><th scope="col" class="numar">{% translate "Subtotal" %}</th></tr>
     </thead>
     <tbody>
       {% for rand in comanda.items.all %}
         <tr>
           <th scope="row"><a href="{{ rand.instrument.get_absolute_url }}">{{ rand.instrument.name }}</a></th>
-          <td class="numar">{{ rand.unit_price|floatformat:"-2g" }} lei</td>
+          <td class="numar">{{ rand.unit_price|suma:comanda.moneda }}</td>
           <td class="numar">{{ rand.quantity }}</td>
-          <td class="numar">{{ rand.subtotal|floatformat:"-2g" }} lei</td>
+          <td class="numar">{{ rand.subtotal|suma:comanda.moneda }}</td>
         </tr>
       {% endfor %}
     </tbody>
     <tfoot>
-      <tr><th scope="row" colspan="3">Total, VAT and delivery included</th><td class="numar">{{ comanda.total|floatformat:"-2g" }} lei</td></tr>
+      <tr><th scope="row" colspan="3">{% translate "Total, VAT and delivery included" %}</th><td class="numar">{{ suma }}</td></tr>
     </tfoot>
   </table>
 </div>
-<p class="cos-nota">The prices are the ones on the day of the order, even if they change later.</p>
+<p class="cos-nota">{% translate "The prices are the ones on the day of the order, even if they change later." %}</p>
 
 <div class="profil">
   <section class="fisa">
-    <h2>Delivery</h2>
-    {% if comanda.by_courier %}
-      <p>By courier, to:</p>
-      <p class="adresa">{{ comanda.delivery_address|linebreaksbr }}</p>
+    <h2>{% translate "Delivery" %}</h2>
+    {% if comanda.fara_detalii %}
+      {# placed straight from the cart (Order.fara_detalii): nobody asked where it goes or how it's paid #}
+      <p>{% translate "The order was placed straight from the cart, so it has no delivery address." %}</p>
+    {% elif comanda.by_courier %}
+      <p>{% translate "By courier, to:" %}</p>
+      <p class="adresa">{{ comanda.adresa_afisata|linebreaksbr }}</p>
     {% else %}
-      <p>Collected from the shop by {{ comanda.full_name }}:</p>
+      <p>{% blocktranslate with nume=comanda.full_name %}Collected from the shop by {{ nume }}:{% endblocktranslate %}</p>
       <p class="adresa">{{ companie.address }}<br>{{ companie.opening_hours }}</p>
     {% endif %}
-    <p class="cos-nota">Updates go to {{ comanda.email }}.</p>
+    {% if not comanda.fara_detalii %}<p class="cos-nota">{% blocktranslate with email=comanda.email %}Updates go to {{ email }}.{% endblocktranslate %}</p>
+    {% elif comanda.email %}<p class="cos-nota">{% blocktranslate with email=comanda.email %}The invoice went to {{ email }}.{% endblocktranslate %}</p>{% endif %}
   </section>
   <section class="fisa">
-    <h2>Payment</h2>
+    <h2>{% translate "Payment" %}</h2>
     {% if comanda.status == "refunded" %}
-      <p>{{ comanda.total|floatformat:"-2g" }} lei refunded{% if comanda.refunded_at %} on {{ comanda.refunded_at|date:"j F, H:i" }}{% endif %}.</p>
+      <p>{% if comanda.refunded_at %}{% blocktranslate with data=comanda.refunded_at|date:"j F, H:i" %}{{ suma }} refunded on {{ data }}.{% endblocktranslate %}{% else %}{% blocktranslate %}{{ suma }} refunded.{% endblocktranslate %}{% endif %}</p>
       {% if comanda.payment_method == "card" %}
-        <p>Back to {{ comanda.card|default:"your card" }}.
-          {% if comanda.refund_status == "pending" %}Stripe is still sending it.{% elif comanda.refund_status == "failed" %}The bank refused it: call us and we'll send it another way.{% else %}Banks take 5 to 10 working days to show it.{% endif %}</p>
+        <p>{% if comanda.card %}{% blocktranslate with card=comanda.card %}Back to {{ card }}.{% endblocktranslate %}{% else %}{% translate "Back to your card." %}{% endif %}
+          {% if comanda.refund_status == "pending" %}{% translate "Stripe is still sending it." %}{% elif comanda.refund_status == "failed" %}{% translate "The bank refused it: call us and we'll send it another way." %}{% else %}{% translate "Banks take 5 to 10 working days to show it." %}{% endif %}</p>
       {% else %}
-        <p>By bank transfer to {{ comanda.refund_iban|iban_ascuns }}. It reaches the account in 1 or 2 working days.</p>
+        <p>{% blocktranslate with iban=comanda.refund_iban|iban_ascuns %}By bank transfer to {{ iban }}. It reaches the account in 1 or 2 working days.{% endblocktranslate %}</p>
       {% endif %}
     {% elif comanda.status == "cancelled" %}
-      <p>Cancelled. Nothing was charged.</p>
+      <p>{% translate "Cancelled. Nothing was charged." %}</p>
     {% elif comanda.paid_at and comanda.payment_method == "card" %}
-      <p>{{ comanda.total|floatformat:"-2g" }} lei paid by card{% if comanda.card %}, {{ comanda.card }}{% endif %}, on {{ comanda.paid_at|date:"j F, H:i" }}.</p>
+      {% with data=comanda.paid_at|date:"j F, H:i" card=comanda.card %}
+      <p>{% if card %}{% blocktranslate %}{{ suma }} paid by card, {{ card }}, on {{ data }}.{% endblocktranslate %}{% else %}{% blocktranslate %}{{ suma }} paid by card, on {{ data }}.{% endblocktranslate %}{% endif %}</p>
+      {% endwith %}
     {% elif comanda.paid_at %}
-      <p>{{ comanda.total|floatformat:"-2g" }} lei paid in cash to the courier.</p>
+      <p>{% blocktranslate %}{{ suma }} paid in cash to the courier.{% endblocktranslate %}</p>
     {% elif comanda.payment_method == "cash_on_delivery" %}
-      <p>You pay the courier {{ comanda.total|floatformat:"-2g" }} lei in cash when it arrives.</p>
+      <p>{% blocktranslate %}You pay the courier {{ suma }} in cash when it arrives.{% endblocktranslate %}</p>
+    {% elif comanda.fara_detalii %}
+      <p>{% blocktranslate %}{{ suma }} in all, with no payment method chosen.{% endblocktranslate %}</p>
     {% else %}
-      <p>By card, once you pay on Stripe's page.</p>
+      <p>{% translate "By card, once you pay on Stripe's page." %}</p>
     {% endif %}
-    {% if comanda.return_reason %}<p class="cos-nota">Sent back: {{ comanda.return_reason }}</p>{% endif %}
+    {% if comanda.return_reason %}<p class="cos-nota">{% translate "Sent back:" %} {{ comanda.motiv_afisat }}</p>{% endif %}
   </section>
 </div>
 
-{% if not comanda.user_id and not user.is_authenticated %}
+{% if not comanda.email %}
+  <p class="nota-cont">{% translate "You ordered without an account and without an email address, so this page's link is the only way back to the order. Keep it, as a bookmark for example." %}</p>
+{% elif not comanda.user_id and not user.is_authenticated %}
+  {% url 'instruments:inregistrare' as inregistrare %}
   <p class="nota-cont">
-    You ordered as a guest, so this page is reached only through its link, in our emails to {{ comanda.email }}.
-    <a href="{% url 'instruments:inregistrare' %}?comanda={{ comanda.cod }}">Create an account with that email</a>
-    and your orders, addresses and cards stay together.
+    {% blocktranslate with email=comanda.email cod=comanda.cod trimmed %}
+      You ordered as a guest, so this page is reached only through its link, in our emails to {{ email }}.
+      <a href="{{ inregistrare }}?comanda={{ cod }}">Create an account with that email</a>
+      and your orders, addresses and cards stay together.
+    {% endblocktranslate %}
   </p>
 {% endif %}
 
-<p class="nota-sesiune">Questions about this order? Call {{ companie.phone }} or write to <a href="mailto:{{ companie.email }}">{{ companie.email }}</a>, and give its number, {{ comanda.pk }}.</p>
+<p class="nota-sesiune">{% blocktranslate with telefon=companie.phone email=companie.email numar=comanda.numar trimmed %}
+  Questions about this order? Call {{ telefon }} or write to <a href="mailto:{{ email }}">{{ email }}</a>, and give its number, <span class="numar-comanda">{{ numar }}</span>.
+{% endblocktranslate %}</p>
+{% endwith %}
 {% endblock %}
 
 {% block scripturi %}

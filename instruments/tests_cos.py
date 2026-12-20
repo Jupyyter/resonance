@@ -2,11 +2,15 @@
 
 Lab 10: the cart is in the browser (localStorage, static/js/cos.js), where these tests can't go.
 Here, self.local stands for it, and adauga() sends it to the server the way "Cumpără" does
-(/cos/cumpara); from there on the order is made from the session's copy, as before.
+(/cos/cumpara); from there on the order is made from the session's copy. The pages are in English,
+so the orders are in euro (monede.py): the Stratocaster, 4599 lei, is €903.54.
 """
 import json
 import uuid
+from decimal import Decimal
+from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase, override_settings
@@ -65,17 +69,17 @@ class CosTest(TestCase):
     # ---------- lab 10: the cart in the browser, "Cumpără" ----------
 
     def test_cumpara_trimite_cosul(self):
-        raspuns = self.cumpara({str(self.strat.pk): 2, str(self.tele.pk): 1})
-        self.assertEqual(raspuns.json(), {"ok": True, "redirect": "/cos/comanda"})
+        raspuns = self.cumpara({str(self.strat.pk): 2, str(self.tele.pk): 1}).json()
+        self.assertEqual((raspuns["ok"], raspuns["redirect"]), (True, "/cos/comanda"))
         self.assertEqual(self.in_cos(), {str(self.strat.pk): 2, str(self.tele.pk): 1})
         # the browser's price is never used: the order has the shop's
         self.comanda(**OASPETE)
-        self.assertEqual(Order.objects.get().total(), 2 * 4599 + 3999)
+        self.assertEqual(Order.objects.get().total(), 2 * Decimal("903.54") + Decimal("785.66"))
 
     def test_cumpara_nu_trece_de_stoc(self):
         self.cumpara({str(self.strat.pk): 7})
         self.assertEqual(self.in_cos(), {str(self.strat.pk): 3})
-        self.assertContains(self.client.get("/cos/comanda"), "Only 3 of the Stratocaster left")
+        self.assertContains(self.client.get("/cos/comanda"), "Stratocaster: only 3 left")
 
     def test_cumpara_epuizat_sau_inexistent(self):
         raspuns = self.cumpara({str(self.epuizat.pk): 1, "9999": 1})
@@ -109,26 +113,42 @@ class CosTest(TestCase):
         self.assertContains(pagina, 'action="/cos/cumpara" data-cos-cumpara')
         self.assertContains(pagina, "Buy</button>")
         self.assertContains(pagina, '<option value="pret-a">Price, lowest first</option>', html=True)
-        self.assertEqual(pagina.context["de_restaurat"], {})
 
-    def test_comanda_neterminata_se_intoarce_in_cos(self):
-        # "Cumpără", then back to the cart without ordering: it goes back to the browser's cart
-        self.adauga(self.strat, 2)
-        pagina = self.client.get("/cos_virtual")
-        self.assertEqual(pagina.context["de_restaurat"][str(self.strat.pk)]["cantitate"], 2)
-        self.assertContains(pagina, 'id="cos-de-restaurat"')
-        self.assertEqual(self.in_cos(), {})  # the browser's cart is the cart again
+    def test_cosul_ramane_pana_se_plaseaza_comanda(self):
+        """"Cumpără" empties nothing. The mark it gets is on the first pages after the order is placed,
+        and that's what tells cos.js to take the instruments out of the browser's cart."""
+        semn = self.adauga(self.strat, 2).json()["semn"]
+        for adresa in ("/cos/comanda", "/cos_virtual", "/cos/comanda"):  # the checkout, back to the cart, and again
+            self.assertNotContains(self.client.get(adresa), "data-cos-comandat")
+        self.assertEqual(self.in_cos(), {str(self.strat.pk): 2})
+
+        raspuns = self.comanda(**OASPETE)
+        self.assertEqual(self.in_cos(), {})
+        self.assertContains(self.client.get(raspuns["Location"]), f'data-cos-comandat="{semn}"')
+        self.assertContains(self.client.get("/cos_virtual"), f'data-cos-comandat="{semn}"')  # in case the first one never loaded
+        self.assertNotContains(self.client_class().get(raspuns["Location"]), "data-cos-comandat")  # another browser's cart isn't touched
+        # the next cart has its own mark, so this one's does nothing to it
+        self.assertNotEqual(self.adauga(self.strat).json()["semn"], semn)
+
+    def test_scripturile_stiu_unul_de_altul(self):
+        """The two things the scripts and the server agree on by name: the mark of the cart ordered, and
+        the list replaced by the filters, whose new cards need their controls drawn."""
+        js = Path(settings.BASE_DIR) / "instruments/static/js"
+        cos_js, filtre_js = (js / "cos.js").read_text(), (js / "filtre.js").read_text()
+        self.assertIn('querySelector("[data-cos-comandat]")', cos_js)
+        self.assertIn('document.dispatchEvent(new CustomEvent("vitrina-noua"))', filtre_js)
+        self.assertIn('addEventListener("vitrina-noua"', cos_js)
 
     def test_stocul_scazut_intre_timp(self):
         self.adauga(self.strat, 3)
         self.adauga(self.tele, 1)
         Instrument.objects.filter(pk=self.strat.pk).update(stock=1)
         Instrument.objects.filter(pk=self.tele.pk).update(stock=0)
-        pagina = self.client.get("/cos_virtual")
-        self.assertContains(pagina, "Only 1 of the Stratocaster left now")
-        self.assertContains(pagina, "The Telecaster sold out since you added it")
-        self.assertEqual(list(pagina.context["de_restaurat"]), [str(self.strat.pk)])
-        self.assertEqual(pagina.context["de_restaurat"][str(self.strat.pk)]["cantitate"], 1)
+        # back to the cart page, which says what changed (cos.js, from /cos/date), before anything is ordered
+        raspuns = self.client.get("/cos/comanda")
+        self.assertRedirects(raspuns, "/cos_virtual", fetch_redirect_response=False)
+        self.assertContains(self.client.get("/cos_virtual"), "Someone bought some of these while you were ordering.")
+        self.assertEqual(self.in_cos(), {str(self.strat.pk): 1})
 
     def test_cosul_ramane_dupa_login(self):
         self.adauga(self.strat, 2)
@@ -136,7 +156,8 @@ class CosTest(TestCase):
         self.assertEqual(self.in_cos(), {str(self.strat.pk): 2})
 
     def test_controalele_pe_paginile_produselor(self):
-        # lab 10: the cart's controls are drawn by cos.js inside this box, from its data-*
+        # lab 10: the cart's controls are drawn by cos.js inside this box, from its data-*. Under the
+        # cards too, on the site's lab version: tests_versiuni.py
         pagina = self.client.get(f"/produse/{self.strat.pk}")
         self.assertContains(pagina, f'data-id="{self.strat.pk}" data-nume="Stratocaster" data-pret="4599.00"')
         self.assertContains(pagina, 'data-stoc="3"')
@@ -176,7 +197,7 @@ class CosTest(TestCase):
         self.assertIsNotNone(comanda.confirmed_at)  # cash on delivery: confirmed at once
         self.assertIn("Strada Florilor 12", comanda.delivery_address)
         self.assertEqual((comanda.delivery_city, comanda.delivery_county), ("Cluj-Napoca", "Cluj"))  # "cluj" spelled properly
-        self.assertEqual(comanda.total(), 2 * 4599 + 3999)
+        self.assertEqual((comanda.moneda, comanda.total()), ("eur", 2 * Decimal("903.54") + Decimal("785.66")))
         self.strat.refresh_from_db()
         self.tele.refresh_from_db()
         self.assertEqual((self.strat.stock, self.tele.stock), (1, 0))
@@ -185,16 +206,16 @@ class CosTest(TestCase):
         # the confirmation, in HTML and text, with the order's own link and the offer of an account;
         # then (lab 10) the invoice, with its PDF, kept in temporar-facturi/oaspeti for a guest
         self.assertEqual(len(mail.outbox), 2)
-        self.assertEqual(mail.outbox[1].subject, f"Your invoice for order {comanda.pk}")
+        self.assertEqual(mail.outbox[1].subject, f"Your invoice for order {comanda.numar}")
         email = mail.outbox[0]
-        self.assertEqual((email.to, email.subject), (["maria@example.com"], f"Order {comanda.pk} is confirmed"))
+        self.assertEqual((email.to, email.subject), (["maria@example.com"], f"Order {comanda.numar} is confirmed"))
         self.assertIn(f"/comanda/{comanda.cod}", email.body)
         self.assertIn("2 × Stratocaster", email.body)
         self.assertIn(f"/inregistrare?comanda={comanda.cod}", email.body)
         self.assertEqual(email.alternatives[0].mimetype, "text/html")
 
         pagina = self.client.get(raspuns["Location"]).content.decode()
-        self.assertIn(f"Order {comanda.pk} is confirmed", pagina)
+        self.assertIn(f"Order {comanda.numar} is confirmed", pagina)
         self.assertIn("Order confirmed", pagina)  # the journey's first step
         self.assertIn("Create an account with that email", pagina)
 
@@ -226,7 +247,7 @@ class CosTest(TestCase):
         self.comanda(**OASPETE)
         comanda = Order.objects.get()
         self.client.logout()  # another browser: the link alone opens it
-        self.assertContains(self.client.get(f"/comanda/{comanda.cod}"), f"Order {comanda.pk}")
+        self.assertContains(self.client.get(f"/comanda/{comanda.cod}"), comanda.numar)
         self.assertEqual(self.client.get(f"/comanda/{uuid.uuid4()}").status_code, 404)
         self.assertEqual(self.client.get("/comanda/not-a-code").status_code, 404)
 
@@ -240,11 +261,11 @@ class CosTest(TestCase):
         self.assertContains(pagina, "Strada Lăpușneanu 12")
         self.assertContains(pagina, f'value="{self.acasa.pk}"')
         # managed on "Your details", which comes back here after
-        self.assertContains(pagina, '<a href="/profil/date?next=/cos/comanda#adrese">Manage your addresses</a>', html=True)
+        self.assertContains(pagina, '<a class="alegeri-link" href="/profil/date?next=/cos/comanda#adrese">Manage your addresses</a>', html=True)
 
         raspuns = self.comanda(adresa=self.acasa.pk)
         comanda = Order.objects.get()
-        self.assertRedirects(raspuns, f"/profil/comenzi/{comanda.pk}", fetch_redirect_response=False)
+        self.assertRedirects(raspuns, f"/profil/comenzi/{comanda.numar}", fetch_redirect_response=False)
         self.assertEqual((comanda.user, comanda.email), (self.ana, "ana@example.com"))
         self.assertIn("Strada Lăpușneanu 12", comanda.delivery_address)
         self.assertEqual(comanda.delivery_county, "Iași")
@@ -273,10 +294,11 @@ class CosTest(TestCase):
         self.adauga(self.strat)
         self.comanda(**OASPETE)
         Instrument.objects.filter(pk=self.strat.pk).update(price=9999)
-        self.assertEqual(Order.objects.get().total(), 4599)
+        self.assertEqual(Order.objects.get().total(), Decimal("903.54"))
 
     def test_cos_gol(self):
         self.assertRedirects(self.client.get("/cos/comanda"), "/cos_virtual", fetch_redirect_response=False)
+        self.assertContains(self.client.get("/cos_virtual"), "To check out, add an instrument to your cart and press Buy.")
 
     def test_stoc_vandut_in_timpul_comenzii(self):
         # two people with the last Telecaster in their carts: the second one's order fails
@@ -309,7 +331,7 @@ class CosTest(TestCase):
         html = raspuns.content.decode()
         # one window with all of it, sent open: site.js makes it a real one (the page dims behind it)
         self.assertIn('<dialog class="dialog dialog-revizuire" id="revizuire" open data-modal', html)
-        for text in ("2 × Stratocaster", "9,198 lei", "By courier, free",
+        for text in ("2 × Stratocaster", "€1,807.08", "By courier, free",
                      "Maria Ionescu, Strada Florilor 12, Cluj-Napoca, Cluj, Romania", "0721 000 111",
                      "maria@example.com", "In cash, to the courier", 'name="confirmat" value="da"', "Place the order",
                      'commandfor="revizuire" command="close"'):
@@ -327,7 +349,7 @@ class CosTest(TestCase):
         self.adauga(self.strat)
         self.client.force_login(self.ana)
         pagina = self.client.get("/cos/comanda")
-        self.assertContains(pagina, '<input type="radio" name="adresa" value="cont" id="id_adresa_0" checked>', html=False)
+        self.assertContains(pagina, '<input type="radio" name="adresa" value="cont" id="id_adresa_salvata" checked>', html=False)
         self.assertContains(pagina, "Your address")
         self.comanda(adresa="cont")
         comanda = Order.objects.get()
@@ -359,15 +381,15 @@ class CosTest(TestCase):
         self.comanda(adresa=self.acasa.pk)
         comanda = Order.objects.get()
         lista = self.client.get("/profil/comenzi")
-        self.assertContains(lista, f"Order {comanda.pk}")
-        self.assertContains(lista, "Arrives by")
+        self.assertContains(lista, comanda.numar)
+        self.assertContains(lista, "Arrives ")
         # a card payment still on Stripe's page isn't an order yet: not listed
         Order.objects.filter(pk=comanda.pk).update(status="placed")
-        self.assertNotContains(self.client.get("/profil/comenzi"), f"Order {comanda.pk}")
+        self.assertNotContains(self.client.get("/profil/comenzi"), comanda.numar)
         Order.objects.filter(pk=comanda.pk).update(status="processing")
         alt_client = get_user_model().objects.create_user("ion", "ion@example.com", "parola-lunga-123")
         self.client.force_login(alt_client)
-        self.assertEqual(self.client.get(f"/profil/comenzi/{comanda.pk}").status_code, 404)
+        self.assertEqual(self.client.get(f"/profil/comenzi/{comanda.numar}").status_code, 404)
         self.assertContains(self.client.get("/profil/comenzi"), "You haven't ordered anything yet.")
 
     def test_urmarire_trimite_linkul(self):
@@ -376,9 +398,9 @@ class CosTest(TestCase):
         comanda = Order.objects.get()
         mail.outbox.clear()
         # wrong email: the same page, and nothing sent
-        self.assertContains(self.client.post("/urmarire", {"numar": comanda.pk, "email": "alt@example.com"}), "Check your email")
+        self.assertContains(self.client.post("/urmarire", {"numar": comanda.numar, "email": "alt@example.com"}), "Check your email")
         self.assertEqual(len(mail.outbox), 0)
-        self.client.post("/urmarire", {"numar": comanda.pk, "email": "MARIA@example.com"})
+        self.client.post("/urmarire", {"numar": comanda.numar, "email": "MARIA@example.com"})
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn(f"/comanda/{comanda.cod}", mail.outbox[0].body)
 
@@ -567,8 +589,8 @@ class AdreseTest(TestCase):
         self.assertContains(pagina, 'action="/profil/date"')
         # in the account's form and in every small form (each window, Make it the default, Delete)
         text = pagina.content.decode()
-        # all but Log out and the footer's language buttons (lab 11), which come back to this page itself
-        self.assertEqual(text.count('<input type="hidden" name="next" value="/cos/comanda">'), text.count('method="post"') - 2)
+        # all but Log out and the footer's two forms (the language, the site's version), which come back to this page itself
+        self.assertEqual(text.count('<input type="hidden" name="next" value="/cos/comanda">'), text.count('method="post"') - 3)
         # an address on another site isn't kept
         raspuns = self.client.post(f"/profil/adrese/{self.birou.pk}/implicita", {"next": "https://rau.example/"})
         self.assertRedirects(raspuns, "/profil/date#adrese", fetch_redirect_response=False)

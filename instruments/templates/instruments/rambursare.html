@@ -1,35 +1,37 @@
 {% extends "instruments/baza.html" %}
+{% load i18n bani %}
 {# type comanda: instruments.models.Order #}
 {# "Cancel the order", for an order that hasn't left the shop: what happens, then the button. #}
 
-{% block titlu %}Cancel order {{ comanda.pk }} | Resonance{% endblock %}
+{% block titlu %}{% blocktranslate with numar=comanda.numar %}Cancel order {{ numar }}{% endblocktranslate %} | Resonance{% endblock %}
 
 {% block continut %}
-<nav class="firimituri" aria-label="You are here">
-  <a href="{{ comanda.get_absolute_url }}">Order {{ comanda.pk }}</a>
+{% with suma=comanda.total_scris %}
+<nav class="firimituri" aria-label="{% translate 'You are here' %}">
+  <a href="{{ comanda.get_absolute_url }}">{% blocktranslate with numar=comanda.numar %}Order {{ numar }}{% endblocktranslate %}</a>
 </nav>
-<h1>Cancel the order?</h1>
+<h1>{% translate "Cancel the order?" %}</h1>
 <p class="introducere">
-  {% if comanda.paid_at %}You get all {{ comanda.total|floatformat:"-2g" }} lei back. No questions asked.
-  {% else %}Nothing has been charged, and nothing will be.{% endif %}
+  {% if comanda.paid_at %}{% blocktranslate %}You get all {{ suma }} back. No questions asked.{% endblocktranslate %}
+  {% else %}{% translate "Nothing has been charged, and nothing will be." %}{% endif %}
 </p>
 
 <div class="profil">
   <section class="fisa">
-    <h2>What happens</h2>
+    <h2>{% translate "What happens" %}</h2>
     <ul class="pasi-rambursare">
-      <li>The order stops {% if comanda.status == "ready" %}at the shop counter{% else %}in our workshop{% endif %}, and its instruments go back on sale.</li>
+      <li>{% if comanda.status == "ready" %}{% translate "The order stops at the shop counter, and its instruments go back on sale." %}{% else %}{% translate "The order stops in our workshop, and its instruments go back on sale." %}{% endif %}</li>
       {% if comanda.paid_at %}
-        <li>The money goes back to {{ comanda.card|default:"the card you paid with" }}, right away. Banks take 5 to 10 working days to show it on your statement.</li>
+        <li>{% if comanda.card %}{% blocktranslate with card=comanda.card %}The money goes back to {{ card }}, right away.{% endblocktranslate %}{% else %}{% translate "The money goes back to the card you paid with, right away." %}{% endif %} {% translate "Banks take 5 to 10 working days to show it on your statement." %}</li>
       {% endif %}
-      <li>We email {{ comanda.email }} a confirmation.</li>
+      {% if comanda.email %}<li>{% blocktranslate with email=comanda.email %}We email {{ email }} a confirmation.{% endblocktranslate %}</li>{% endif %}
     </ul>
   </section>
   <section class="fisa">
-    <h2>Order {{ comanda.pk }}</h2>
+    <h2>{% blocktranslate with numar=comanda.numar %}Order <span class="numar-comanda">{{ numar }}</span>{% endblocktranslate %}</h2>
     <ul class="sumar-randuri">
       {% for rand in comanda.items.all %}
-        <li><span>{% if rand.quantity > 1 %}{{ rand.quantity }} × {% endif %}{{ rand.instrument.name }}</span> <span class="numar">{{ rand.subtotal|floatformat:"-2g" }} lei</span></li>
+        <li><span>{% if rand.quantity > 1 %}{{ rand.quantity }} × {% endif %}{{ rand.instrument.name }}</span> <span class="numar">{{ rand.subtotal|suma:comanda.moneda }}</span></li>
       {% endfor %}
     </ul>
   </section>
@@ -38,7 +40,8 @@
 {# a POST with its CSRF token: following a link can never move money #}
 <form class="formular-butoane confirmare-rambursare" method="post" action="{% url 'instruments:anuleaza_comanda' comanda.cod %}">
   {% csrf_token %}
-  <button type="submit">Cancel{% if comanda.paid_at %} and refund {{ comanda.total|floatformat:"-2g" }} lei{% endif %}</button>
-  <a class="buton-secundar" href="{{ comanda.get_absolute_url }}">Keep the order</a>
+  <button type="submit">{% if comanda.paid_at %}{% blocktranslate %}Cancel and refund {{ suma }}{% endblocktranslate %}{% else %}{% translate "Cancel the order" %}{% endif %}</button>
+  <a class="buton-secundar" href="{{ comanda.get_absolute_url }}">{% translate "Keep the order" %}</a>
 </form>
+{% endwith %}
 {% endblock %}

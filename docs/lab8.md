@@ -31,13 +31,13 @@ git push
 
 ## 2. Task 1: the 403 page
 
-`templates/instruments/403.html`, returned by `interzis.raspuns_403(request, titlu, mesaj_personalizat)` as an `HttpResponseForbidden`. The page is in Romanian, like `/info` and `/log`: the lab dictates its texts.
+`templates/instruments/403.html`, returned by `interzis.raspuns_403(request, titlu, mesaj_personalizat)` as an `HttpResponseForbidden`. The texts below are the lab's, and the site's Romanian version has them word for word; in English, the page shows their translation (docs/limbi.md). So for the presentation, switch the site to Română, at the bottom of the page.
 
 | Requirement | Where |
 |---|---|
 | Says that the resource can't be accessed | "Nu ai voie să accesezi resursa de la această adresă." |
 | "Salut [username]" when logged in, "Salut preastimate anonim" when not, decided in the template | `{% if user.is_authenticated %}` in `403.html` |
-| `titlu` in an `<h1>`, "Eroare 403" when it's empty | `{% if titlu %}{{ titlu }}{% else %}Eroare 403{% endif %}` |
+| `titlu` in an `<h1>`, "Eroare 403" when it's empty | `{% if titlu %}{{ titlu }}{% else %}{% translate "Error 403" %}{% endif %}`, "Eroare 403" in Romanian |
 | `mesaj_personalizat`, by the reason for the 403 | each view gives its own: adding instruments, the offer, `/info` and `/log`, promotions |
 | `N_MAX_403` in settings, more than 1 | `settings.N_MAX_403 = 5` |
 | How many 403 pages this session has reached, and a warning in red past N_MAX_403 | `request.session["accesari_403"]`, counted by `raspuns_403()`; past 5, the red note (`.avertisment-403`) |
@@ -61,6 +61,8 @@ The Site entry also lists Promotions (lab 7) for whoever may add promotions, and
 
 ## 4. Task 3: the offer
 
+The banner is on the site's lab version only (docs/versiuni.md): press "Switch to the lab version" at the bottom of the page first.
+
 | Requirement | Where |
 |---|---|
 | A permission `vizualizeaza_oferta` | `Promotie.Meta.permissions` in `models.py`: "Can see the 50% off offer" |
@@ -69,7 +71,7 @@ The Site entry also lists Promotions (lab 7) for whoever may add promotions, and
 | The permission goes at log out | `semnale.fara_oferta`, on the `user_logged_out` signal. Also at the next login, for a session that ran out without a log out |
 | Without it, `/oferta` gives the 403 page: "Eroare afisare oferta", "Nu ai voie să vizualizezi oferta" | `views_oferta.oferta` |
 
-The offer's page: half price on a setup in the shop's workshop, with the services' prices from the database, halved, and a code to show. The banner's text is the lab's, in Romanian.
+The offer's page: half price on a setup in the shop's workshop, with the services' prices from the database, halved, and a code to show. With the site in Romanian, the banner's text is the lab's.
 
 ## 5. Task 4: blocked accounts and moderators
 
@@ -94,7 +96,7 @@ A user blocked while logged in is logged out at their next page (`middleware.Con
 - **403**: open `/interzis` logged out: "Salut preastimate anonim", "Eroare 403". Reload it five more times: the count goes up, and past 5 the red warning shows. Log in: "Salut" and your username.
 - **Adding instruments**: log in as `client` and open `/produse/adauga`: "Eroare adaugare produse". As `produse`: the form, and "Add an instrument" in the Site menu.
 - **/info and /log**: as `produse`, the Site menu has no Server info or Visit log, and the addresses give the 403 page. As `site`, both are in the menu and in the footer.
-- **The offer**: log in and reload the home page a few times: about one time in three, the banner. Click it: the offer's page. Log out, log in, open `/oferta`: "Eroare afisare oferta". (To see the banner at once, run `document.querySelector("[data-banner-oferta]").hidden = false` in the browser's console.)
+- **The offer**: switch to the lab version (the button at the bottom), log in and reload the home page a few times: about one time in three, the banner. Click it: the offer's page. Log out, log in, open `/oferta`: "Eroare afisare oferta". (To see the banner at once, run `document.querySelector("[data-banner-oferta]").hidden = false` in the browser's console.)
 - **The admin**: as your admin account, Users → Add user: a username and a password, Save; the page that opens has the extra fields.
 - **Moderators**: log in to the admin as `moderator`. Open `client`: only the names, the email and "Blocked" can be changed. Tick Blocked and save: the row turns grey, "blocked on" has the date, and `client` gets an email (in the terminal). Log in as `client` on the site: "Your account has been blocked by a moderator". Open `site` as the moderator: read-only.
 - The tests should end with `OK` (306 tests).

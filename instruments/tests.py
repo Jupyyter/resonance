@@ -1,8 +1,11 @@
 """Run with:  python manage.py test instruments"""
+import re
 from contextlib import redirect_stdout
+from datetime import timedelta
 from io import StringIO
 
 from django.test import TestCase
+from django.utils import translation
 
 from . import accesari as jurnal
 from .models import Accesare
@@ -18,6 +21,9 @@ class PaginiTest(TestCase):
         administrator = get_user_model().objects.create_user("site", "site@example.com", "parola-lunga-123")
         administrator.groups.add(Group.objects.get(name="Administratori_site"))
         self.client.force_login(administrator)
+        # the labs dictate these pages' texts in Romanian: the site's Romanian version has them word for
+        # word (tests_limbi.py has the English one)
+        self.client.cookies["django_language"] = "ro"
 
     def get(self, adresa):
         with redirect_stdout(StringIO()):  # every visit is printed to the terminal; keep tests quiet
@@ -71,13 +77,24 @@ class PaginiTest(TestCase):
         raspuns = self.get("/log?iduri=1&iduri=2&tabel=tot")
         self.assertContains(raspuns, "Pagina a primit 2 parametri: iduri, tabel.")
 
+    def test_accesari_nr(self):
+        """Lab 2: how many since the server started; the table (lab 9) also has the older ones."""
+        for _ in range(3):
+            self.get("/")
+        Accesare.objects.filter(pk=self.vizite()[0].pk).update(data=jurnal.PORNIT_LA - timedelta(hours=1))
+        pagina = self.get("/log?accesari=nr")  # this visit is the fourth
+        self.assertContains(pagina, "De la pornirea serverului, paginile magazinului au avut 3 accesări.")
+        self.assertContains(pagina, "În baza de date, de la ultima arhivare: 4 accesări.")
+
     def test_accesari_detalii_e_lista_neordonata(self):
         self.assertContains(self.get("/log?accesari=detalii"), '<ul class="date-accesari">')
 
     def test_tabel(self):
         self.get("/")
-        tabel = self.get("/log?tabel=id,pagina").context["tabel"]
-        self.assertEqual(tabel["antet"], ["Id", "Pagina"])
+        pagina = self.get("/log?tabel=id,pagina")
+        self.assertEqual(len(pagina.context["tabel"]["antet"]), 2)
+        self.assertContains(pagina, '<th scope="col">Id</th>', html=True)
+        self.assertContains(pagina, '<th scope="col">Pagina</th>', html=True)
         self.assertContains(self.get("/log?tabel=nu_exista"), "Coloane necunoscute: nu_exista.")
 
     def test_pagini_extreme(self):
@@ -92,11 +109,17 @@ class PaginiTest(TestCase):
 
 class CateTest(TestCase):
     def test_romana(self):
-        self.assertEqual(jurnal.cate(1, "accesare", "accesări"), "1 accesare")
-        self.assertEqual(jurnal.cate(5, "accesare", "accesări"), "5 accesări")
-        self.assertEqual(jurnal.cate(20, "accesare", "accesări"), "20 de accesări")
-        self.assertEqual(jurnal.cate(101, "accesare", "accesări"), "101 accesări")
-        self.assertEqual(jurnal.cate(100, "accesare", "accesări"), "100 de accesări")
+        with translation.override("ro"):
+            self.assertEqual(jurnal.cate_accesari(1), "1 accesare")
+            self.assertEqual(jurnal.cate_accesari(0), "0 accesări")
+            self.assertEqual(jurnal.cate_accesari(5), "5 accesări")
+            self.assertEqual(jurnal.cate_accesari(20), "20 de accesări")
+            self.assertEqual(jurnal.cate_accesari(101), "101 accesări")
+            self.assertEqual(jurnal.cate_accesari(100), "100 de accesări")
+            self.assertEqual(jurnal.cati_parametri(1), "1 parametru")
+
+    def test_engleza(self):
+        self.assertEqual([jurnal.cate_accesari(n) for n in (0, 1, 20)], ["0 visits", "1 visit", "20 visits"])
 
 
 class ModeleTest(TestCase):
@@ -270,6 +293,56 @@ class ProduseTest(CuInstrumente):
     def test_sortare_gresita_arata_mesaj(self):
         self.assertContains(self.get("/produse?by=colour"), "not by")
 
+    def test_cardurile(self):
+        """On every page that shows instruments: the name, then right under it the tags. The brand, the
+        condition and the weight are only on the instrument's own page."""
+        for adresa in ("/produse", "/categorii/Guitars", f"/branduri/{self.scump.brand_id}"):
+            with self.subTest(adresa=adresa):
+                carduri = self.get(adresa).content.decode().split('<h2 class="card-nume">')[1:]
+                self.assertTrue(carduri)
+                for card in carduri:
+                    self.assertRegex(card.split("</h2>", 1)[1], r'^\s*<ul class="taguri"')
+
+    def test_partile_paginii_unui_instrument(self):
+        text = self.get(f"/produse/{self.scump.pk}").content.decode()
+        # the instrument, the panel it's bought from, then the description, the table and the tags
+        parti = ['<div class="produs-scena">', '<section class="cumpara"', "<h2>Description</h2>", '<table class="specificatii">']
+        self.assertEqual([text.count(p) for p in parti], [1, 1, 1, 1])
+        self.assertEqual(sorted(parti, key=text.index), parti)
+        self.assertRegex(text, r'(?s)<table class="specificatii">.*?</table>\s*<ul class="taguri"')
+        panou = text.split('<section class="cumpara"')[1].split("</section>")[0]
+        for bucata in ("B dear one</h1>", "Stock: <strong>", "data-cos-produs", 'class="avantaje"'):
+            self.assertIn(bucata, panou)
+
+    def test_informatiile_din_panou(self):
+        """Each row leads to an answer that's on the questions page, and the warranty is the one it says there."""
+        from .models import Instrument
+
+        text = self.get(f"/produse/{self.scump.pk}").content.decode()
+        raspunsuri = re.findall(r'href="/faq#(\w+)"', text)
+        self.assertEqual(raspunsuri, ["livrare", "retur", "garantie", "reglaj"])
+        intrebari = self.get("/faq").content.decode()
+        for raspuns in raspunsuri:
+            self.assertIn(f'<details id="{raspuns}">', intrebari)
+        for stare, garantie in (("new", "2-year warranty"), ("used", "1-year warranty"), ("refurbished", "1-year warranty")):
+            with self.subTest(stare=stare):
+                Instrument.objects.filter(pk=self.scump.pk).update(condition=stare, stock=1)
+                self.assertContains(self.get(f"/produse/{self.scump.pk}"), garantie)
+
+    def test_pagina_unuia_indisponibil(self):
+        from .models import Instrument
+
+        Instrument.objects.filter(pk=self.scump.pk).update(stock=0)
+        pagina = self.get(f"/produse/{self.scump.pk}")
+        self.assertContains(pagina, 'class="buton-secundar-link" href="/categorii/Guitars">See similar instruments</a>')
+        self.assertContains(pagina, "Anywhere in Romania")
+        self.assertNotContains(pagina, "Arrives")  # nothing can be ordered
+        self.assertNotContains(pagina, "data-cos-produs")
+
+    def test_etichetele_de_pe_pagina_marcii(self):
+        """That page has no filters of its own: a tag there opens the whole list, filtered by it."""
+        self.assertContains(self.get(f"/branduri/{self.scump.brand_id}"), 'href="/produse?tag=stage"')
+
     def test_taguri_le_cer_pe_toate(self):
         self.assertEqual(sorted(self.nume(self.get("/produse?tag=beginner&tag=compact"))), ["A cheap one", "D drum"])
         self.assertEqual(self.nume(self.get("/produse?tag=stage")), ["B dear one"])
@@ -368,8 +441,8 @@ class PanouFiltreTest(CuInstrumente):
 
     def test_tagurile_pentru_numarat_in_fereastra(self):
         # the instruments the window counts on: every other filter applies, the tags don't
-        lista = self.get("/produse?tag=stage&pret_min=200").context["taguri_instrumente"]
-        self.assertEqual(len(lista), self.get("/produse?pret_min=200").context["pagina"].paginator.count)
+        lista = self.get("/produse?tag=stage&pret_min=40&moneda=eur").context["taguri_instrumente"]
+        self.assertEqual(len(lista), self.get("/produse?pret_min=40&moneda=eur").context["pagina"].paginator.count)
         self.assertEqual(len(self.get("/produse?tag=stage").context["taguri_instrumente"]),
                          self.get("/produse").context["pagina"].paginator.count)
 
@@ -391,10 +464,12 @@ class PanouFiltreTest(CuInstrumente):
 
     def test_meniul(self):
         raspuns = self.get("/")
-        self.assertContains(raspuns, ">Instrument categories</a>")
-        self.assertContains(raspuns, "All instruments")
-        self.assertContains(raspuns, 'href="/services"')  # Setup and repairs, now under About
-        self.assertNotContains(raspuns, ">Shop</a>")
+        meniu = raspuns.content.decode().split('<nav class="meniu"')[1].split("</nav>")[0]
+        self.assertIn(">Products</a>", meniu)
+        self.assertIn('<li class="submeniu-titlu">Categories</li>', meniu)  # lab 4's section, in the submenu
+        self.assertIn("All instruments", meniu)
+        self.assertIn('href="/services"', meniu)  # Setup and repairs, now under About
+        self.assertEqual((meniu.count('href="/"'), meniu.count(">Home<")), (1, 0))  # the home page: only the logo
 
 
 # =====================================================================================
@@ -406,17 +481,18 @@ class FiltreFormularTest(CuInstrumente):
     """Task 2: the filter form on /produse and the category pages."""
 
     def test_interval_de_pret(self):
-        raspuns = self.get("/produse?pret_min=200&pret_max=600&by=price&sort=a")
+        # in euro, on a page in English: they cost €19.65, €58.94, €98.23 and €176.82 (tests_monede.py has more)
+        raspuns = self.get("/produse?pret_min=40&pret_max=120&moneda=eur&by=price&sort=a")
         self.assertEqual(self.nume(raspuns), ["D drum", "C middle one"])
 
     def test_pret_minim_peste_maxim(self):
-        raspuns = self.get("/produse?pret_min=600&pret_max=200")
+        raspuns = self.get("/produse?pret_min=120&pret_max=40&moneda=eur")
         self.assertContains(raspuns, "The highest price can&#x27;t be lower than the lowest one.")
         self.assertContains(raspuns, "mesaj-error")  # and the error message at the top of the results
         self.assertEqual(self.nume(raspuns), ["B dear one"])  # the wrong maximum is ignored; the minimum applies
 
     def test_mesajele_campurilor_sunt_ale_noastre(self):
-        raspuns = self.get("/produse?nume=x&pret_min=abc&adaugat_de_la=2999-01-01")
+        raspuns = self.get("/produse?nume=x&pret_min=abc&moneda=eur&adaugat_de_la=2999-01-01")
         for text in ("Type at least 2 letters of the name.", "Write the price as a number, like 1500.", "No instrument was added in the future"):
             self.assertContains(raspuns, text)
 
@@ -583,7 +659,7 @@ class ContactTest(CuMesaje, TestCase):
             ({"confirmare_email": "alta@example.com"}, "confirmare_email", "The two email addresses are different."),
             ({"mesaj": "Too short. Popescu"}, "mesaj", "between 5 and 100 words"),
             ({"mesaj": "See https://example.com for the photos please Popescu"}, "mesaj", "Links aren't allowed"),
-            ({"minim_zile_asteptare": "1"}, "minim_zile_asteptare", "For a question, choose at least 2 days."),
+            ({"minim_zile_asteptare": "1"}, "minim_zile_asteptare", "(question), choose at least 2 days."),
             ({"tip_mesaj": "review"}, "departament", "Workshop doesn't handle reviews."),
             ({"tip_mesaj": "neselectat"}, "tip_mesaj", "Choose what kind of message this is."),
             ({"nume": "popescu"}, "nume", "Start with a capital letter."),
@@ -605,7 +681,6 @@ class ContactTest(CuMesaje, TestCase):
         self.assertFalse(self.dosar.exists() and any(self.dosar.rglob("*.json")))  # nothing was saved
 
     def test_codul_expirat(self):
-        from datetime import timedelta
         from unittest import mock
 
         from . import forms
@@ -730,7 +805,7 @@ class InstrumentFormTest(CuInstrumente):
             "name": "Telecaster Thinline", "description": "A semi-hollow Telecaster.",
             "category": self.chitare.pk, "brand": self.ieftin.brand.pk, "condition": "new",
             "distributor": self.ieftin.distributor.pk, "stock": "4", "tags": "Vintage, beginner, vintage",
-            "pret_achizitie": "3500", "adaos": "30",
+            "pret_achizitie": "500", "adaos": "30",
         }
         date_.update(schimbari)
         return date_
@@ -745,15 +820,24 @@ class InstrumentFormTest(CuInstrumente):
         raspuns = self.trimite()
         instrument = Instrument.objects.get(name="Telecaster Thinline")
         self.assertRedirects(raspuns, instrument.get_absolute_url(), fetch_redirect_response=False)
-        self.assertEqual(instrument.price, 4559)  # 3500 + 30% = 4550, ending in 9
+        # typed in euro, on a page in English: 500 × 5.09 = 2545 lei, + 30% = 3308.50, ending in 9
+        self.assertEqual(instrument.price, 3309)
         self.assertEqual(instrument.tags, ["vintage", "beginner"])  # the model's clean() ran too
+
+    def test_pretul_in_lei_pe_pagina_in_romana(self):
+        from .models import Instrument
+
+        self.client.cookies["django_language"] = "ro"
+        self.assertContains(self.get("/produse/adauga"), "Preț de achiziție (lei)")
+        self.trimite(pret_achizitie="3500")
+        self.assertEqual(Instrument.objects.get(name="Telecaster Thinline").price, 4559)  # 3500 + 30% = 4550, ending in 9
 
     def test_validari(self):
         cazuri = [
             ({"name": "TELECASTER"}, "name", "all in capitals"),
             ({"name": "See www.fender.com"}, "name", "Words joined by dots"),
             ({"description": "Details at https://fender.com"}, "description", "Links aren't allowed"),
-            ({"pret_achizitie": "5"}, "pret_achizitie", "between 10 and 100,000"),
+            ({"pret_achizitie": "1"}, "pret_achizitie", "between €2 and €20,000"),
             ({"adaos": "200"}, "adaos", "between 5% and 150%"),
             ({"stock": "500"}, "stock", "more than 200"),
             ({"condition": "used", "adaos": "80"}, "adaos", "60% at most"),
@@ -768,6 +852,7 @@ class InstrumentFormTest(CuInstrumente):
     def test_doar_pentru_personal(self):
         # lab 8: without the permission, the 403 page with the lab's title (tests_permisiuni.py has more)
         self.client.logout()
+        self.client.cookies["django_language"] = "ro"
         self.assertContains(self.client.get("/produse/adauga"), "Eroare adaugare produse", status_code=403)
 
 

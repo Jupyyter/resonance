@@ -1,0 +1,15 @@
+{% extends "instruments/baza.html" %}
+{% load i18n %}
+{# An address that isn't a page of the site. Django looks for this file by its name, and shows it     #}
+{# when DEBUG is off; with DEBUG on, the developer gets Django's own page, with the list of addresses. #}
+
+{% block titlu %}{% translate "Page not found" %} | Resonance{% endblock %}
+
+{% block continut %}
+<section class="in-lucru">
+  <h1>{% translate "Page not found" %}</h1>
+  <p class="introducere">{% translate "There's no page at this address. It may be misspelled, or the page may have been taken down." %}</p>
+  {% url 'instruments:produse' as produse %}
+  <p>{% blocktranslate %}Browse <a href="{{ produse }}">all instruments</a>, or pick a category from the menu.{% endblocktranslate %}</p>
+</section>
+{% endblock %}
