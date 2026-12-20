@@ -57,7 +57,7 @@ Debug messages only show while developing: `settings.py` sets `MESSAGE_LEVEL` to
 | info | /mesaje: "3 messages for Workshop in November 2026." (or "No messages…") | a plain fact about the page |
 | success | contact: "Thank you, Popescu. Your question went to Workshop…" | the message was sent: an action finished well |
 | success | adding: "Fender Jazz Bass is in the shop, at €1,115.72." | the instrument was saved |
-| warning | "Now showing 12 instruments per page instead of 6. On page 2, you may have skipped some…" | it worked, but you may have missed something |
+| warning | "Now showing 18 instruments per page instead of 12. On page 2, you may have skipped some…" | it worked, but you may have missed something |
 | warning | "No instruments match all these filters." | nothing is broken, but the page is empty and you'll want to change something |
 | error | filters with invalid values (price from 5000 to 1000) | some of what you asked for couldn't be done |
 | error | a category page asked to show another category | the address was changed by hand, and the request was refused |
@@ -190,7 +190,7 @@ The model's own rules still apply, through `full_clean()`: a new instrument need
 - **Messages**: on `/produse`, set Price from 5000 and to 1000, then click anywhere else. The price is marked in red with the reason, a red Problem message appears, and the grey dashed Debug message shows the filters that did apply. Close one with its ×.
 - **No reload**: choose a brand and watch the address change while the page stays put. Press Back: the previous list returns.
 - **Reset**: click Reset, then "Keep my filters" (nothing changes), then Reset and "Clear filters" (a Note message).
-- **Paging warning**: go to page 2, choose 12 per page (it applies at once). The sand-coloured Heads up message appears.
+- **Paging warning**: go to page 2, choose 18 per page (it applies at once). The sand-coloured Heads up message appears.
 - **Columns**: choose 1 column: wide cards with the photo on the left.
 - **Hidden category**: on a category page, open the browser's inspector and change the hidden `categorie` input's value to another category, then change any filter. The page refuses and keeps its own category.
 - **Contact**: choose "Review": only Administration and Quality assurance stay in the list. Type part of a CNP and watch the counter. Send with mistakes to show the messages, then a valid one: the Done message appears, and the file is in `instruments/Mesaje_nerezolvate/<department>/`.

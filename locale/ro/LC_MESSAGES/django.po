@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Resonance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 20:32+0200\n"
+"POT-Creation-Date: 2026-12-20 06:55+0200\n"
 "PO-Revision-Date: 2026-12-16 12:00+0200\n"
 "Last-Translator: Resonance\n"
 "Language-Team: Română\n"
@@ -14,7 +14,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?2:1));\n"
+"Plural-Forms: nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?"
+"2:1));\n"
 
 #: instruments/accesari.py:61
 msgid "(no value)"
@@ -52,7 +53,7 @@ msgstr "IP client"
 
 #: instruments/accesari.py:189
 #: instruments/templates/instruments/accesare.html:15
-#: instruments/templates/instruments/baza.html:92
+#: instruments/templates/instruments/baza.html:110
 #: instruments/templates/instruments/log.html:72
 msgid "unknown"
 msgstr "necunoscut"
@@ -73,74 +74,71 @@ msgstr "Data"
 msgid "Parameters"
 msgstr "Parametri"
 
-#: instruments/admin.py:49 instruments/admin.py:50
+#: instruments/admin.py:50 instruments/admin.py:51
 msgid "Resonance back office"
 msgstr "Administrare Resonance"
 
-#: instruments/admin.py:51
+#: instruments/admin.py:52
 msgid "Catalogue and workshop"
 msgstr "Catalogul și atelierul"
 
-#: instruments/admin.py:80
+#: instruments/admin.py:81
 msgid "Searches category names and descriptions. Part of a word is enough."
 msgstr ""
 "Caută în numele și descrierile categoriilor. E de ajuns o parte dintr-un "
 "cuvânt."
 
-#: instruments/admin.py:86 instruments/models.py:78 instruments/models.py:554
+#: instruments/admin.py:87 instruments/models.py:78 instruments/models.py:587
 msgid "colour"
 msgstr "culoare"
 
-#: instruments/admin.py:95 instruments/models.py:368
-#: instruments/models.py:1002
+#: instruments/admin.py:96 instruments/models.py:368 instruments/models.py:1035
 msgid "instruments"
 msgstr "instrumente"
 
-#: instruments/admin.py:107
+#: instruments/admin.py:108
 msgid "Searches brand names and countries, like Fender or Japan."
 msgstr "Caută în numele și țările mărcilor, cum ar fi Fender sau Japan."
 
-#: instruments/admin.py:114
+#: instruments/admin.py:115
 msgid "Searches distributor names and email addresses."
 msgstr "Caută în numele și adresele de email ale distribuitorilor."
 
-#: instruments/admin.py:117 instruments/models.py:213
-#: instruments/models.py:281
+#: instruments/admin.py:118 instruments/models.py:213 instruments/models.py:281
 msgid "price"
 msgstr "preț"
 
-#: instruments/admin.py:131
+#: instruments/admin.py:132
 msgid "Searches service names and descriptions, like setup or frets."
 msgstr ""
 "Caută în numele și descrierile serviciilor, cum ar fi reglaj sau taste."
 
-#: instruments/admin.py:148
-msgid ""
-"Searches instrument names and descriptions, like Stratocaster or maple."
+#: instruments/admin.py:157
+msgid "Searches instrument names and descriptions, like Stratocaster or maple."
 msgstr ""
 "Caută în numele și descrierile instrumentelor, cum ar fi Stratocaster sau "
 "arțar."
 
-#: instruments/admin.py:156
+#: instruments/admin.py:165
 msgid "Price and stock"
 msgstr "Preț și stoc"
 
-#: instruments/admin.py:158
+#: instruments/admin.py:167
 msgid "Details"
 msgstr "Detalii"
 
-#: instruments/admin.py:162
+#: instruments/admin.py:171
 msgid "All optional. They fill the product page and the tag filters."
 msgstr ""
 "Toate sunt opționale. Apar pe pagina produsului și în filtrul de etichete."
 
-#: instruments/admin.py:167 instruments/models.py:312
-#: instruments/templates/instruments/produs.html:35
-#: instruments/templates/instruments/produs.html:57
+#: instruments/admin.py:176 instruments/models.py:312
+#: instruments/templates/instruments/produs.html:64
+#: instruments/templates/instruments/produs.html:78
 msgid "3D model"
 msgstr "Model 3D"
 
-#: instruments/admin.py:170
+#: instruments/admin.py:179
 msgid ""
 "Optional. A .glb file shows on the product page as a model people can turn "
 "and zoom."
@@ -148,42 +146,42 @@ msgstr ""
 "Opțional. Un fișier .glb apare pe pagina produsului ca un model pe care "
 "oamenii îl pot roti și apropia."
 
-#: instruments/admin.py:177 instruments/models.py:97 instruments/models.py:347
+#: instruments/admin.py:186 instruments/models.py:97 instruments/models.py:347
 msgid "category"
 msgstr "categorie"
 
-#: instruments/admin.py:182
+#: instruments/admin.py:191
 msgid "brand country"
 msgstr "țara mărcii"
 
-#: instruments/admin.py:187 instruments/models.py:287
+#: instruments/admin.py:196 instruments/models.py:287
 msgid "stock"
 msgstr "stoc"
 
-#: instruments/admin.py:190
+#: instruments/admin.py:199
 msgid "sold out"
 msgstr "stoc epuizat"
 
-#: instruments/admin.py:192
+#: instruments/admin.py:201
 #: instruments/templates/instruments/emailuri/newsletter.html:37
 #: instruments/templates/instruments/emailuri/newsletter.txt:16
 #, python-format
 msgid "only %(numar)s left"
 msgstr "doar %(numar)s în stoc"
 
-#: instruments/admin.py:195
+#: instruments/admin.py:204
 msgid "Export the selected instruments as CSV"
 msgstr "Exportă instrumentele alese ca CSV"
 
-#: instruments/admin.py:209
+#: instruments/admin.py:218
 msgid "Export the selected instruments as JSON"
 msgstr "Exportă instrumentele alese ca JSON"
 
-#: instruments/admin.py:223
+#: instruments/admin.py:232
 msgid "Mark the selected instruments as sold out"
 msgstr "Marchează instrumentele alese ca epuizate"
 
-#: instruments/admin.py:227
+#: instruments/admin.py:236
 #, python-format
 msgid "%(numar)s instrument marked as sold out."
 msgid_plural "%(numar)s instruments marked as sold out."
@@ -191,139 +189,137 @@ msgstr[0] "%(numar)s instrument marcat ca epuizat."
 msgstr[1] "%(numar)s instrumente marcate ca epuizate."
 msgstr[2] "%(numar)s de instrumente marcate ca epuizate."
 
-#: instruments/admin.py:237
+#: instruments/admin.py:246
 msgid "Searches recording titles and the names of their instruments."
 msgstr "Caută în titlurile înregistrărilor și în numele instrumentelor lor."
 
-#: instruments/admin.py:248
+#: instruments/admin.py:257
 msgid ""
 "Searches department names and their slugs (the name in the /mesaje "
 "addresses)."
 msgstr ""
-"Caută în numele departamentelor și în slugurile lor (numele din adresele "
-"/mesaje)."
+"Caută în numele departamentelor și în slugurile lor (numele din adresele /"
+"mesaje)."
 
-#: instruments/admin.py:257
+#: instruments/admin.py:266
 msgid "Searches the names of the kinds of message and their codes."
 msgstr "Caută în numele tipurilor de mesaje și în codurile lor."
 
-#: instruments/admin.py:262
+#: instruments/admin.py:271
 msgid "Colour"
 msgstr "Culoare"
 
-#: instruments/admin.py:269
+#: instruments/admin.py:278
 msgid "Departments"
 msgstr "Departamente"
 
-#: instruments/admin.py:311
+#: instruments/admin.py:320
 msgid "Searches usernames, names, emails and cities."
 msgstr "Caută în numele de utilizator, nume, adrese de email și orașe."
 
-#: instruments/admin.py:314
+#: instruments/admin.py:323
 msgid "Delivery details"
 msgstr "Date pentru livrare"
 
-#: instruments/admin.py:315
+#: instruments/admin.py:324
 msgid "Email and language (labs 7 and 11)"
 msgstr "Email și limbă (laboratoarele 7 și 11)"
 
-#: instruments/admin.py:316
+#: instruments/admin.py:325
 msgid "Suspended or blocked (labs 7 and 8)"
 msgstr "Suspendat sau blocat (laboratoarele 7 și 8)"
 
-#: instruments/admin.py:320
+#: instruments/admin.py:329
 msgid "Contact and delivery"
 msgstr "Contact și livrare"
 
-#: instruments/admin.py:328
+#: instruments/admin.py:337
 msgid "Name and email"
 msgstr "Nume și email"
 
-#: instruments/admin.py:329
+#: instruments/admin.py:338
 msgid "Blocked"
 msgstr "Blocat"
 
-#: instruments/admin.py:330
+#: instruments/admin.py:339
 msgid "The account"
 msgstr "Contul"
 
-#: instruments/admin.py:334 instruments/models.py:693
+#: instruments/admin.py:343 instruments/models.py:726
 msgid "blocked"
 msgstr "blocat"
 
-#: instruments/admin.py:340
+#: instruments/admin.py:349
 #, python-format
 msgid "since %(data)s"
 msgstr "din %(data)s"
 
-#: instruments/admin.py:379
+#: instruments/admin.py:388
 msgid "Searches the usernames and emails of the profiles' users."
 msgstr "Caută în numele de utilizator și adresele de email ale profilurilor."
 
-#: instruments/admin.py:388
+#: instruments/admin.py:397
 msgid "Searches names, usernames and job titles."
 msgstr "Caută în nume, nume de utilizator și funcții."
 
-#: instruments/admin.py:418
+#: instruments/admin.py:427
 msgid ""
-"Searches the order's number, the email, the customer's name and the "
-"username."
+"Searches the order's number, the email, the customer's name and the username."
 msgstr ""
 "Caută după numărul comenzii, email, numele clientului și numele de "
 "utilizator."
 
-#: instruments/admin.py:428
+#: instruments/admin.py:437
 msgid "customer"
 msgstr "client"
 
-#: instruments/admin.py:432 instruments/facturi.py:171
+#: instruments/admin.py:441 instruments/facturi.py:172
 #: instruments/templates/instruments/comanda_noua.html:191
 #: instruments/templates/instruments/comanda_noua.html:214
 #: instruments/templates/instruments/cos.html:39
 msgid "Total"
 msgstr "Total"
 
-#: instruments/admin.py:445
+#: instruments/admin.py:454
 msgid "Searches usernames, recipients and cities."
 msgstr "Caută în numele de utilizator, destinatari și orașe."
 
-#: instruments/admin.py:454
+#: instruments/admin.py:463
 msgid "Searches instrument names, usernames and the reviews' text."
 msgstr ""
 "Caută în numele instrumentelor, numele de utilizator și textul recenziilor."
 
-#: instruments/admin.py:463 instruments/admin.py:538
+#: instruments/admin.py:472 instruments/admin.py:547
 msgid "Searches instrument names and usernames."
 msgstr "Caută în numele instrumentelor și numele de utilizator."
 
-#: instruments/admin.py:472
+#: instruments/admin.py:481
 msgid "Searches instrument names, usernames, questions and answers."
 msgstr ""
 "Caută în numele instrumentelor, numele de utilizator, întrebări și "
 "răspunsuri."
 
-#: instruments/admin.py:475
+#: instruments/admin.py:484
 msgid "Answered"
 msgstr "Are răspuns"
 
-#: instruments/admin.py:490
+#: instruments/admin.py:499
 msgid "Searches usernames and instrument names."
 msgstr "Caută în numele de utilizator și numele instrumentelor."
 
-#: instruments/admin.py:502
+#: instruments/admin.py:511
 msgid "Searches names, subjects and messages."
 msgstr "Caută în nume, subiecte și mesaje."
 
-#: instruments/admin.py:506 instruments/models.py:98
-#: instruments/models.py:1318
+#: instruments/admin.py:515 instruments/models.py:98 instruments/models.py:1351
 msgid "categories"
 msgstr "categorii"
 
-#: instruments/admin.py:520
+#: instruments/admin.py:529
 msgid "Searches usernames and IP addresses."
 msgstr "Caută în numele de utilizator și adresele IP."
 
-#: instruments/admin.py:556
+#: instruments/admin.py:565
 msgid "Searches the addresses, IP addresses and usernames."
 msgstr "Caută în adresele paginilor, adresele IP și numele de utilizator."
 
@@ -369,36 +365,36 @@ msgstr "De luni până sâmbătă, între 10:00 și 19:00"
 msgid "© %(ani)s %(nume)s. All rights reserved."
 msgstr "© %(ani)s %(nume)s. Toate drepturile rezervate."
 
-#: instruments/context_processors.py:130
-#: instruments/templates/instruments/baza.html:80
+#: instruments/context_processors.py:131
+#: instruments/templates/instruments/baza.html:81
 msgid "Server info"
 msgstr "Informații server"
 
-#: instruments/context_processors.py:130
-#: instruments/templates/instruments/baza.html:81
+#: instruments/context_processors.py:131
+#: instruments/templates/instruments/baza.html:82
 #: instruments/templates/instruments/log.html:5
 #: instruments/templates/instruments/log.html:9
 msgid "Visit log"
 msgstr "Jurnalul accesărilor"
 
-#: instruments/context_processors.py:132
+#: instruments/context_processors.py:133
 #: instruments/templates/instruments/instrument_form.html:5
 #: instruments/templates/instruments/instrument_form.html:8
 #: instruments/templates/instruments/produse.html:30
 msgid "Add an instrument"
 msgstr "Adaugă un instrument"
 
-#: instruments/context_processors.py:134
+#: instruments/context_processors.py:135
 #: instruments/templates/instruments/promotii.html:7
 #: instruments/templates/instruments/promotii.html:10
 msgid "Promotions"
 msgstr "Promoții"
 
-#: instruments/context_processors.py:136
+#: instruments/context_processors.py:137
 msgid "Contact messages"
 msgstr "Mesaje de contact"
 
-#: instruments/context_processors.py:136
+#: instruments/context_processors.py:137
 msgid "Admin"
 msgstr "Administrare"
 
@@ -453,7 +449,7 @@ msgid "Welcome back, %(nume)s."
 msgstr "Bine ai revenit, %(nume)s."
 
 #: instruments/cos.py:150 instruments/forms.py:915 instruments/forms.py:1295
-#: instruments/models.py:818 instruments/models.py:1124
+#: instruments/models.py:851 instruments/models.py:1157
 msgid "Romania"
 msgstr "România"
 
@@ -513,8 +509,8 @@ msgstr ""
 
 #: instruments/emailuri.py:175
 msgid ""
-"We'll email you at every step, and the order's page shows where it is at any"
-" time."
+"We'll email you at every step, and the order's page shows where it is at any "
+"time."
 msgstr ""
 "Îți scriem la fiecare pas, iar pagina comenzii arată oricând unde se află."
 
@@ -545,8 +541,8 @@ msgid ""
 "Your order is out for delivery in %(oras)s. The courier will call "
 "%(telefon)s before coming."
 msgstr ""
-"Comanda ta este în curs de livrare în %(oras)s. Curierul sună la %(telefon)s"
-" înainte să ajungă."
+"Comanda ta este în curs de livrare în %(oras)s. Curierul sună la %(telefon)s "
+"înainte să ajungă."
 
 #: instruments/emailuri.py:195
 #, python-format
@@ -593,7 +589,7 @@ msgstr ""
 msgid "Order %(numar)s is ready to collect"
 msgstr "Comanda %(numar)s poate fi ridicată"
 
-#: instruments/emailuri.py:213 instruments/models.py:916
+#: instruments/emailuri.py:213 instruments/models.py:949
 #: instruments/templates/instruments/comanda_urmarire.html:10
 msgid "Ready to collect"
 msgstr "Gata de ridicat"
@@ -735,8 +731,8 @@ msgstr "Comanda %(numar)s"
 
 #: instruments/emailuri.py:271
 msgid ""
-"Here's the link to your order, as you asked. It shows where the order is and"
-" what you can do with it."
+"Here's the link to your order, as you asked. It shows where the order is and "
+"what you can do with it."
 msgstr ""
 "Iată linkul comenzii tale, așa cum ai cerut. Arată unde se află comanda și "
 "ce poți face cu ea."
@@ -763,7 +759,7 @@ msgstr "Bun venit la %(firma)s: confirmă-ți emailul"
 msgid "Someone is trying to log in to your account"
 msgstr "Cineva încearcă să intre în contul tău"
 
-#: instruments/emailuri.py:316 instruments/templates/instruments/meniu.html:89
+#: instruments/emailuri.py:316 instruments/templates/instruments/meniu.html:101
 #: instruments/templates/instruments/parola.html:6
 #: instruments/templates/instruments/parola.html:10
 #: instruments/templates/instruments/profil.html:49
@@ -828,8 +824,8 @@ msgid ""
 "The button below unlocks it now. It works once, and only until %(data)s, "
 "when the account unlocks by itself anyway."
 msgstr ""
-"Butonul de mai jos îl deblochează acum. Merge o singură dată și doar până pe"
-" %(data)s, când contul se deblochează oricum singur."
+"Butonul de mai jos îl deblochează acum. Merge o singură dată și doar până pe "
+"%(data)s, când contul se deblochează oricum singur."
 
 #: instruments/emailuri.py:361
 msgid "Unlock my account"
@@ -855,8 +851,8 @@ msgid ""
 "A moderator of %(firma)s blocked your account on %(data)s. While it's "
 "blocked, you can't log in."
 msgstr ""
-"Un moderator %(firma)s ți-a blocat contul pe %(data)s. Cât timp este blocat,"
-" nu poți intra în el."
+"Un moderator %(firma)s ți-a blocat contul pe %(data)s. Cât timp este blocat, "
+"nu poți intra în el."
 
 #: instruments/emailuri.py:380
 #, python-format
@@ -864,8 +860,8 @@ msgid ""
 "Your orders keep going as usual, and their links in our emails still work. "
 "To ask why, or to have it unblocked, write to %(email)s."
 msgstr ""
-"Comenzile tale merg mai departe ca de obicei, iar linkurile lor din emailuri"
-" funcționează în continuare. Ca să afli de ce sau ca să ceri deblocarea, "
+"Comenzile tale merg mai departe ca de obicei, iar linkurile lor din emailuri "
+"funcționează în continuare. Ca să afli de ce sau ca să ceri deblocarea, "
 "scrie la %(email)s."
 
 #: instruments/emailuri.py:391 instruments/emailuri.py:392
@@ -884,107 +880,111 @@ msgstr ""
 #: instruments/templates/instruments/login.html:5
 #: instruments/templates/instruments/login.html:8
 #: instruments/templates/instruments/login.html:39
-#: instruments/templates/instruments/meniu.html:101
+#: instruments/templates/instruments/meniu.html:114
 #: instruments/templates/instruments/parola_uitata.html:8
 msgid "Log in"
 msgstr "Intră în cont"
 
-#: instruments/facturi.py:88 instruments/forms.py:184
+#: instruments/facturi.py:89 instruments/forms.py:184
 msgid "Category"
 msgstr "Categorie"
 
-#: instruments/facturi.py:89 instruments/forms.py:192
-#: instruments/templates/instruments/produs.html:129
+#: instruments/facturi.py:90 instruments/forms.py:192
+#: instruments/templates/instruments/produs.html:146
+#: instruments/templates/instruments/produs.html:161
 msgid "Brand"
 msgstr "Marcă"
 
-#: instruments/facturi.py:90 instruments/forms.py:216
-#: instruments/templates/instruments/produs.html:133
+#: instruments/facturi.py:91 instruments/forms.py:216
+#: instruments/templates/instruments/produs.html:147
+#: instruments/templates/instruments/produs.html:165
 msgid "Condition"
 msgstr "Stare"
 
-#: instruments/facturi.py:91 instruments/templates/instruments/produs.html:138
+#: instruments/facturi.py:92 instruments/templates/instruments/produs.html:170
 msgid "Materials"
 msgstr "Materiale"
 
-#: instruments/facturi.py:92 instruments/templates/instruments/produs.html:143
+#: instruments/facturi.py:93 instruments/templates/instruments/produs.html:149
+#: instruments/templates/instruments/produs.html:175
 msgid "Weight"
 msgstr "Greutate"
 
-#: instruments/facturi.py:93 instruments/forms.py:228
-#: instruments/templates/instruments/produs.html:147
+#: instruments/facturi.py:94 instruments/forms.py:228
+#: instruments/templates/instruments/meniu.html:44
+#: instruments/templates/instruments/produs.html:93
+#: instruments/templates/instruments/produs.html:179
 msgid "Left-handed"
 msgstr "Pentru stângaci"
 
-#: instruments/facturi.py:93 instruments/templates/instruments/produs.html:148
-#: instruments/views.py:534
+#: instruments/facturi.py:94 instruments/templates/instruments/produs.html:180
+#: instruments/views.py:558
 msgid "yes"
 msgstr "da"
 
-#: instruments/facturi.py:93 instruments/templates/instruments/produs.html:148
-#: instruments/views.py:534
+#: instruments/facturi.py:94 instruments/templates/instruments/produs.html:180
+#: instruments/views.py:558
 msgid "no"
 msgstr "nu"
 
-#: instruments/facturi.py:94 instruments/forms.py:278
-#: instruments/templates/instruments/card_instrument.html:17
-#: instruments/templates/instruments/produs.html:160
+#: instruments/facturi.py:95 instruments/forms.py:278
+#: instruments/templates/instruments/card_instrument.html:19
+#: instruments/templates/instruments/produs.html:192
 #: instruments/templates/instruments/produse.html:103
 #: instruments/templates/instruments/produse.html:153
 msgid "Tags"
 msgstr "Etichete"
 
-#: instruments/facturi.py:95 instruments/forms.py:200
-#: instruments/templates/instruments/produs.html:151
+#: instruments/facturi.py:96 instruments/forms.py:200
+#: instruments/templates/instruments/produs.html:183
 msgid "Supplied by"
 msgstr "Furnizat de"
 
-#: instruments/facturi.py:110
+#: instruments/facturi.py:111
 msgid "no address given"
 msgstr "fără adresă"
 
-#: instruments/facturi.py:111
+#: instruments/facturi.py:112
 msgid "collected from the shop"
 msgstr "ridicată din magazin"
 
-#: instruments/facturi.py:131
+#: instruments/facturi.py:132
 msgid "INVOICE"
 msgstr "FACTURĂ"
 
-#: instruments/facturi.py:132
+#: instruments/facturi.py:133
 #, python-format
 msgid "no. %(numar)s"
 msgstr "nr. %(numar)s"
 
-#: instruments/facturi.py:145 instruments/forms.py:122
-#: instruments/forms.py:139 instruments/templates/instruments/profil.html:20
+#: instruments/facturi.py:146 instruments/forms.py:122 instruments/forms.py:139
+#: instruments/templates/instruments/profil.html:20
 msgid "Name"
 msgstr "Nume"
 
-#: instruments/facturi.py:146 instruments/forms.py:767
-#: instruments/forms.py:989
+#: instruments/facturi.py:147 instruments/forms.py:767 instruments/forms.py:989
 #: instruments/templates/instruments/emailuri/confirmare.html:19
 #: instruments/templates/instruments/emailuri/confirmare.txt:5
 msgid "Username"
 msgstr "Nume de utilizator"
 
-#: instruments/facturi.py:146
+#: instruments/facturi.py:147
 msgid "ordered without an account"
 msgstr "comandă fără cont"
 
-#: instruments/facturi.py:147 instruments/forms.py:450
-#: instruments/forms.py:770 instruments/forms.py:1114
-#: instruments/forms.py:1378 instruments/templates/instruments/profil.html:21
+#: instruments/facturi.py:148 instruments/forms.py:450 instruments/forms.py:770
+#: instruments/forms.py:1114 instruments/forms.py:1378
+#: instruments/templates/instruments/profil.html:21
 msgid "Email"
 msgstr "Email"
 
-#: instruments/facturi.py:148 instruments/forms.py:459
-#: instruments/forms.py:771 instruments/forms.py:1128
-#: instruments/forms.py:1307 instruments/templates/instruments/profil.html:22
+#: instruments/facturi.py:149 instruments/forms.py:459 instruments/forms.py:771
+#: instruments/forms.py:1128 instruments/forms.py:1307
+#: instruments/templates/instruments/profil.html:22
 msgid "Phone"
 msgstr "Telefon"
 
-#: instruments/facturi.py:149 instruments/forms.py:1120
+#: instruments/facturi.py:150 instruments/forms.py:1120
 #: instruments/forms.py:1294 instruments/forms.py:1297
 #: instruments/templates/instruments/chitanta.html:51
 #: instruments/templates/instruments/comanda.html:102
@@ -996,80 +996,78 @@ msgstr "Telefon"
 msgid "Delivery"
 msgstr "Livrare"
 
-#: instruments/facturi.py:152
+#: instruments/facturi.py:153
 msgid "Order date"
 msgstr "Data comenzii"
 
-#: instruments/facturi.py:153 instruments/forms.py:1376
+#: instruments/facturi.py:154 instruments/forms.py:1376
 msgid "Order number"
 msgstr "Numărul comenzii"
 
-#: instruments/facturi.py:154 instruments/forms.py:1139
-#: instruments/forms.py:1307
-#: instruments/templates/instruments/comanda.html:117
+#: instruments/facturi.py:155 instruments/forms.py:1139
+#: instruments/forms.py:1307 instruments/templates/instruments/comanda.html:117
 #: instruments/templates/instruments/emailuri/comanda.html:56
 msgid "Payment"
 msgstr "Plată"
 
-#: instruments/facturi.py:155
+#: instruments/facturi.py:156
 msgid "Questions or problems"
 msgstr "Întrebări sau probleme"
 
-#: instruments/facturi.py:158
+#: instruments/facturi.py:159
 msgid "BILLED TO"
 msgstr "FACTURAT CĂTRE"
 
-#: instruments/facturi.py:159
+#: instruments/facturi.py:160
 msgid "ORDER"
 msgstr "COMANDA"
 
-#: instruments/facturi.py:171
+#: instruments/facturi.py:172
 #: instruments/templates/instruments/chitanta.html:40
 #: instruments/templates/instruments/comanda.html:81
 msgid "Instrument"
 msgstr "Instrument"
 
-#: instruments/facturi.py:171
+#: instruments/facturi.py:172
 msgid "Qty"
 msgstr "Cant."
 
-#: instruments/facturi.py:171
+#: instruments/facturi.py:172
 msgid "Unit price"
 msgstr "Preț unitar"
 
-#: instruments/facturi.py:197
+#: instruments/facturi.py:198
 msgid "Total to pay"
 msgstr "Total de plată"
 
-#: instruments/facturi.py:199
+#: instruments/facturi.py:200
 msgid "Instruments bought"
 msgstr "Instrumente cumpărate"
 
-#: instruments/facturi.py:210
+#: instruments/facturi.py:211
 #, python-format
 msgid ""
-"Prices include VAT. Delivery is free. Something wrong with this order? Write"
-" to the site's administrator at %(email)s, with the order's number, "
-"%(numar)s."
+"Prices include VAT. Delivery is free. Something wrong with this order? Write "
+"to the site's administrator at %(email)s, with the order's number, %(numar)s."
 msgstr ""
-"Prețurile includ TVA. Livrarea este gratuită. Ceva nu e în regulă cu această"
-" comandă? Scrie administratorului site-ului, la %(email)s, cu numărul "
+"Prețurile includ TVA. Livrarea este gratuită. Ceva nu e în regulă cu această "
+"comandă? Scrie administratorului site-ului, la %(email)s, cu numărul "
 "comenzii, %(numar)s."
 
-#: instruments/facturi.py:216
+#: instruments/facturi.py:217
 #, python-format
 msgid "Invoice %(numar)s"
 msgstr "Factura %(numar)s"
 
-#: instruments/facturi.py:240
+#: instruments/facturi.py:241
 #: instruments/templates/instruments/emailuri/factura.html:6
 #: instruments/templates/instruments/emailuri/factura.txt:1
 #, python-format
 msgid "Your invoice for order %(numar)s"
 msgstr "Factura pentru comanda %(numar)s"
 
-#: instruments/forms.py:122 instruments/templates/instruments/produs.html:82
-#: instruments/templates/instruments/produs.html:83
+#: instruments/forms.py:122 instruments/templates/instruments/produs.html:106
+#: instruments/templates/instruments/produs.html:107
 #: instruments/templates/instruments/produsul_zilei.html:13
 #: instruments/templates/instruments/services.html:17
 msgid "Price"
@@ -1296,8 +1294,7 @@ msgstr "Cele mai noi"
 
 #: instruments/forms.py:287
 #, python-format
-msgid ""
-"Instruments sort by name, price, date added or stock, not by %(value)s."
+msgid "Instruments sort by name, price, date added or stock, not by %(value)s."
 msgstr ""
 "Instrumentele se sortează după nume, preț, data adăugării sau stoc, nu după "
 "%(value)s."
@@ -1358,8 +1355,8 @@ msgstr "Scrie un nume sau o licență, nu doar semne de punctuație."
 #: instruments/forms.py:351
 msgid "No instrument was added in the future: pick today or earlier."
 msgstr ""
-"Niciun instrument nu a fost adăugat în viitor: alege ziua de azi sau una mai"
-" devreme."
+"Niciun instrument nu a fost adăugat în viitor: alege ziua de azi sau una mai "
+"devreme."
 
 #: instruments/forms.py:358
 msgid "The highest price can't be lower than the lowest one."
@@ -1585,8 +1582,7 @@ msgid "For this kind of message (%(tip)s), choose at least %(zile)s day."
 msgid_plural ""
 "For this kind of message (%(tip)s), choose at least %(zile)s days."
 msgstr[0] "Pentru acest tip de mesaj (%(tip)s), alege cel puțin %(zile)s zi."
-msgstr[1] ""
-"Pentru acest tip de mesaj (%(tip)s), alege cel puțin %(zile)s zile."
+msgstr[1] "Pentru acest tip de mesaj (%(tip)s), alege cel puțin %(zile)s zile."
 msgstr[2] ""
 "Pentru acest tip de mesaj (%(tip)s), alege cel puțin %(zile)s de zile."
 
@@ -1927,14 +1923,13 @@ msgstr "Nebifat, ieși din cont când închizi browserul."
 #: instruments/forms.py:977
 msgid "Wrong username or password. Both are case-sensitive."
 msgstr ""
-"Numele de utilizator sau parola sunt greșite. Contează literele mari și "
-"mici."
+"Numele de utilizator sau parola sunt greșite. Contează literele mari și mici."
 
 #: instruments/forms.py:980
 #, python-format
 msgid ""
-"Your account has been blocked by a moderator, so it can't log in. We emailed"
-" you about it; to ask why, write to %(email)s."
+"Your account has been blocked by a moderator, so it can't log in. We emailed "
+"you about it; to ask why, write to %(email)s."
 msgstr ""
 "Contul tău a fost blocat de un moderator, așa că nu poți intra în el. Ți-am "
 "scris despre asta; ca să afli de ce, scrie la %(email)s."
@@ -1945,8 +1940,8 @@ msgid ""
 "Confirm your email address first: open the link we sent to %(email)s when "
 "you signed up."
 msgstr ""
-"Confirmă mai întâi adresa de email: deschide linkul trimis la %(email)s când"
-" ți-ai făcut contul."
+"Confirmă mai întâi adresa de email: deschide linkul trimis la %(email)s când "
+"ți-ai făcut contul."
 
 #: instruments/forms.py:991
 msgid "Type your username."
@@ -2059,8 +2054,7 @@ msgstr "Adresa ta"
 msgid "A new address"
 msgstr "O adresă nouă"
 
-#: instruments/forms.py:1186
-#: instruments/templates/instruments/carduri.html:105
+#: instruments/forms.py:1186 instruments/templates/instruments/carduri.html:105
 #: instruments/templates/instruments/comanda_noua.html:154
 msgid "A new card"
 msgstr "Un card nou"
@@ -2242,16 +2236,15 @@ msgstr "Apare în emailuri, de exemplu: Winter setup week."
 
 #: instruments/forms.py:1428
 msgid ""
-"Goes into every email, after the greeting. Each category's template adds its"
-" own words around it."
+"Goes into every email, after the greeting. Each category's template adds its "
+"own words around it."
 msgstr ""
 "Apare în fiecare email, după salut. Șablonul fiecărei categorii își adaugă "
 "cuvintele în jurul lui."
 
 #: instruments/forms.py:1429
 msgid ""
-"Only the categories with an email template are here. Each gets its own "
-"email."
+"Only the categories with an email template are here. Each gets its own email."
 msgstr ""
 "Sunt aici doar categoriile care au un șablon de email. Fiecare are emailul "
 "ei."
@@ -2306,8 +2299,7 @@ msgstr ""
 #: instruments/forms.py:1468
 #, python-format
 msgid ""
-"Between 1 and %(maxim)s: each account keeps only its last %(pastrate)s "
-"views."
+"Between 1 and %(maxim)s: each account keeps only its last %(pastrate)s views."
 msgstr ""
 "Între 1 și %(maxim)s: fiecare cont păstrează doar ultimele %(pastrate)s "
 "vizualizări."
@@ -2366,8 +2358,7 @@ msgstr "Grilă"
 
 #: instruments/interzis.py:43
 msgid "This address is here only to show the page for forbidden access."
-msgstr ""
-"Această adresă există doar ca să arate pagina pentru accesul interzis."
+msgstr "Această adresă există doar ca să arate pagina pentru accesul interzis."
 
 #: instruments/livrare.py:70
 msgid "Resonance workshop, București"
@@ -2402,16 +2393,16 @@ msgstr "Bani trimiși înapoi"
 msgid "Order received"
 msgstr "Comandă primită"
 
-#: instruments/livrare.py:167 instruments/models.py:914
+#: instruments/livrare.py:167 instruments/models.py:947
 msgid "Being prepared"
 msgstr "În pregătire"
 
-#: instruments/livrare.py:168 instruments/models.py:915
+#: instruments/livrare.py:168 instruments/models.py:948
 msgid "On its way"
 msgstr "Pe drum"
 
 #: instruments/livrare.py:169 instruments/livrare.py:194
-#: instruments/models.py:917
+#: instruments/models.py:950
 msgid "Delivered"
 msgstr "Livrată"
 
@@ -2446,8 +2437,8 @@ msgstr "În curs de livrare"
 #: instruments/middleware.py:104
 #, python-format
 msgid ""
-"Your account has been blocked by a moderator, so you were logged out. To ask"
-" why, write to %(email)s."
+"Your account has been blocked by a moderator, so you were logged out. To ask "
+"why, write to %(email)s."
 msgstr ""
 "Contul tău a fost blocat de un moderator, așa că ai fost scos din el. Ca să "
 "afli de ce, scrie la %(email)s."
@@ -2470,10 +2461,10 @@ msgstr[2] ""
 "Din contul tău lipsesc încă: {ce}. Adaugă-le în <a href=\"{adresa}\">Datele "
 "tale</a>, ca să fie completate automat la comandă."
 
-#: instruments/models.py:65 instruments/models.py:129
-#: instruments/models.py:172 instruments/models.py:208
-#: instruments/models.py:264 instruments/models.py:501
-#: instruments/models.py:548 instruments/models.py:1309
+#: instruments/models.py:65 instruments/models.py:129 instruments/models.py:172
+#: instruments/models.py:208 instruments/models.py:264
+#: instruments/models.py:534 instruments/models.py:581
+#: instruments/models.py:1342
 msgid "name"
 msgstr "nume"
 
@@ -2485,19 +2476,16 @@ msgstr "Există deja o categorie cu acest nume."
 msgid "Give the category a name."
 msgstr "Dă-i categoriei un nume."
 
-#: instruments/models.py:73 instruments/models.py:209
-#: instruments/models.py:271
+#: instruments/models.py:73 instruments/models.py:209 instruments/models.py:271
 msgid "description"
 msgstr "descriere"
 
-#: instruments/models.py:75 instruments/models.py:210
-#: instruments/models.py:502 instruments/models.py:549
-#: instruments/models.py:1315
+#: instruments/models.py:75 instruments/models.py:210 instruments/models.py:535
+#: instruments/models.py:582 instruments/models.py:1348
 msgid "name in Romanian"
 msgstr "nume în română"
 
-#: instruments/models.py:76 instruments/models.py:211
-#: instruments/models.py:274
+#: instruments/models.py:76 instruments/models.py:211 instruments/models.py:274
 msgid "description in Romanian"
 msgstr "descriere în română"
 
@@ -2506,7 +2494,7 @@ msgid "Hex colour used to style this category's pages, like #2D6B5D."
 msgstr ""
 "Culoare hexazecimală pentru paginile acestei categorii, de exemplu #2D6B5D."
 
-#: instruments/models.py:84 instruments/models.py:555
+#: instruments/models.py:84 instruments/models.py:588
 msgid "icon"
 msgstr "pictogramă"
 
@@ -2531,7 +2519,7 @@ msgstr ""
 msgid "This brand already exists."
 msgstr "Această marcă există deja."
 
-#: instruments/models.py:134 instruments/models.py:633
+#: instruments/models.py:134 instruments/models.py:666
 msgid "country"
 msgstr "țară"
 
@@ -2563,8 +2551,8 @@ msgstr "mărci"
 msgid "The founding year must be 1600 or later."
 msgstr "Anul fondării trebuie să fie 1600 sau mai târziu."
 
-#: instruments/models.py:174 instruments/models.py:625
-#: instruments/models.py:944
+#: instruments/models.py:174 instruments/models.py:658
+#: instruments/models.py:977
 msgid "email"
 msgstr "email"
 
@@ -2572,8 +2560,8 @@ msgstr "email"
 msgid "Another distributor already uses this email address."
 msgstr "Un alt distribuitor folosește deja această adresă de email."
 
-#: instruments/models.py:182 instruments/models.py:632
-#: instruments/models.py:781 instruments/models.py:964
+#: instruments/models.py:182 instruments/models.py:665
+#: instruments/models.py:814 instruments/models.py:997
 msgid "phone"
 msgstr "telefon"
 
@@ -2590,8 +2578,7 @@ msgid "distributors"
 msgstr "distribuitori"
 
 #: instruments/models.py:197
-msgid ""
-"A phone number has only digits and spaces, with an optional + in front."
+msgid "A phone number has only digits and spaces, with an optional + in front."
 msgstr "Un număr de telefon are doar cifre și spații, eventual cu + în față."
 
 #: instruments/models.py:216
@@ -2690,7 +2677,7 @@ msgid "Separate them with commas, like: alder, maple, rosewood."
 msgstr ""
 "Separă-le prin virgule, în engleză, de exemplu: alder, maple, rosewood."
 
-#: instruments/models.py:305
+#: instruments/models.py:305 instruments/models.py:449
 msgid "image"
 msgstr "imagine"
 
@@ -2703,13 +2690,13 @@ msgid ""
 "A .glb file (glTF binary), at most 20 MB. People can turn it around on the "
 "product page."
 msgstr ""
-"Un fișier .glb (glTF binar) de cel mult 20 MB. Oamenii îl pot roti pe pagina"
-" produsului."
+"Un fișier .glb (glTF binar) de cel mult 20 MB. Oamenii îl pot roti pe pagina "
+"produsului."
 
 #: instruments/models.py:326
 msgid ""
-"Who made the model, if its licence asks to be credited, like: Ana Pop, CC BY"
-" 4.0. Shown under the model."
+"Who made the model, if its licence asks to be credited, like: Ana Pop, CC BY "
+"4.0. Shown under the model."
 msgstr ""
 "Cine a făcut modelul, dacă licența cere să fie menționat, de exemplu: Ana "
 "Pop, CC BY 4.0. Apare sub model."
@@ -2744,10 +2731,11 @@ msgstr ""
 msgid "Services a buyer can add to this instrument."
 msgstr "Serviciile pe care un cumpărător le poate adăuga la acest instrument."
 
-#: instruments/models.py:367 instruments/models.py:454
-#: instruments/models.py:1158 instruments/models.py:1198
-#: instruments/models.py:1228 instruments/models.py:1252
-#: instruments/models.py:1290 instruments/models.py:1412
+#: instruments/models.py:367 instruments/models.py:448
+#: instruments/models.py:487 instruments/models.py:1191
+#: instruments/models.py:1231 instruments/models.py:1261
+#: instruments/models.py:1285 instruments/models.py:1323
+#: instruments/models.py:1445
 msgid "instrument"
 msgstr "instrument"
 
@@ -2780,130 +2768,160 @@ msgstr "Finisajele acestui model sunt: %(finisaje)s."
 msgid "This model has a single finish: leave this empty."
 msgstr "Acest model are un singur finisaj: lasă gol."
 
-#: instruments/models.py:450
+#: instruments/models.py:451
+msgid "caption"
+msgstr "legendă"
+
+#: instruments/models.py:455
+msgid "What the picture shows, like: Headstock. Screen readers read it out."
+msgstr ""
+"Ce arată fotografia, de exemplu: Cap. Cititoarele de ecran o citesc cu voce "
+"tare."
+
+#: instruments/models.py:457
+msgid "caption in Romanian"
+msgstr "legendă în română"
+
+#: instruments/models.py:458
+msgid "position"
+msgstr "poziție"
+
+#: instruments/models.py:458
+msgid "Lower numbers come first in the gallery."
+msgstr "Numerele mai mici apar primele în galerie."
+
+#: instruments/models.py:461
+msgid "picture"
+msgstr "fotografie"
+
+#: instruments/models.py:462
+msgid "pictures"
+msgstr "fotografii"
+
+#: instruments/models.py:483
 msgid "Clean"
 msgstr "Curat"
 
-#: instruments/models.py:451
+#: instruments/models.py:484
 msgid "Amplified"
 msgstr "Amplificat"
 
-#: instruments/models.py:452
+#: instruments/models.py:485
 msgid "With effects"
 msgstr "Cu efecte"
 
-#: instruments/models.py:456
+#: instruments/models.py:489
 msgid "number"
 msgstr "număr"
 
-#: instruments/models.py:457
+#: instruments/models.py:490
 msgid "1 for the instrument's first recording, 2 for its second, and so on."
 msgstr ""
 "1 pentru prima înregistrare a instrumentului, 2 pentru a doua și așa mai "
 "departe."
 
-#: instruments/models.py:459 instruments/models.py:1137
+#: instruments/models.py:492 instruments/models.py:1170
 msgid "title"
 msgstr "titlu"
 
-#: instruments/models.py:459
+#: instruments/models.py:492
 msgid "Give the recording a title."
 msgstr "Dă-i înregistrării un titlu."
 
-#: instruments/models.py:460
+#: instruments/models.py:493
 msgid "title in Romanian"
 msgstr "titlu în română"
 
-#: instruments/models.py:461
+#: instruments/models.py:494
 msgid "audio file"
 msgstr "fișier audio"
 
-#: instruments/models.py:461
+#: instruments/models.py:494
 msgid "A WAV, MP3 or OGG file."
 msgstr "Un fișier WAV, MP3 sau OGG."
 
-#: instruments/models.py:462
+#: instruments/models.py:495
 msgid "duration (s)"
 msgstr "durată (s)"
 
-#: instruments/models.py:462
+#: instruments/models.py:495
 msgid "Length in seconds."
 msgstr "Durata în secunde."
 
-#: instruments/models.py:463
+#: instruments/models.py:496
 msgid "sound"
 msgstr "sunet"
 
-#: instruments/models.py:466
+#: instruments/models.py:499
 msgid "recording"
 msgstr "înregistrare"
 
-#: instruments/models.py:467
+#: instruments/models.py:500
 msgid "recordings"
 msgstr "înregistrări"
 
-#: instruments/models.py:473
+#: instruments/models.py:506
 msgid "This instrument already has a recording with this number."
 msgstr "Acest instrument are deja o înregistrare cu acest număr."
 
-#: instruments/models.py:478
+#: instruments/models.py:511
 msgid "Recordings are numbered from 1."
 msgstr "Înregistrările sunt numerotate de la 1."
 
-#: instruments/models.py:483
+#: instruments/models.py:516
 msgid "A recording lasts between 1 second and 10 minutes."
 msgstr "O înregistrare durează între 1 secundă și 10 minute."
 
-#: instruments/models.py:501
+#: instruments/models.py:534
 msgid "This department already exists."
 msgstr "Acest departament există deja."
 
-#: instruments/models.py:504
+#: instruments/models.py:537
 msgid "slug"
 msgstr "slug"
 
-#: instruments/models.py:507
+#: instruments/models.py:540
 msgid ""
-"Lowercase letters, digits and hyphens. Names the department's message folder"
-" and its address in /mesaje."
+"Lowercase letters, digits and hyphens. Names the department's message folder "
+"and its address in /mesaje."
 msgstr ""
 "Litere mici, cifre și cratime. Dă numele dosarului cu mesajele "
 "departamentului și adresa lui din /mesaje."
 
-#: instruments/models.py:512
+#: instruments/models.py:545
 msgid "head of the department"
 msgstr "șeful departamentului"
 
-#: instruments/models.py:517
+#: instruments/models.py:550
 msgid "Someone who works in this department. Can stay empty."
 msgstr "Cineva care lucrează în acest departament. Poate rămâne gol."
 
-#: instruments/models.py:521 instruments/models.py:869
+#: instruments/models.py:554 instruments/models.py:902
 msgid "department"
 msgstr "departament"
 
-#: instruments/models.py:522 instruments/models.py:556
+#: instruments/models.py:555 instruments/models.py:589
 msgid "departments"
 msgstr "departamente"
 
-#: instruments/models.py:535
+#: instruments/models.py:568
 #, python-format
 msgid "%(angajat)s works in %(departament)s, not in this department."
 msgstr "%(angajat)s lucrează la %(departament)s, nu în acest departament."
 
-#: instruments/models.py:547
+#: instruments/models.py:580
 msgid "code"
 msgstr "cod"
 
-#: instruments/models.py:547
+#: instruments/models.py:580
 msgid "The value the contact form sends, like review."
 msgstr "Valoarea trimisă de formularul de contact, de exemplu review."
 
-#: instruments/models.py:551
+#: instruments/models.py:584
 msgid "minimum days"
 msgstr "minim de zile"
 
-#: instruments/models.py:552
+#: instruments/models.py:585
 msgid ""
 "The fewest days a sender may choose to wait for an answer to this kind of "
 "message."
@@ -2911,353 +2929,352 @@ msgstr ""
 "Cele mai puține zile pe care cineva le poate alege ca să aștepte răspunsul "
 "la acest tip de mesaj."
 
-#: instruments/models.py:554
+#: instruments/models.py:587
 msgid "Hex colour that marks these messages in /mesaje."
 msgstr "Culoare hexazecimală care marchează aceste mesaje în /mesaje."
 
-#: instruments/models.py:555
+#: instruments/models.py:588
 msgid "Name of a Font Awesome icon, like star."
 msgstr "Numele unei pictograme Font Awesome, de exemplu star."
 
-#: instruments/models.py:559
+#: instruments/models.py:592
 msgid "message type"
 msgstr "tip de mesaj"
 
-#: instruments/models.py:560
+#: instruments/models.py:593
 msgid "message types"
 msgstr "tipuri de mesaje"
 
-#: instruments/models.py:566
+#: instruments/models.py:599
 msgid "The minimum wait is between 1 and 30 days."
 msgstr "Minimul de așteptare este între 1 și 30 de zile."
 
-#: instruments/models.py:627
+#: instruments/models.py:660
 msgid "There's already an account with this email."
 msgstr "Există deja un cont cu acest email."
 
-#: instruments/models.py:635 instruments/models.py:789
+#: instruments/models.py:668 instruments/models.py:822
 msgid "county"
 msgstr "județ"
 
-#: instruments/models.py:639
+#: instruments/models.py:672
 msgid "For Romania, the county, or București. Elsewhere, the region or state."
 msgstr ""
 "Pentru România, județul sau București. În altă parte, regiunea sau statul."
 
-#: instruments/models.py:641 instruments/models.py:788
+#: instruments/models.py:674 instruments/models.py:821
 msgid "city"
 msgstr "oraș"
 
-#: instruments/models.py:643 instruments/models.py:783
+#: instruments/models.py:676 instruments/models.py:816
 msgid "street"
 msgstr "stradă"
 
-#: instruments/models.py:647 instruments/models.py:786
+#: instruments/models.py:680 instruments/models.py:819
 msgid "Street and number, then the building and apartment if there are any."
 msgstr "Strada și numărul, apoi blocul și apartamentul, dacă e cazul."
 
-#: instruments/models.py:651
+#: instruments/models.py:684
 msgid "Google id"
 msgstr "id Google"
 
-#: instruments/models.py:653
+#: instruments/models.py:686
 msgid "GitHub id"
 msgstr "id GitHub"
 
-#: instruments/models.py:656
+#: instruments/models.py:689
 msgid "Stripe customer"
 msgstr "client Stripe"
 
-#: instruments/models.py:662
+#: instruments/models.py:695
 msgid "confirmation code"
 msgstr "cod de confirmare"
 
-#: instruments/models.py:664
+#: instruments/models.py:697
 msgid "email confirmed"
 msgstr "email confirmat"
 
-#: instruments/models.py:665
+#: instruments/models.py:698
 msgid "Until it is, the account can't log in with its password."
 msgstr "Până atunci, nu se poate intra în cont cu parola."
 
-#: instruments/models.py:668
+#: instruments/models.py:701
 msgid "code made at"
 msgstr "codul făcut la"
 
-#: instruments/models.py:673 instruments/models.py:953
+#: instruments/models.py:706 instruments/models.py:986
 msgid "language"
 msgstr "limbă"
 
-#: instruments/models.py:674
+#: instruments/models.py:707
 msgid ""
-"The language of the emails it gets: the last one chosen in the site's "
-"footer."
+"The language of the emails it gets: the last one chosen in the site's footer."
 msgstr ""
 "Limba emailurilor pe care le primește: ultima aleasă în subsolul site-ului."
 
-#: instruments/models.py:678
+#: instruments/models.py:711
 msgid "email me offers"
 msgstr "vrea oferte pe email"
 
-#: instruments/models.py:679
+#: instruments/models.py:712
 msgid "Offers on the kinds of instruments the account looks at, by email."
 msgstr "Oferte pe email la tipurile de instrumente la care se uită contul."
 
-#: instruments/models.py:685
+#: instruments/models.py:718
 msgid "suspended until"
 msgstr "suspendat până la"
 
-#: instruments/models.py:687
+#: instruments/models.py:720
 msgid "unlock code"
 msgstr "cod de deblocare"
 
-#: instruments/models.py:688
+#: instruments/models.py:721
 msgid "unlock email sent at"
 msgstr "email de deblocare trimis la"
 
-#: instruments/models.py:693
+#: instruments/models.py:726
 msgid "A blocked account can't log in. It's told by email."
 msgstr "Într-un cont blocat nu se poate intra. Este anunțat pe email."
 
-#: instruments/models.py:698
+#: instruments/models.py:731
 msgid "missing details to show"
 msgstr "date lipsă de arătat"
 
-#: instruments/models.py:699
+#: instruments/models.py:732
 msgid "missing details last shown"
 msgstr "date lipsă arătate ultima dată"
 
-#: instruments/models.py:700
+#: instruments/models.py:733
 msgid "blocked on"
 msgstr "blocat din"
 
-#: instruments/models.py:703 instruments/models.py:778
-#: instruments/models.py:834 instruments/models.py:865
-#: instruments/models.py:936 instruments/models.py:1197
-#: instruments/models.py:1227 instruments/models.py:1251
+#: instruments/models.py:736 instruments/models.py:811
+#: instruments/models.py:867 instruments/models.py:898
+#: instruments/models.py:969 instruments/models.py:1230
+#: instruments/models.py:1260 instruments/models.py:1284
 msgid "user"
 msgstr "utilizator"
 
-#: instruments/models.py:704
+#: instruments/models.py:737
 msgid "users"
 msgstr "utilizatori"
 
-#: instruments/models.py:779
+#: instruments/models.py:812
 msgid "label"
 msgstr "denumire"
 
-#: instruments/models.py:779
+#: instruments/models.py:812
 msgid "A name for it, like Home or Work."
 msgstr "Un nume pentru ea, de exemplu Acasă sau Serviciu."
 
-#: instruments/models.py:780
+#: instruments/models.py:813
 msgid "recipient"
 msgstr "destinatar"
 
-#: instruments/models.py:780
+#: instruments/models.py:813
 msgid "Who receives the parcel."
 msgstr "Cine primește coletul."
 
-#: instruments/models.py:781
+#: instruments/models.py:814
 msgid "For the courier."
 msgstr "Pentru curier."
 
-#: instruments/models.py:789
+#: instruments/models.py:822
 msgid "The county, or București."
 msgstr "Județul sau București."
 
-#: instruments/models.py:790
+#: instruments/models.py:823
 msgid "default"
 msgstr "implicită"
 
-#: instruments/models.py:791 instruments/models.py:1201
+#: instruments/models.py:824 instruments/models.py:1234
 msgid "created at"
 msgstr "creată la"
 
-#: instruments/models.py:794 instruments/models.py:1388
+#: instruments/models.py:827 instruments/models.py:1421
 msgid "address"
 msgstr "adresă"
 
-#: instruments/models.py:795
+#: instruments/models.py:828
 msgid "addresses"
 msgstr "adrese"
 
-#: instruments/models.py:802
+#: instruments/models.py:835
 msgid "An account has one default address."
 msgstr "Un cont are o singură adresă implicită."
 
-#: instruments/models.py:829
+#: instruments/models.py:862
 msgid "Beginner"
 msgstr "Începător"
 
-#: instruments/models.py:830
+#: instruments/models.py:863
 msgid "Intermediate"
 msgstr "Intermediar"
 
-#: instruments/models.py:831
+#: instruments/models.py:864
 msgid "Advanced"
 msgstr "Avansat"
 
-#: instruments/models.py:832
+#: instruments/models.py:865
 msgid "Professional"
 msgstr "Profesionist"
 
-#: instruments/models.py:835
+#: instruments/models.py:868
 msgid "date of birth"
 msgstr "data nașterii"
 
-#: instruments/models.py:837
+#: instruments/models.py:870
 msgid "level"
 msgstr "nivel"
 
-#: instruments/models.py:841
+#: instruments/models.py:874
 msgid "How well the user plays, so the shop can suggest instruments that fit."
 msgstr ""
 "Cât de bine cântă utilizatorul, ca magazinul să-i poată sugera instrumente "
 "potrivite."
 
-#: instruments/models.py:845
+#: instruments/models.py:878
 msgid "favorite category"
 msgstr "categorie preferată"
 
-#: instruments/models.py:853
+#: instruments/models.py:886
 msgid "profile"
 msgstr "profil"
 
-#: instruments/models.py:854
+#: instruments/models.py:887
 msgid "profiles"
 msgstr "profiluri"
 
-#: instruments/models.py:857
+#: instruments/models.py:890
 #, python-format
 msgid "Profile of %(cont)s"
 msgstr "Profilul lui %(cont)s"
 
-#: instruments/models.py:873
+#: instruments/models.py:906
 msgid "job title"
 msgstr "funcție"
 
-#: instruments/models.py:874
+#: instruments/models.py:907
 msgid "hired on"
 msgstr "angajat la"
 
-#: instruments/models.py:875
+#: instruments/models.py:908
 msgid "salary"
 msgstr "salariu"
 
-#: instruments/models.py:875
+#: instruments/models.py:908
 msgid "Gross, in lei per month."
 msgstr "Brut, în lei pe lună."
 
-#: instruments/models.py:878
+#: instruments/models.py:911
 msgid "employee"
 msgstr "angajat"
 
-#: instruments/models.py:879
+#: instruments/models.py:912
 msgid "employees"
 msgstr "angajați"
 
-#: instruments/models.py:885
+#: instruments/models.py:918
 msgid "The salary must be more than 0."
 msgstr "Salariul trebuie să fie mai mare decât 0."
 
-#: instruments/models.py:913
+#: instruments/models.py:946
 msgid "Waiting for payment"
 msgstr "Așteaptă plata"
 
-#: instruments/models.py:918
+#: instruments/models.py:951
 msgid "Being returned"
 msgstr "În curs de returnare"
 
-#: instruments/models.py:919
+#: instruments/models.py:952
 #: instruments/templates/instruments/comanda_urmarire.html:12
 msgid "Cancelled"
 msgstr "Anulată"
 
-#: instruments/models.py:920
+#: instruments/models.py:953
 msgid "Refunded"
 msgstr "Rambursată"
 
-#: instruments/models.py:923
+#: instruments/models.py:956
 msgid "Card"
 msgstr "Card"
 
-#: instruments/models.py:924
+#: instruments/models.py:957
 msgid "Cash on delivery"
 msgstr "Numerar la livrare"
 
-#: instruments/models.py:925
+#: instruments/models.py:958
 msgid "Bank transfer"
 msgstr "Transfer bancar"
 
-#: instruments/models.py:926
+#: instruments/models.py:959
 msgid "Not chosen"
 msgstr "Nealeasă"
 
-#: instruments/models.py:929
+#: instruments/models.py:962
 msgid "lei"
 msgstr "lei"
 
-#: instruments/models.py:930
+#: instruments/models.py:963
 msgid "euro"
 msgstr "euro"
 
-#: instruments/models.py:933
+#: instruments/models.py:966
 msgid "order number"
 msgstr "numărul comenzii"
 
-#: instruments/models.py:941
+#: instruments/models.py:974
 msgid "Empty for a guest's order."
 msgstr "Gol pentru comanda unui oaspete."
 
-#: instruments/models.py:946
+#: instruments/models.py:979
 msgid ""
 "Where the order's emails go: the account's address, or the one the guest "
 "typed."
 msgstr ""
 "Unde ajung emailurile comenzii: adresa contului sau cea scrisă de oaspete."
 
-#: instruments/models.py:950
+#: instruments/models.py:983
 msgid "secret link's code"
 msgstr "codul linkului secret"
 
-#: instruments/models.py:951
+#: instruments/models.py:984
 msgid "placed at"
 msgstr "plasată la"
 
-#: instruments/models.py:957
+#: instruments/models.py:990
 msgid "currency"
 msgstr "monedă"
 
-#: instruments/models.py:958
+#: instruments/models.py:991
 msgid "Its prices are in this currency."
 msgstr "Prețurile ei sunt în această monedă."
 
-#: instruments/models.py:960
+#: instruments/models.py:993
 msgid "status"
 msgstr "stare"
 
-#: instruments/models.py:961
+#: instruments/models.py:994
 msgid "by courier"
 msgstr "prin curier"
 
-#: instruments/models.py:961
+#: instruments/models.py:994
 msgid "Unticked: collected from the shop."
 msgstr "Nebifat: ridicată din magazin."
 
-#: instruments/models.py:962
+#: instruments/models.py:995
 msgid "payment method"
 msgstr "metodă de plată"
 
-#: instruments/models.py:963
+#: instruments/models.py:996
 msgid "customer's name"
 msgstr "numele clientului"
 
-#: instruments/models.py:968 instruments/taskuri.py:249
+#: instruments/models.py:1001 instruments/taskuri.py:249
 msgid "delivery address"
 msgstr "adresă de livrare"
 
-#: instruments/models.py:970
+#: instruments/models.py:1003
 msgid ""
 "Name, address and phone, as they were when the order was placed. Empty when "
 "collected from the shop."
@@ -3265,103 +3282,103 @@ msgstr ""
 "Numele, adresa și telefonul, așa cum erau când s-a plasat comanda. Gol când "
 "e ridicată din magazin."
 
-#: instruments/models.py:973
+#: instruments/models.py:1006
 msgid "delivery city"
 msgstr "orașul livrării"
 
-#: instruments/models.py:974
+#: instruments/models.py:1007
 msgid "delivery county"
 msgstr "județul livrării"
 
-#: instruments/models.py:979
+#: instruments/models.py:1012
 msgid "Stripe session"
 msgstr "sesiune Stripe"
 
-#: instruments/models.py:980
+#: instruments/models.py:1013
 msgid "Stripe payment"
 msgstr "plată Stripe"
 
-#: instruments/models.py:981
+#: instruments/models.py:1014
 msgid "card"
 msgstr "card"
 
-#: instruments/models.py:981
+#: instruments/models.py:1014
 msgid "The card it was paid with, like Visa •••• 4242."
 msgstr "Cardul cu care s-a plătit, de exemplu Visa •••• 4242."
 
-#: instruments/models.py:982 instruments/templates/instruments/comanda.html:74
+#: instruments/models.py:1015 instruments/templates/instruments/comanda.html:74
 msgid "Stripe's receipt"
 msgstr "Chitanța Stripe"
 
-#: instruments/models.py:982
+#: instruments/models.py:1015
 msgid "Stripe's receipt for the payment."
 msgstr "Chitanța Stripe pentru plată."
 
-#: instruments/models.py:986
+#: instruments/models.py:1019
 msgid "confirmed at"
 msgstr "confirmată la"
 
-#: instruments/models.py:987
+#: instruments/models.py:1020
 msgid ""
 "Paid by card, or placed for cash on delivery: the workshop starts on it."
 msgstr ""
 "Plătită cu cardul sau plasată cu numerar la livrare: atelierul începe să "
 "lucreze la ea."
 
-#: instruments/models.py:989
+#: instruments/models.py:1022
 msgid "paid at"
 msgstr "plătită la"
 
-#: instruments/models.py:990
+#: instruments/models.py:1023
 msgid "delivered at"
 msgstr "livrată la"
 
-#: instruments/models.py:993
+#: instruments/models.py:1026
 msgid "return reason"
 msgstr "motivul returului"
 
-#: instruments/models.py:994
+#: instruments/models.py:1027
 msgid "return started at"
 msgstr "retur început la"
 
-#: instruments/models.py:996
+#: instruments/models.py:1029
 msgid "IBAN for the refund"
 msgstr "IBAN pentru rambursare"
 
-#: instruments/models.py:996
+#: instruments/models.py:1029
 msgid "Paid in cash: where the money goes back to."
 msgstr "Plătită în numerar: contul în care se întorc banii."
 
-#: instruments/models.py:998
+#: instruments/models.py:1031
 msgid "refund id"
 msgstr "id-ul rambursării"
 
-#: instruments/models.py:998
+#: instruments/models.py:1031
 msgid "Stripe's refund (re_...)."
 msgstr "Rambursarea din Stripe (re_...)."
 
-#: instruments/models.py:999
+#: instruments/models.py:1032
 msgid "refund status"
 msgstr "starea rambursării"
 
-#: instruments/models.py:999
+#: instruments/models.py:1032
 msgid "Stripe's: pending, succeeded..."
 msgstr "Cea din Stripe: pending, succeeded..."
 
-#: instruments/models.py:1000
+#: instruments/models.py:1033
 msgid "refunded at"
 msgstr "rambursată la"
 
-#: instruments/models.py:1005 instruments/models.py:1135
-#: instruments/models.py:1157
+#: instruments/models.py:1038 instruments/models.py:1168
+#: instruments/models.py:1190
 msgid "order"
 msgstr "comandă"
 
-#: instruments/models.py:1006
+#: instruments/models.py:1039
 msgid "orders"
 msgstr "comenzi"
 
-#: instruments/models.py:1012
+#: instruments/models.py:1045
 msgid ""
 "The status is placed, processing, shipped, ready, delivered, returning, "
 "cancelled or refunded."
@@ -3369,347 +3386,346 @@ msgstr ""
 "Starea este placed, processing, shipped, ready, delivered, returning, "
 "cancelled sau refunded."
 
-#: instruments/models.py:1018
+#: instruments/models.py:1051
 msgid "Cash on delivery only works with a courier."
 msgstr "Numerarul la livrare merge doar cu un curier."
 
-#: instruments/models.py:1024
+#: instruments/models.py:1057
 msgid "An order needs an email address, for its updates."
-msgstr ""
-"O comandă are nevoie de o adresă de email, pentru noutățile despre ea."
+msgstr "O comandă are nevoie de o adresă de email, pentru noutățile despre ea."
 
-#: instruments/models.py:1029
+#: instruments/models.py:1062
 msgid "A courier delivery needs an address."
 msgstr "O livrare prin curier are nevoie de o adresă."
 
-#: instruments/models.py:1034
+#: instruments/models.py:1067
 msgid "The currency is lei or euro."
 msgstr "Moneda este leu sau euro."
 
-#: instruments/models.py:1112
+#: instruments/models.py:1145
 msgid "Collected"
 msgstr "Ridicată"
 
-#: instruments/models.py:1136
+#: instruments/models.py:1169
 msgid "step"
 msgstr "pas"
 
-#: instruments/models.py:1136
+#: instruments/models.py:1169
 msgid "The step's key in livrare.py, like hub or delivered."
 msgstr "Cheia pasului din livrare.py, de exemplu hub sau delivered."
 
-#: instruments/models.py:1138
+#: instruments/models.py:1171
 msgid "place"
 msgstr "loc"
 
-#: instruments/models.py:1139
+#: instruments/models.py:1172
 msgid "happened at"
 msgstr "s-a întâmplat la"
 
-#: instruments/models.py:1142
+#: instruments/models.py:1175
 msgid "tracking event"
 msgstr "pas al comenzii"
 
-#: instruments/models.py:1143
+#: instruments/models.py:1176
 msgid "tracking events"
 msgstr "pași ai comenzii"
 
-#: instruments/models.py:1159
+#: instruments/models.py:1192
 msgid "quantity"
 msgstr "cantitate"
 
-#: instruments/models.py:1161
+#: instruments/models.py:1194
 msgid "unit price"
 msgstr "preț unitar"
 
-#: instruments/models.py:1164
+#: instruments/models.py:1197
 msgid ""
 "The price when the order was placed, in the order's currency. Later price "
 "changes don't touch it."
 msgstr ""
-"Prețul din momentul comenzii, în moneda ei. Schimbările de preț de după nu-l"
-" ating."
+"Prețul din momentul comenzii, în moneda ei. Schimbările de preț de după nu-l "
+"ating."
 
-#: instruments/models.py:1168
+#: instruments/models.py:1201
 msgid "order item"
 msgstr "instrument din comandă"
 
-#: instruments/models.py:1169
+#: instruments/models.py:1202
 msgid "order items"
 msgstr "instrumente din comandă"
 
-#: instruments/models.py:1174
+#: instruments/models.py:1207
 msgid "This instrument is already in the order: change its quantity instead."
 msgstr "Acest instrument este deja în comandă: schimbă-i cantitatea."
 
-#: instruments/models.py:1178
+#: instruments/models.py:1211
 msgid "The quantity is at least 1."
 msgstr "Cantitatea este cel puțin 1."
 
-#: instruments/models.py:1182
+#: instruments/models.py:1215
 msgid "The price must be more than 0."
 msgstr "Prețul trebuie să fie mai mare decât 0."
 
-#: instruments/models.py:1199 instruments/models.py:1413
-#: instruments/models.py:1417
+#: instruments/models.py:1232 instruments/models.py:1446
+#: instruments/models.py:1450
 msgid "rating"
 msgstr "notă"
 
-#: instruments/models.py:1199
+#: instruments/models.py:1232
 msgid "From 1 to 5 stars."
 msgstr "De la 1 la 5 stele."
 
-#: instruments/models.py:1200 instruments/models.py:1253
+#: instruments/models.py:1233 instruments/models.py:1286
 msgid "text"
 msgstr "text"
 
-#: instruments/models.py:1204
+#: instruments/models.py:1237
 msgid "review"
 msgstr "recenzie"
 
-#: instruments/models.py:1205
+#: instruments/models.py:1238
 msgid "reviews"
 msgstr "recenzii"
 
-#: instruments/models.py:1211
+#: instruments/models.py:1244
 msgid "This user has already reviewed this instrument."
 msgstr "Acest utilizator a scris deja o recenzie la acest instrument."
 
-#: instruments/models.py:1216
+#: instruments/models.py:1249
 msgid "The rating is from 1 to 5 stars."
 msgstr "Nota este de la 1 la 5 stele."
 
-#: instruments/models.py:1221
+#: instruments/models.py:1254
 #, python-format
 msgid "%(nota)s★ for %(instrument)s by %(cont)s"
 msgstr "%(nota)s★ pentru %(instrument)s de la %(cont)s"
 
-#: instruments/models.py:1229
+#: instruments/models.py:1262
 msgid "added at"
 msgstr "adăugat la"
 
-#: instruments/models.py:1230
+#: instruments/models.py:1263
 msgid "price alert"
 msgstr "alertă de preț"
 
-#: instruments/models.py:1230
+#: instruments/models.py:1263
 msgid "Email the user when the price drops."
 msgstr "Trimite-i un email utilizatorului când scade prețul."
 
-#: instruments/models.py:1233
+#: instruments/models.py:1266
 msgid "favorite"
 msgstr "favorit"
 
-#: instruments/models.py:1234
+#: instruments/models.py:1267
 msgid "favorites"
 msgstr "favorite"
 
-#: instruments/models.py:1240
+#: instruments/models.py:1273
 msgid "This instrument is already on the list."
 msgstr "Acest instrument este deja pe listă."
 
-#: instruments/models.py:1245
+#: instruments/models.py:1278
 #, python-format
 msgid "%(instrument)s on %(cont)s's list"
 msgstr "%(instrument)s pe lista lui %(cont)s"
 
-#: instruments/models.py:1254
+#: instruments/models.py:1287
 msgid "asked at"
 msgstr "pusă la"
 
-#: instruments/models.py:1255
+#: instruments/models.py:1288
 msgid "answer"
 msgstr "răspuns"
 
-#: instruments/models.py:1257
+#: instruments/models.py:1290
 msgid "answered by"
 msgstr "răspunde"
 
-#: instruments/models.py:1259
+#: instruments/models.py:1292
 msgid "answered at"
 msgstr "răspuns dat la"
 
-#: instruments/models.py:1262
+#: instruments/models.py:1295
 msgid "question"
 msgstr "întrebare"
 
-#: instruments/models.py:1263
+#: instruments/models.py:1296
 msgid "questions"
 msgstr "întrebări"
 
-#: instruments/models.py:1270
+#: instruments/models.py:1303
 msgid "An answer needs the date it was given, and a date needs an answer."
 msgstr ""
 "Un răspuns are nevoie de data la care a fost dat, iar o dată are nevoie de "
 "un răspuns."
 
-#: instruments/models.py:1275
+#: instruments/models.py:1308
 #, python-format
 msgid "%(cont)s about %(instrument)s"
 msgstr "%(cont)s despre %(instrument)s"
 
-#: instruments/models.py:1289 instruments/models.py:1394
-#: instruments/models.py:1411
+#: instruments/models.py:1322 instruments/models.py:1427
+#: instruments/models.py:1444
 msgid "account"
 msgstr "cont"
 
-#: instruments/models.py:1291
+#: instruments/models.py:1324
 msgid "viewed at"
 msgstr "văzut la"
 
-#: instruments/models.py:1294
+#: instruments/models.py:1327
 msgid "product view"
 msgstr "vizualizare de produs"
 
-#: instruments/models.py:1295
+#: instruments/models.py:1328
 msgid "product views"
 msgstr "vizualizări de produse"
 
-#: instruments/models.py:1302
+#: instruments/models.py:1335
 #, python-format
 msgid "%(cont)s looked at %(instrument)s"
 msgstr "%(cont)s s-a uitat la %(instrument)s"
 
-#: instruments/models.py:1310
+#: instruments/models.py:1343
 msgid "created"
 msgstr "creată la"
 
-#: instruments/models.py:1311
+#: instruments/models.py:1344
 msgid "ends"
 msgstr "se termină la"
 
-#: instruments/models.py:1312
+#: instruments/models.py:1345
 msgid "email subject"
 msgstr "subiectul emailului"
 
-#: instruments/models.py:1313
+#: instruments/models.py:1346
 msgid "message"
 msgstr "mesaj"
 
-#: instruments/models.py:1313
+#: instruments/models.py:1346
 msgid "Goes into every email, under the greeting."
 msgstr "Apare în fiecare email, sub salut."
 
-#: instruments/models.py:1316
+#: instruments/models.py:1349
 msgid "email subject in Romanian"
 msgstr "subiectul emailului în română"
 
-#: instruments/models.py:1317
+#: instruments/models.py:1350
 msgid "message in Romanian"
 msgstr "mesaj în română"
 
-#: instruments/models.py:1320
+#: instruments/models.py:1353
 msgid "views needed"
 msgstr "vizualizări necesare"
 
-#: instruments/models.py:1320
+#: instruments/models.py:1353
 msgid ""
 "Who gets it: accounts with at least this many recent views in the category."
 msgstr ""
 "Cine o primește: conturile cu cel puțin atâtea vizualizări recente în "
 "categorie."
 
-#: instruments/models.py:1322
+#: instruments/models.py:1355
 msgid "emails sent"
 msgstr "emailuri trimise"
 
-#: instruments/models.py:1325
+#: instruments/models.py:1358
 msgid "promotion"
 msgstr "promoție"
 
-#: instruments/models.py:1326
+#: instruments/models.py:1359
 msgid "promotions"
 msgstr "promoții"
 
-#: instruments/models.py:1334
+#: instruments/models.py:1367
 msgid "A promotion ends after it's created."
 msgstr "O promoție se termină după ce a fost creată."
 
-#: instruments/models.py:1339
+#: instruments/models.py:1372
 msgid "At least one view is needed."
 msgstr "E nevoie de cel puțin o vizualizare."
 
-#: instruments/models.py:1366
+#: instruments/models.py:1399
 msgid "username"
 msgstr "nume de utilizator"
 
-#: instruments/models.py:1367
+#: instruments/models.py:1400
 msgid "IP address"
 msgstr "adresă IP"
 
-#: instruments/models.py:1368 instruments/models.py:1390
+#: instruments/models.py:1401 instruments/models.py:1423
 msgid "when"
 msgstr "când"
 
-#: instruments/models.py:1371
+#: instruments/models.py:1404
 msgid "failed login"
 msgstr "încercare eșuată de intrare în cont"
 
-#: instruments/models.py:1372
+#: instruments/models.py:1405
 msgid "failed logins"
 msgstr "încercări eșuate de intrare în cont"
 
-#: instruments/models.py:1376
+#: instruments/models.py:1409
 #, python-format
 msgid "%(cont)s from %(ip)s"
 msgstr "%(cont)s de la %(ip)s"
 
-#: instruments/models.py:1376
+#: instruments/models.py:1409
 msgid "an unknown address"
 msgstr "o adresă necunoscută"
 
-#: instruments/models.py:1387
+#: instruments/models.py:1420
 msgid "client's IP"
 msgstr "IP-ul clientului"
 
-#: instruments/models.py:1388
+#: instruments/models.py:1421
 msgid "The full address, with the query string."
 msgstr "Adresa întreagă, cu tot cu parametri."
 
-#: instruments/models.py:1389
+#: instruments/models.py:1422
 msgid "parameters"
 msgstr "parametri"
 
-#: instruments/models.py:1389
+#: instruments/models.py:1422
 msgid "The query string's values: {\"a\": [\"1\", \"2\"]}."
 msgstr "Valorile parametrilor din adresă: {\"a\": [\"1\", \"2\"]}."
 
-#: instruments/models.py:1398
+#: instruments/models.py:1431
 #: instruments/templates/instruments/accesare.html:35
 #: instruments/templates/instruments/log.html:53
 #: instruments/templates/instruments/log_sql_lista.html:3
 msgid "SQL commands"
 msgstr "Comenzi SQL"
 
-#: instruments/models.py:1401
+#: instruments/models.py:1434
 msgid "visit"
 msgstr "accesare"
 
-#: instruments/models.py:1402
+#: instruments/models.py:1435
 msgid "visits"
 msgstr "accesări"
 
-#: instruments/models.py:1413
+#: instruments/models.py:1446
 msgid "1 to 5 stars."
 msgstr "De la 1 la 5 stele."
 
-#: instruments/models.py:1414
+#: instruments/models.py:1447
 msgid "given on"
 msgstr "dată la"
 
-#: instruments/models.py:1418
+#: instruments/models.py:1451
 msgid "ratings"
 msgstr "note"
 
-#: instruments/models.py:1424
+#: instruments/models.py:1457
 msgid "This account has already rated this instrument."
 msgstr "Acest cont a dat deja o notă acestui instrument."
 
-#: instruments/models.py:1429
+#: instruments/models.py:1462
 msgid "A rating is 1 to 5 stars."
 msgstr "O notă are de la 1 la 5 stele."
 
-#: instruments/models.py:1434
+#: instruments/models.py:1467
 #, python-format
 msgid "%(cont)s gave %(instrument)s %(nota)s/5"
 msgstr "%(cont)s i-a dat instrumentului %(instrument)s nota %(nota)s/5"
@@ -3783,8 +3799,8 @@ msgid ""
 "There's no page at this address. It may be misspelled, or the page may have "
 "been taken down."
 msgstr ""
-"Nu există nicio pagină la această adresă. Poate e scrisă greșit sau pagina a"
-" fost scoasă."
+"Nu există nicio pagină la această adresă. Poate e scrisă greșit sau pagina a "
+"fost scoasă."
 
 #: instruments/templates/404.html:13
 #: instruments/templates/instruments/eroare.html:12
@@ -3805,8 +3821,8 @@ msgid ""
 "The page couldn't be made, and the mistake is ours, not yours. Try again in "
 "a minute."
 msgstr ""
-"Pagina nu a putut fi făcută, iar greșeala e a noastră, nu a ta. Încearcă din"
-" nou peste un minut."
+"Pagina nu a putut fi făcută, iar greșeala e a noastră, nu a ta. Încearcă din "
+"nou peste un minut."
 
 #: instruments/templates/500.html:18
 #: instruments/templates/instruments/403.html:27
@@ -3846,8 +3862,8 @@ msgstr[1] ""
 "În această sesiune ai ajuns de <strong>%(numar)s</strong> ori pe o pagină "
 "interzisă."
 msgstr[2] ""
-"În această sesiune ai ajuns de <strong>%(numar)s</strong> de ori pe o pagină"
-" interzisă."
+"În această sesiune ai ajuns de <strong>%(numar)s</strong> de ori pe o pagină "
+"interzisă."
 
 #: instruments/templates/instruments/403.html:23
 #, python-format
@@ -3892,14 +3908,14 @@ msgid_plural ""
 "There's no visit with the id %(id)s. It was archived (once a month, those "
 "older than %(zile)s days are moved to a zip archive), or it never existed."
 msgstr[0] ""
-"Nu există nicio accesare cu id-ul %(id)s. A fost arhivată (cele mai vechi de"
-" %(zile)s zi se mută lunar într-o arhivă zip), sau nu a existat."
+"Nu există nicio accesare cu id-ul %(id)s. A fost arhivată (cele mai vechi de "
+"%(zile)s zi se mută lunar într-o arhivă zip), sau nu a existat."
 msgstr[1] ""
-"Nu există nicio accesare cu id-ul %(id)s. A fost arhivată (cele mai vechi de"
-" %(zile)s zile se mută lunar într-o arhivă zip), sau nu a existat."
+"Nu există nicio accesare cu id-ul %(id)s. A fost arhivată (cele mai vechi de "
+"%(zile)s zile se mută lunar într-o arhivă zip), sau nu a existat."
 msgstr[2] ""
-"Nu există nicio accesare cu id-ul %(id)s. A fost arhivată (cele mai vechi de"
-" %(zile)s de zile se mută lunar într-o arhivă zip), sau nu a existat."
+"Nu există nicio accesare cu id-ul %(id)s. A fost arhivată (cele mai vechi de "
+"%(zile)s de zile se mută lunar într-o arhivă zip), sau nu a existat."
 
 #: instruments/templates/instruments/accesare.html:42
 msgid "Back to the log"
@@ -3968,8 +3984,8 @@ msgstr "Adresele tale"
 
 #: instruments/templates/instruments/adrese.html:37
 msgid ""
-"At checkout, pick one instead of typing it; the default one is chosen first."
-" Each is saved on its own, not with the button below."
+"At checkout, pick one instead of typing it; the default one is chosen first. "
+"Each is saved on its own, not with the button below."
 msgstr ""
 "La finalizarea comenzii alegi una în loc s-o scrii; cea implicită este "
 "aleasă prima. Fiecare se salvează separat, nu cu butonul de mai jos."
@@ -3978,8 +3994,8 @@ msgstr ""
 msgid ""
 "No saved addresses yet. The one you type at checkout can be kept here too."
 msgstr ""
-"Nicio adresă salvată încă. Cea pe care o scrii la finalizarea comenzii poate"
-" fi păstrată și ea aici."
+"Nicio adresă salvată încă. Cea pe care o scrii la finalizarea comenzii poate "
+"fi păstrată și ea aici."
 
 #: instruments/templates/instruments/adrese.html:48
 #: instruments/templates/instruments/adrese.html:100
@@ -4006,19 +4022,36 @@ msgid "No saved addresses yet."
 msgstr "Nicio adresă salvată încă."
 
 #: instruments/templates/instruments/baza.html:10
-#: instruments/templates/instruments/index.html:11
+#: instruments/templates/instruments/index.html:17
 msgid ""
-"Guitars, basses, keyboards, drums and studio gear, checked and set up in our"
-" Bucharest workshop before they ship."
+"Guitars, basses, keyboards, drums and studio gear, checked and set up in our "
+"Bucharest workshop before they ship."
 msgstr ""
 "Chitări, chitări bas, clape, tobe și echipament de studio, verificate și "
 "reglate în atelierul nostru din București înainte de livrare."
 
-#: instruments/templates/instruments/baza.html:31
+#: instruments/templates/instruments/baza.html:29
 msgid "Skip to content"
 msgstr "Sari la conținut"
 
-#: instruments/templates/instruments/baza.html:47
+#: instruments/templates/instruments/baza.html:36
+msgid "Set up in our workshop before it ships"
+msgstr "Reglat în atelierul nostru înainte de livrare"
+
+#: instruments/templates/instruments/baza.html:37
+msgid "Free delivery in Romania"
+msgstr "Livrare gratuită în România"
+
+#: instruments/templates/instruments/baza.html:38
+#: instruments/templates/instruments/produs.html:127
+#, python-format
+msgid "%(zile)s day to send it back"
+msgid_plural "%(zile)s days to send it back"
+msgstr[0] "%(zile)s zi pentru retur"
+msgstr[1] "%(zile)s zile pentru retur"
+msgstr[2] "%(zile)s de zile pentru retur"
+
+#: instruments/templates/instruments/baza.html:56
 #, python-format
 msgid ""
 "Musical instruments, checked and set up in our Bucharest workshop since "
@@ -4027,50 +4060,105 @@ msgstr ""
 "Instrumente muzicale verificate și reglate în atelierul nostru din "
 "București, din %(an)s."
 
-#: instruments/templates/instruments/baza.html:51
-msgid "Visit or call"
-msgstr "Vino la magazin sau sună"
+#: instruments/templates/instruments/baza.html:57
+msgid "Pay by card, or when it's delivered."
+msgstr "Plătești cu cardul sau la livrare."
 
-#: instruments/templates/instruments/baza.html:61
-msgid "Customer service"
-msgstr "Relații cu clienții"
+#: instruments/templates/instruments/baza.html:60
+msgid "The shop"
+msgstr "Magazinul"
 
-#: instruments/templates/instruments/baza.html:69
+#: instruments/templates/instruments/baza.html:62
+#: instruments/templates/instruments/brand.html:11
+#: instruments/templates/instruments/index.html:102
+#: instruments/templates/instruments/meniu.html:30
+#: instruments/templates/instruments/produs.html:26
+#: instruments/templates/instruments/produse.html:9
+#: instruments/templates/instruments/produse.html:25
+msgid "All instruments"
+msgstr "Toate instrumentele"
+
+#: instruments/templates/instruments/baza.html:63
+#: instruments/templates/instruments/meniu.html:59
+#: instruments/templates/instruments/services.html:4
+#: instruments/templates/instruments/services.html:8
+msgid "Setup and repairs"
+msgstr "Reglaje și reparații"
+
+#: instruments/templates/instruments/baza.html:64
+#: instruments/templates/instruments/despre.html:12
+#: instruments/templates/instruments/meniu.html:57
+msgid "Our story"
+msgstr "Povestea noastră"
+
+#: instruments/templates/instruments/baza.html:65
+#: instruments/templates/instruments/faq.html:4
+#: instruments/templates/instruments/faq.html:9
+#: instruments/templates/instruments/meniu.html:62
+msgid "Questions"
+msgstr "Întrebări"
+
+#: instruments/templates/instruments/baza.html:66
+#: instruments/templates/instruments/contact.html:5
+#: instruments/templates/instruments/meniu.html:66
+msgid "Contact"
+msgstr "Contact"
+
+#: instruments/templates/instruments/baza.html:70
 #: instruments/templates/instruments/comanda.html:19
 #: instruments/templates/instruments/comenzi.html:5
 #: instruments/templates/instruments/comenzi.html:11
-#: instruments/templates/instruments/meniu.html:87
+#: instruments/templates/instruments/meniu.html:99
 #: instruments/templates/instruments/profil.html:46
 msgid "Your orders"
 msgstr "Comenzile tale"
 
-#: instruments/templates/instruments/baza.html:71
+#: instruments/templates/instruments/baza.html:72
 #: instruments/templates/instruments/urmarire.html:5
 #: instruments/templates/instruments/urmarire.html:8
 msgid "Track an order"
 msgstr "Urmărește o comandă"
 
-#: instruments/templates/instruments/baza.html:72
+#: instruments/templates/instruments/baza.html:73
 msgid "Delivery and returns"
 msgstr "Livrare și retururi"
 
-#: instruments/templates/instruments/baza.html:78
+#: instruments/templates/instruments/baza.html:74
+msgid "Warranty"
+msgstr "Garanție"
+
+#: instruments/templates/instruments/baza.html:75
+#: instruments/templates/instruments/date_cont.html:26
+#: instruments/templates/instruments/inregistrare.html:20
+#: instruments/templates/instruments/profil.html:18
+msgid "Your account"
+msgstr "Contul tău"
+
+#: instruments/templates/instruments/baza.html:79
 msgid "This site"
 msgstr "Acest site"
 
-#: instruments/templates/instruments/baza.html:92
+#: instruments/templates/instruments/baza.html:88
+msgid "Visit or call"
+msgstr "Vino la magazin sau sună"
+
+#: instruments/templates/instruments/baza.html:98
+msgid "Customer service"
+msgstr "Relații cu clienții"
+
+#: instruments/templates/instruments/baza.html:110
 msgid "Your IP address:"
 msgstr "IP-ul tău:"
 
-#: instruments/templates/instruments/baza.html:100
+#: instruments/templates/instruments/baza.html:118
 msgid "Switch to the normal version"
 msgstr "Treci la versiunea normală"
 
-#: instruments/templates/instruments/baza.html:102
+#: instruments/templates/instruments/baza.html:120
 msgid "Switch to the lab version"
 msgstr "Treci la versiunea de laborator"
 
-#: instruments/templates/instruments/baza.html:109
+#: instruments/templates/instruments/baza.html:127
 msgid "Language"
 msgstr "Limba"
 
@@ -4106,14 +4194,6 @@ msgstr[2] ""
 #: instruments/templates/instruments/retur.html:9
 msgid "You are here"
 msgstr "Ești aici"
-
-#: instruments/templates/instruments/brand.html:11
-#: instruments/templates/instruments/meniu.html:29
-#: instruments/templates/instruments/produs.html:26
-#: instruments/templates/instruments/produse.html:9
-#: instruments/templates/instruments/produse.html:25
-msgid "All instruments"
-msgstr "Toate instrumentele"
 
 #: instruments/templates/instruments/brand.html:15
 #, python-format
@@ -4169,13 +4249,12 @@ msgstr "Autentificare cu GitHub"
 #: instruments/templates/instruments/butoane_conectare.html:40
 msgid ""
 "Only you see this, while developing: Google's \"G\" is missing from the "
-"Google button. Add it as "
-"<code>instruments/static/imagini/google-g.svg</code> (docs/google.md, step "
-"3)."
+"Google button. Add it as <code>instruments/static/imagini/google-g.svg</"
+"code> (docs/google.md, step 3)."
 msgstr ""
 "Doar tu vezi asta, cât timp dezvolți site-ul: din butonul Google lipsește "
-"„G”-ul lui. Adaugă-l ca <code>instruments/static/imagini/google-g.svg</code>"
-" (docs/google.md, pasul 3)."
+"„G”-ul lui. Adaugă-l ca <code>instruments/static/imagini/google-g.svg</code> "
+"(docs/google.md, pasul 3)."
 
 #: instruments/templates/instruments/camp.html:15
 msgid "From your account. Change it there"
@@ -4190,7 +4269,7 @@ msgstr "%(camp)s: din contul tău. Schimbă-l acolo"
 #: instruments/templates/instruments/comanda.html:17
 #: instruments/templates/instruments/comenzi.html:9
 #: instruments/templates/instruments/date_cont.html:12
-#: instruments/templates/instruments/meniu.html:86
+#: instruments/templates/instruments/meniu.html:98
 #: instruments/templates/instruments/parola.html:9
 #: instruments/templates/instruments/profil.html:5
 #: instruments/templates/instruments/profil.html:31
@@ -4200,10 +4279,9 @@ msgstr "Profilul tău"
 #: instruments/templates/instruments/campuri_profil.html:6
 msgid "Optional, all of it. It helps us suggest instruments that suit you."
 msgstr ""
-"Totul este opțional. Ne ajută să-ți sugerăm instrumente care ți se "
-"potrivesc."
+"Totul este opțional. Ne ajută să-ți sugerăm instrumente care ți se potrivesc."
 
-#: instruments/templates/instruments/card_instrument.html:15
+#: instruments/templates/instruments/card_instrument.html:17
 msgid "with a 3D model"
 msgstr "cu model 3D"
 
@@ -4234,9 +4312,9 @@ msgid ""
 "<code>STRIPE_SECRET_KEY</code>. docs/plati.md shows how to get a free "
 "sandbox key."
 msgstr ""
-"Plățile cu cardul sunt oprite pe această copie a site-ului: în "
-"<code>.env</code> lipsește <code>STRIPE_SECRET_KEY</code>. docs/plati.md "
-"arată cum obții gratuit o cheie de test."
+"Plățile cu cardul sunt oprite pe această copie a site-ului: în <code>.env</"
+"code> lipsește <code>STRIPE_SECRET_KEY</code>. docs/plati.md arată cum obții "
+"gratuit o cheie de test."
 
 #: instruments/templates/instruments/carduri.html:48
 msgid ""
@@ -4588,21 +4666,21 @@ msgstr ""
 #, python-format
 msgid ""
 "You ordered as a guest, so this page is reached only through its link, in "
-"our emails to %(email)s. <a href=\"%(inregistrare)s?comanda=%(cod)s\">Create"
-" an account with that email</a> and your orders, addresses and cards stay "
+"our emails to %(email)s. <a href=\"%(inregistrare)s?comanda=%(cod)s\">Create "
+"an account with that email</a> and your orders, addresses and cards stay "
 "together."
 msgstr ""
 "Ai comandat fără cont, așa că la această pagină se ajunge doar prin linkul "
-"ei, din emailurile trimise la %(email)s. <a "
-"href=\"%(inregistrare)s?comanda=%(cod)s\">Creează un cont cu acel email</a> "
-"și comenzile, adresele și cardurile tale rămân împreună."
+"ei, din emailurile trimise la %(email)s. <a href=\"%(inregistrare)s?"
+"comanda=%(cod)s\">Creează un cont cu acel email</a> și comenzile, adresele "
+"și cardurile tale rămân împreună."
 
 #: instruments/templates/instruments/comanda.html:158
 #, python-format
 msgid ""
-"Questions about this order? Call %(telefon)s or write to <a "
-"href=\"mailto:%(email)s\">%(email)s</a>, and give its number, <span "
-"class=\"numar-comanda\">%(numar)s</span>."
+"Questions about this order? Call %(telefon)s or write to <a href=\"mailto:"
+"%(email)s\">%(email)s</a>, and give its number, <span class=\"numar-"
+"comanda\">%(numar)s</span>."
 msgstr ""
 "Ai întrebări despre această comandă? Sună la %(telefon)s sau scrie la <a "
 "href=\"mailto:%(email)s\">%(email)s</a> și spune numărul ei, <span "
@@ -4623,8 +4701,8 @@ msgstr "Coșul tău"
 #, python-format
 msgid ""
 "Have an account? <a href=\"%(login)s?next=%(comanda_noua)s\">Log in</a> and "
-"your saved addresses and cards are filled in for you. Otherwise, carry on as"
-" a guest: we email you everything."
+"your saved addresses and cards are filled in for you. Otherwise, carry on as "
+"a guest: we email you everything."
 msgstr ""
 "Ai un cont? <a href=\"%(login)s?next=%(comanda_noua)s\">Intră în el</a> și "
 "adresele și cardurile salvate se completează singure. Altfel, continuă fără "
@@ -4632,12 +4710,12 @@ msgstr ""
 
 #: instruments/templates/instruments/comanda_noua.html:33
 msgid ""
-"<strong>Card payments are off on this copy of the site:</strong> "
-"<code>.env</code> has no <code>STRIPE_SECRET_KEY</code>. A free Stripe "
-"sandbox key takes a few minutes: docs/plati.md shows how."
+"<strong>Card payments are off on this copy of the site:</strong> <code>.env</"
+"code> has no <code>STRIPE_SECRET_KEY</code>. A free Stripe sandbox key takes "
+"a few minutes: docs/plati.md shows how."
 msgstr ""
-"<strong>Plățile cu cardul sunt oprite pe această copie a site-ului:</strong>"
-" în <code>.env</code> lipsește <code>STRIPE_SECRET_KEY</code>. O cheie de "
+"<strong>Plățile cu cardul sunt oprite pe această copie a site-ului:</strong> "
+"în <code>.env</code> lipsește <code>STRIPE_SECRET_KEY</code>. O cheie de "
 "test Stripe, gratuită, se obține în câteva minute: docs/plati.md arată cum."
 
 #: instruments/templates/instruments/comanda_noua.html:53
@@ -4843,7 +4921,7 @@ msgstr "Pe drum înapoi la noi"
 
 #: instruments/templates/instruments/comanda_urmarire.html:15
 #: instruments/templates/instruments/comenzi.html:25
-#: instruments/templates/instruments/produs.html:98
+#: instruments/templates/instruments/produs.html:122
 #, python-format
 msgid "Arrives %(cand)s"
 msgstr "Ajunge %(cand)s"
@@ -4867,11 +4945,11 @@ msgstr "Progres"
 
 #: instruments/templates/instruments/comanda_urmarire.html:31
 msgid ""
-"This order has no address, so there's no route to follow, only roughly where"
-" it is."
+"This order has no address, so there's no route to follow, only roughly where "
+"it is."
 msgstr ""
-"Comanda nu are o adresă, așa că nu există un traseu de urmărit, doar stadiul"
-" ei, în mare."
+"Comanda nu are o adresă, așa că nu există un traseu de urmărit, doar stadiul "
+"ei, în mare."
 
 #: instruments/templates/instruments/comanda_urmarire.html:32
 msgid "It updates by itself."
@@ -4970,14 +5048,14 @@ msgid_plural ""
 "<strong>Follow every order in one place,</strong> from our workshop to your "
 "door, and send one back within %(zile)s days."
 msgstr[0] ""
-"<strong>Urmărești toate comenzile într-un singur loc,</strong> din atelierul"
-" nostru până la ușa ta, și le poți trimite înapoi în %(zile)s zi."
+"<strong>Urmărești toate comenzile într-un singur loc,</strong> din atelierul "
+"nostru până la ușa ta, și le poți trimite înapoi în %(zile)s zi."
 msgstr[1] ""
-"<strong>Urmărești toate comenzile într-un singur loc,</strong> din atelierul"
-" nostru până la ușa ta, și le poți trimite înapoi în %(zile)s zile."
+"<strong>Urmărești toate comenzile într-un singur loc,</strong> din atelierul "
+"nostru până la ușa ta, și le poți trimite înapoi în %(zile)s zile."
 msgstr[2] ""
-"<strong>Urmărești toate comenzile într-un singur loc,</strong> din atelierul"
-" nostru până la ușa ta, și le poți trimite înapoi în %(zile)s de zile."
+"<strong>Urmărești toate comenzile într-un singur loc,</strong> din atelierul "
+"nostru până la ușa ta, și le poți trimite înapoi în %(zile)s de zile."
 
 #: instruments/templates/instruments/confirma_mail.html:21
 msgid ""
@@ -4992,8 +5070,8 @@ msgid ""
 "<strong>Get offers by email</strong> on the kinds of instruments you look "
 "at, if you want them."
 msgstr ""
-"<strong>Primești oferte pe email</strong> la tipurile de instrumente la care"
-" te uiți, dacă vrei."
+"<strong>Primești oferte pe email</strong> la tipurile de instrumente la care "
+"te uiți, dacă vrei."
 
 #: instruments/templates/instruments/confirma_mail.html:25
 #: instruments/templates/instruments/confirma_mail.html:34
@@ -5001,7 +5079,7 @@ msgid "Go to your profile"
 msgstr "Mergi la profilul tău"
 
 #: instruments/templates/instruments/confirma_mail.html:26
-#: instruments/templates/instruments/index.html:35
+#: instruments/templates/instruments/index.html:49
 msgid "Browse the instruments"
 msgstr "Vezi instrumentele"
 
@@ -5039,8 +5117,7 @@ msgstr[2] ""
 "Un link de confirmare funcționează %(ore)s de ore, iar acesta e mai vechi."
 
 #: instruments/templates/instruments/confirma_mail.html:38
-msgid ""
-"Get a new one: it goes to the same address, and this one stops working."
+msgid "Get a new one: it goes to the same address, and this one stops working."
 msgstr ""
 "Cere unul nou: ajunge la aceeași adresă, iar acesta nu mai funcționează."
 
@@ -5067,21 +5144,16 @@ msgid ""
 "Log in: if the email isn't confirmed yet, the login page offers to send the "
 "link again."
 msgstr ""
-"Intră în cont: dacă emailul nu e confirmat încă, pagina îți oferă să trimită"
-" linkul din nou."
-
-#: instruments/templates/instruments/contact.html:5
-#: instruments/templates/instruments/meniu.html:56
-msgid "Contact"
-msgstr "Contact"
+"Intră în cont: dacă emailul nu e confirmat încă, pagina îți oferă să trimită "
+"linkul din nou."
 
 #: instruments/templates/instruments/contact.html:6
 msgid ""
 "Write to the Resonance shop: questions, appointments for the workshop, "
 "complaints and reviews."
 msgstr ""
-"Scrie magazinului Resonance: întrebări, programări la atelier, reclamații și"
-" recenzii."
+"Scrie magazinului Resonance: întrebări, programări la atelier, reclamații și "
+"recenzii."
 
 #: instruments/templates/instruments/contact.html:9
 msgid "Contact us"
@@ -5097,8 +5169,8 @@ msgstr ""
 
 #: instruments/templates/instruments/contact.html:10
 msgid ""
-"What your account already has is filled in; the pencil next to it changes it"
-" on your account."
+"What your account already has is filled in; the pencil next to it changes it "
+"on your account."
 msgstr ""
 "Ce are deja contul tău este completat; creionul de alături duce la "
 "schimbarea datelor din cont."
@@ -5116,8 +5188,8 @@ msgstr "Mesajul tău"
 msgid ""
 "Up to 3 images, if they help explain (a photo of the instrument, a receipt)."
 msgstr ""
-"Cel mult 3 imagini, dacă ajută la explicații (o fotografie a instrumentului,"
-" o chitanță)."
+"Cel mult 3 imagini, dacă ajută la explicații (o fotografie a instrumentului, "
+"o chitanță)."
 
 #: instruments/templates/instruments/contact.html:52
 msgid "That's the most a message can carry: 3 images."
@@ -5174,8 +5246,7 @@ msgstr "Cumpără"
 #: instruments/templates/instruments/cos.html:51
 msgid ""
 "Buy places the order right away, without asking for an address or a payment."
-msgstr ""
-"„Cumpără” plasează comanda pe loc, fără să ceară o adresă sau o plată."
+msgstr "„Cumpără” plasează comanda pe loc, fără să ceară o adresă sau o plată."
 
 #: instruments/templates/instruments/cos.html:53
 #, python-format
@@ -5190,8 +5261,8 @@ msgid ""
 "to get it by email too; the cart stays in this browser."
 msgstr ""
 "Nu ești în cont, așa că nu avem un email la care să trimitem factura: o vei "
-"găsi pe pagina comenzii. <a href=\"%(login)s?next=%(cosul)s\">Intră în "
-"cont</a> înainte, ca să vină și pe email; coșul rămâne în acest browser."
+"găsi pe pagina comenzii. <a href=\"%(login)s?next=%(cosul)s\">Intră în cont</"
+"a> înainte, ca să vină și pe email; coșul rămâne în acest browser."
 
 #: instruments/templates/instruments/cos.html:59
 msgid ""
@@ -5204,12 +5275,12 @@ msgstr ""
 #: instruments/templates/instruments/cos.html:63
 #, python-format
 msgid ""
-"No account needed. With one, your addresses and cards are filled in for you:"
-" <a href=\"%(login)s?next=%(cosul)s\">log in</a>; the cart stays in this "
+"No account needed. With one, your addresses and cards are filled in for you: "
+"<a href=\"%(login)s?next=%(cosul)s\">log in</a>; the cart stays in this "
 "browser."
 msgstr ""
-"Nu ai nevoie de cont. Cu unul, adresele și cardurile se completează singure:"
-" <a href=\"%(login)s?next=%(cosul)s\">intră în cont</a>; coșul rămâne în "
+"Nu ai nevoie de cont. Cu unul, adresele și cardurile se completează singure: "
+"<a href=\"%(login)s?next=%(cosul)s\">intră în cont</a>; coșul rămâne în "
 "acest browser."
 
 #: instruments/templates/instruments/cos.html:65
@@ -5242,31 +5313,25 @@ msgstr "Datele tale"
 #: instruments/templates/instruments/date_cont.html:15
 #, python-format
 msgid ""
-"Your account, your profile, and the addresses and cards checkout offers you."
-" The password has <a href=\"%(parola)s\">its own page</a>."
+"Your account, your profile, and the addresses and cards checkout offers you. "
+"The password has <a href=\"%(parola)s\">its own page</a>."
 msgstr ""
 "Contul, profilul și adresele și cardurile pe care ți le oferă finalizarea "
 "comenzii. Parola are <a href=\"%(parola)s\">pagina ei</a>."
-
-#: instruments/templates/instruments/date_cont.html:26
-#: instruments/templates/instruments/inregistrare.html:20
-#: instruments/templates/instruments/profil.html:18
-msgid "Your account"
-msgstr "Contul tău"
 
 #: instruments/templates/instruments/date_cont.html:41
 msgid "Save my details"
 msgstr "Salvează datele"
 
 #: instruments/templates/instruments/despre.html:4
-#: instruments/templates/instruments/meniu.html:44
+#: instruments/templates/instruments/meniu.html:54
 msgid "About"
 msgstr "Despre noi"
 
 #: instruments/templates/instruments/despre.html:5
 msgid ""
-"Who runs Resonance, what happens to an instrument in our workshop, and where"
-" to find us."
+"Who runs Resonance, what happens to an instrument in our workshop, and where "
+"to find us."
 msgstr ""
 "Cine conduce Resonance, ce se întâmplă cu un instrument în atelierul nostru "
 "și unde ne găsești."
@@ -5275,11 +5340,6 @@ msgstr ""
 msgid "About Resonance"
 msgstr "Despre Resonance"
 
-#: instruments/templates/instruments/despre.html:12
-#: instruments/templates/instruments/meniu.html:47
-msgid "Our story"
-msgstr "Povestea noastră"
-
 #: instruments/templates/instruments/despre.html:13
 #, python-format
 msgid ""
@@ -5287,8 +5347,8 @@ msgid ""
 "two musicians who were tired of new guitars arriving with high strings and "
 "sharp fret ends."
 msgstr ""
-"Resonance a început în %(an)s ca un banc de reparații într-un apartament din"
-" București, ținut de doi muzicieni sătui de chitări noi care veneau cu "
+"Resonance a început în %(an)s ca un banc de reparații într-un apartament din "
+"București, ținut de doi muzicieni sătui de chitări noi care veneau cu "
 "corzile prea sus și cu capetele tastelor ascuțite."
 
 #: instruments/templates/instruments/despre.html:14
@@ -5298,11 +5358,11 @@ msgid ""
 "it's packed."
 msgstr ""
 "Din reparații a ieșit un mic magazin, iar din magazin, acest site. Vindem "
-"tot așa cum am început: fiecare instrument trece prin atelier înainte să fie"
-" ambalat."
+"tot așa cum am început: fiecare instrument trece prin atelier înainte să fie "
+"ambalat."
 
 #: instruments/templates/instruments/despre.html:18
-#: instruments/templates/instruments/meniu.html:48
+#: instruments/templates/instruments/meniu.html:58
 msgid "The workshop"
 msgstr "Atelierul"
 
@@ -5336,11 +5396,11 @@ msgid ""
 "guitar tops and violin plates while they carve them."
 msgstr ""
 "Aceeași placă la trei rezonanțe, de la joasă la înaltă. Cu cât frecvența e "
-"mai mare, cu atât figura e mai fină. Lutierii folosesc același truc cu nisip"
-" ca să verifice fețele chitărilor și ale viorilor în timp ce le cioplesc."
+"mai mare, cu atât figura e mai fină. Lutierii folosesc același truc cu nisip "
+"ca să verifice fețele chitărilor și ale viorilor în timp ce le cioplesc."
 
 #: instruments/templates/instruments/despre.html:29
-#: instruments/templates/instruments/meniu.html:50
+#: instruments/templates/instruments/meniu.html:60
 msgid "Visit us"
 msgstr "Vizitează-ne"
 
@@ -5520,13 +5580,13 @@ msgstr "plătită"
 #: instruments/templates/instruments/emailuri/comanda.html:68
 #, python-format
 msgid ""
-"You ordered without an account. <a href=\"%(link_cont)s\" "
-"style=\"color:#2d6b5d;\">Create one with this email</a> and this order joins"
-" it, with your next ones, your addresses and your cards in one place."
+"You ordered without an account. <a href=\"%(link_cont)s\" style=\"color:"
+"#7a5613;\">Create one with this email</a> and this order joins it, with your "
+"next ones, your addresses and your cards in one place."
 msgstr ""
-"Ai comandat fără cont. <a href=\"%(link_cont)s\" "
-"style=\"color:#2d6b5d;\">Creează unul cu acest email</a> și comanda intră în"
-" el, iar următoarele, adresele și cardurile tale stau într-un singur loc."
+"Ai comandat fără cont. <a href=\"%(link_cont)s\" style=\"color:#7a5613;"
+"\">Creează unul cu acest email</a> și comanda intră în el, iar următoarele, "
+"adresele și cardurile tale stau într-un singur loc."
 
 #: instruments/templates/instruments/emailuri/comanda.txt:15
 #, python-format
@@ -5561,12 +5621,12 @@ msgstr "Bun venit la %(firma)s!"
 #: instruments/templates/instruments/emailuri/confirmare.html:15
 #: instruments/templates/instruments/emailuri/confirmare.txt:3
 msgid ""
-"We're glad you're here. Your account is made; one step is left: confirm that"
-" this email address is yours, so the order updates and receipts reach you."
+"We're glad you're here. Your account is made; one step is left: confirm that "
+"this email address is yours, so the order updates and receipts reach you."
 msgstr ""
-"Ne bucurăm că ești aici. Contul tău e făcut; a mai rămas un pas: confirmă că"
-" această adresă de email e a ta, ca noutățile despre comenzi și chitanțele "
-"să ajungă la tine."
+"Ne bucurăm că ești aici. Contul tău e făcut; a mai rămas un pas: confirmă că "
+"această adresă de email e a ta, ca noutățile despre comenzi și chitanțele să "
+"ajungă la tine."
 
 #: instruments/templates/instruments/emailuri/confirmare.html:24
 #: instruments/templates/instruments/emailuri/confirmare.html:28
@@ -5605,8 +5665,8 @@ msgstr[2] ""
 #: instruments/templates/instruments/emailuri/confirmare.html:43
 #, python-format
 msgid ""
-"You get this email because someone signed up at %(firma)s with this address."
-" If it wasn't you, ignore it: without the link, the account can't be used."
+"You get this email because someone signed up at %(firma)s with this address. "
+"If it wasn't you, ignore it: without the link, the account can't be used."
 msgstr ""
 "Primești acest email pentru că cineva și-a făcut un cont la %(firma)s cu "
 "această adresă. Dacă n-ai fost tu, ignoră-l: fără link, contul nu poate fi "
@@ -5667,6 +5727,7 @@ msgstr "Instrumentul săptămânii"
 
 #: instruments/templates/instruments/emailuri/newsletter.html:26
 #: instruments/templates/instruments/emailuri/newsletter.txt:9
+#: instruments/templates/instruments/index.html:130
 msgid "New in the shop"
 msgstr "Noi în magazin"
 
@@ -5720,8 +5781,8 @@ msgid ""
 "You bought it on %(data)s. Now that you've played it for a while, how many "
 "stars would you give it?"
 msgstr ""
-"L-ai cumpărat pe %(data)s. Acum, că ai cântat la el o vreme, câte stele i-ai"
-" da?"
+"L-ai cumpărat pe %(data)s. Acum, că ai cântat la el o vreme, câte stele i-ai "
+"da?"
 
 #: instruments/templates/instruments/emailuri/nota.html:14
 msgid ""
@@ -5746,8 +5807,8 @@ msgstr "Excelent"
 
 #: instruments/templates/instruments/emailuri/nota.html:34
 msgid ""
-"The star you click opens a page on our site with your rating, ready to send."
-" One rating per instrument: once it's in, these emails stop."
+"The star you click opens a page on our site with your rating, ready to send. "
+"One rating per instrument: once it's in, these emails stop."
 msgstr ""
 "Steaua pe care dai clic deschide o pagină de pe site-ul nostru cu nota ta, "
 "gata de trimis. O singură notă pentru fiecare instrument: după ce o dai, "
@@ -5808,8 +5869,7 @@ msgstr ""
 
 #: instruments/templates/instruments/emailuri/parola_uitata.html:25
 msgid ""
-"You get this email because someone asked for a new password for your "
-"account."
+"You get this email because someone asked for a new password for your account."
 msgstr ""
 "Primești acest email pentru că cineva a cerut o parolă nouă pentru contul "
 "tău."
@@ -5831,9 +5891,9 @@ msgid ""
 "way it did on our bench."
 msgstr ""
 "O chitară acustică trăiește din lemn și umiditate. Ale noastre își petrec "
-"zilele în atelier la umiditatea care le place, iar fiecare își are pragurile"
-" verificate și corzile noi înainte să plece, așa că ajunge la tine sunând ca"
-" pe bancul nostru."
+"zilele în atelier la umiditatea care le place, iar fiecare își are pragurile "
+"verificate și corzile noi înainte să plece, așa că ajunge la tine sunând ca "
+"pe bancul nostru."
 
 #: instruments/templates/instruments/emailuri/promotii/acoustic-guitars.txt:12
 msgid "See the acoustic guitars"
@@ -5883,8 +5943,8 @@ msgid ""
 msgstr ""
 "La o chitară bas, corzile joase arată orice greșeală de reglaj. Ale noastre "
 "au tija gâtului, înălțimea corzilor și intonația reglate în atelier, iar "
-"dozele echilibrate de la o coardă la alta, așa că notele joase sunt egale și"
-" nimic nu bâzâie."
+"dozele echilibrate de la o coardă la alta, așa că notele joase sunt egale și "
+"nimic nu bâzâie."
 
 #: instruments/templates/instruments/emailuri/promotii/basses.txt:12
 msgid "See the basses"
@@ -5895,8 +5955,8 @@ msgid ""
 "You get this email because you looked at basses on our site, and your "
 "account takes offers."
 msgstr ""
-"Primești acest email pentru că te-ai uitat la chitări bas pe site-ul nostru,"
-" iar contul tău acceptă oferte."
+"Primești acest email pentru că te-ai uitat la chitări bas pe site-ul nostru, "
+"iar contul tău acceptă oferte."
 
 #: instruments/templates/instruments/emailuri/promotii/drums-and-percussion.txt:8
 #, python-format
@@ -5974,8 +6034,8 @@ msgstr "Te-ai uitat în ultima vreme la clape și sintetizatoare."
 
 #: instruments/templates/instruments/emailuri/promotii/keyboards-and-synthesizers.txt:10
 msgid ""
-"Every keyboard we send is switched on and played in our workshop first: each"
-" key, the pedals and the outputs are checked, and the latest firmware is "
+"Every keyboard we send is switched on and played in our workshop first: each "
+"key, the pedals and the outputs are checked, and the latest firmware is "
 "installed, so it's ready for the stage or the studio the day it arrives."
 msgstr ""
 "Fiecare instrument cu clape pe care îl trimitem este pornit și încercat "
@@ -6037,8 +6097,8 @@ msgstr ""
 #: instruments/templates/instruments/emailuri/suspendat.txt:5
 #, python-format
 msgid ""
-"Someone typed a wrong password for your account %(incercari)s times in a few"
-" minutes. To stop the guessing, we suspended the account: nobody can log in "
+"Someone typed a wrong password for your account %(incercari)s times in a few "
+"minutes. To stop the guessing, we suspended the account: nobody can log in "
 "to it, you included."
 msgstr ""
 "Cineva a scris o parolă greșită pentru contul tău de %(incercari)s ori în "
@@ -6084,12 +6144,6 @@ msgstr ""
 "Se deblochează singur pe %(pana_la)s. Ca să-l deblochezi mai devreme, cere "
 "un link de deblocare pe email:"
 
-#: instruments/templates/instruments/faq.html:4
-#: instruments/templates/instruments/faq.html:9
-#: instruments/templates/instruments/meniu.html:52
-msgid "Questions"
-msgstr "Întrebări"
-
 #: instruments/templates/instruments/faq.html:5
 msgid "Returns, shipping, setups and trying instruments at Resonance."
 msgstr "Retururi, livrare, reglaje și încercarea instrumentelor la Resonance."
@@ -6109,14 +6163,14 @@ msgstr "Am nevoie de cont ca să comand?"
 #: instruments/templates/instruments/faq.html:17
 msgid ""
 "No. Order as a guest with your email address: the confirmation and every "
-"update come there, each with a link to your order. With an account, all your"
-" orders stay in one place, and your addresses and cards are filled in for "
-"you at checkout."
+"update come there, each with a link to your order. With an account, all your "
+"orders stay in one place, and your addresses and cards are filled in for you "
+"at checkout."
 msgstr ""
-"Nu. Comandă fără cont, cu adresa ta de email: confirmarea și toate noutățile"
-" vin acolo, fiecare cu un link spre comandă. Cu un cont, toate comenzile "
-"stau într-un singur loc, iar adresele și cardurile se completează singure la"
-" finalizarea comenzii."
+"Nu. Comandă fără cont, cu adresa ta de email: confirmarea și toate noutățile "
+"vin acolo, fiecare cu un link spre comandă. Cu un cont, toate comenzile stau "
+"într-un singur loc, iar adresele și cardurile se completează singure la "
+"finalizarea comenzii."
 
 #: instruments/templates/instruments/faq.html:20
 msgid "Where is my order?"
@@ -6127,14 +6181,14 @@ msgstr "Unde este comanda mea?"
 msgid ""
 "Its page shows every step, from our workshop to your door, with when it "
 "should arrive. Open it from any of our emails, or from <a "
-"href=\"%(comenzi)s\">Your orders</a> if you have an account. Lost the email?"
-" <a href=\"%(urmarire)s\">Track an order</a> sends the link again."
+"href=\"%(comenzi)s\">Your orders</a> if you have an account. Lost the email? "
+"<a href=\"%(urmarire)s\">Track an order</a> sends the link again."
 msgstr ""
-"Pagina ei arată fiecare pas, din atelierul nostru până la ușa ta, și când ar"
-" trebui să ajungă. Deschide-o din oricare dintre emailurile noastre sau din "
+"Pagina ei arată fiecare pas, din atelierul nostru până la ușa ta, și când ar "
+"trebui să ajungă. Deschide-o din oricare dintre emailurile noastre sau din "
 "<a href=\"%(comenzi)s\">Comenzile tale</a>, dacă ai cont. Ai pierdut "
-"emailul? <a href=\"%(urmarire)s\">Urmărește o comandă</a> trimite linkul din"
-" nou."
+"emailul? <a href=\"%(urmarire)s\">Urmărește o comandă</a> trimite linkul din "
+"nou."
 
 #: instruments/templates/instruments/faq.html:24
 msgid "Can I cancel an order?"
@@ -6156,24 +6210,24 @@ msgstr "Pot returna un instrument?"
 #, python-format
 msgid ""
 "Yes, within %(zile)s day of delivery, for all your money back. Open the "
-"order and choose \"Send it back\": a courier collects it, free, and once our"
-" workshop has checked it, the money goes back to your card, or by bank "
+"order and choose \"Send it back\": a courier collects it, free, and once our "
+"workshop has checked it, the money goes back to your card, or by bank "
 "transfer if you paid in cash."
 msgid_plural ""
 "Yes, within %(zile)s days of delivery, for all your money back. Open the "
-"order and choose \"Send it back\": a courier collects it, free, and once our"
-" workshop has checked it, the money goes back to your card, or by bank "
+"order and choose \"Send it back\": a courier collects it, free, and once our "
+"workshop has checked it, the money goes back to your card, or by bank "
 "transfer if you paid in cash."
 msgstr[0] ""
 "Da, în %(zile)s zi de la livrare, pentru toți banii. Deschide comanda și "
 "alege „Trimite-o înapoi”: un curier o ridică gratuit, iar după ce atelierul "
-"nostru o verifică, banii se întorc pe card sau prin transfer bancar, dacă ai"
-" plătit în numerar."
+"nostru o verifică, banii se întorc pe card sau prin transfer bancar, dacă ai "
+"plătit în numerar."
 msgstr[1] ""
 "Da, în %(zile)s zile de la livrare, pentru toți banii. Deschide comanda și "
 "alege „Trimite-o înapoi”: un curier o ridică gratuit, iar după ce atelierul "
-"nostru o verifică, banii se întorc pe card sau prin transfer bancar, dacă ai"
-" plătit în numerar."
+"nostru o verifică, banii se întorc pe card sau prin transfer bancar, dacă ai "
+"plătit în numerar."
 msgstr[2] ""
 "Da, în %(zile)s de zile de la livrare, pentru toți banii. Deschide comanda "
 "și alege „Trimite-o înapoi”: un curier o ridică gratuit, iar după ce "
@@ -6189,13 +6243,13 @@ msgid ""
 "Yes, counted from the day it arrives: two years for a new instrument, one "
 "year for a used or refurbished one. If something stops working in normal "
 "use, we repair it or replace it, free: call or email us with the order's "
-"number. Strings, drumheads and other parts that wear out with playing aren't"
-" covered."
+"number. Strings, drumheads and other parts that wear out with playing aren't "
+"covered."
 msgstr ""
 "Da, din ziua în care ajunge: doi ani pentru un instrument nou, un an pentru "
 "unul folosit sau recondiționat. Dacă ceva nu mai merge, deși l-ai folosit "
-"normal, îl reparăm sau îl înlocuim gratuit: sună-ne sau scrie-ne, cu numărul"
-" comenzii. Nu acoperă corzile, fețele de tobă și alte piese care se uzează "
+"normal, îl reparăm sau îl înlocuim gratuit: sună-ne sau scrie-ne, cu numărul "
+"comenzii. Nu acoperă corzile, fețele de tobă și alte piese care se uzează "
 "din cântat."
 
 #: instruments/templates/instruments/faq.html:37
@@ -6219,8 +6273,8 @@ msgstr "Cât costă livrarea și cum plătesc?"
 
 #: instruments/templates/instruments/faq.html:43
 msgid ""
-"Delivery is free anywhere in Romania. Pay by card when you order, or in cash"
-" to the courier. Collecting it from the shop is free too, paid by card."
+"Delivery is free anywhere in Romania. Pay by card when you order, or in cash "
+"to the courier. Collecting it from the shop is free too, paid by card."
 msgstr ""
 "Livrarea este gratuită oriunde în România. Plătești cu cardul când comanzi "
 "sau în numerar la curier. Și ridicarea din magazin este gratuită, cu plata "
@@ -6247,8 +6301,8 @@ msgstr "Pot încerca un instrument înainte să-l cumpăr?"
 
 #: instruments/templates/instruments/faq.html:51
 msgid ""
-"Yes, in the showroom during opening hours. Call ahead for a particular model"
-" and we'll have it tuned and waiting."
+"Yes, in the showroom during opening hours. Call ahead for a particular model "
+"and we'll have it tuned and waiting."
 msgstr ""
 "Da, în sala de expoziție, în timpul programului. Sună înainte pentru un "
 "anumit model și îl găsești acordat, gata de cântat."
@@ -6294,41 +6348,65 @@ msgstr ""
 "ce face atelierul la <a href=\"%(servicii)s\">reglaje și reparații</a> sau "
 "te poți întoarce la <a href=\"%(acasa)s\">prima pagină</a>."
 
-#: instruments/templates/instruments/index.html:10
+#: instruments/templates/instruments/index.html:16
 msgid "Resonance | Musical instruments, set up before they ship"
 msgstr "Resonance | Instrumente muzicale, reglate înainte de livrare"
 
-#: instruments/templates/instruments/index.html:23
+#: instruments/templates/instruments/index.html:32
 #, python-format
 msgid "50%% off offer"
 msgstr "Ofertă reducere 50%%"
 
-#: instruments/templates/instruments/index.html:26
+#: instruments/templates/instruments/index.html:35
 msgid "Hide the offer"
 msgstr "Ascunde oferta"
 
-#: instruments/templates/instruments/index.html:33
+#: instruments/templates/instruments/index.html:45
+#, python-format
+msgid "Bucharest workshop · since %(an)s"
+msgstr "Atelier în București · din %(an)s"
+
+#: instruments/templates/instruments/index.html:46
 msgid "Instruments that arrive ready to play"
 msgstr "Instrumente care sosesc gata de cântat"
 
-#: instruments/templates/instruments/index.html:41
+#: instruments/templates/instruments/index.html:47
+msgid ""
+"Guitars, basses, keyboards and drums. Each one goes through our workshop "
+"before it ships: strung, adjusted and checked by a technician."
+msgstr ""
+"Chitări, chitări bas, clape și tobe. Fiecare trece prin atelierul nostru "
+"înainte de livrare: cu corzi noi, reglat și verificat de un tehnician."
+
+#: instruments/templates/instruments/index.html:50
+msgid "What a setup covers"
+msgstr "Ce include un reglaj"
+
+#: instruments/templates/instruments/index.html:58
+msgid "Just in"
+msgstr "Abia sosit"
+
+#: instruments/templates/instruments/index.html:72
+msgid "About this project"
+msgstr "Despre acest proiect"
+
+#: instruments/templates/instruments/index.html:78
 #, python-format
 msgid "Local time in %(oras)s:"
 msgstr "Ora locală în %(oras)s:"
 
-#: instruments/templates/instruments/index.html:43
+#: instruments/templates/instruments/index.html:80
 #, python-format
 msgid "time zone %(fus)s, %(abreviere)s"
 msgstr "fusul orar %(fus)s, %(abreviere)s"
 
-#: instruments/templates/instruments/index.html:49
-msgid ""
-"Pale sand on a dark square plate, gathered into loops and curving lines"
+#: instruments/templates/instruments/index.html:86
+msgid "Pale sand on a dark square plate, gathered into loops and curving lines"
 msgstr ""
 "Nisip deschis la culoare pe o placă pătrată închisă, adunat în bucle și "
 "linii curbe"
 
-#: instruments/templates/instruments/index.html:50
+#: instruments/templates/instruments/index.html:87
 msgid ""
 "Sand on a vibrating plate gathers where the plate stays still. Every "
 "resonance draws its own figure."
@@ -6336,11 +6414,15 @@ msgstr ""
 "Pe o placă ce vibrează, nisipul se adună acolo unde placa stă nemișcată. "
 "Fiecare rezonanță își desenează propria figură."
 
-#: instruments/templates/instruments/index.html:58
+#: instruments/templates/instruments/index.html:99
 msgid "What we sell"
 msgstr "Ce vindem"
 
-#: instruments/templates/instruments/index.html:66
+#: instruments/templates/instruments/index.html:100
+msgid "Shop by category"
+msgstr "Alege după categorie"
+
+#: instruments/templates/instruments/index.html:116
 #, python-format
 msgid "%(numar)s instrument in the shop"
 msgid_plural "%(numar)s instruments in the shop"
@@ -6348,21 +6430,33 @@ msgstr[0] "%(numar)s instrument în magazin"
 msgstr[1] "%(numar)s instrumente în magazin"
 msgstr[2] "%(numar)s de instrumente în magazin"
 
-#: instruments/templates/instruments/index.html:74
+#: instruments/templates/instruments/index.html:129
+msgid "Just arrived"
+msgstr "Abia sosite"
+
+#: instruments/templates/instruments/index.html:132
+msgid "See everything new"
+msgstr "Vezi tot ce e nou"
+
+#: instruments/templates/instruments/index.html:144
+msgid "On every instrument's page"
+msgstr "Pe pagina fiecărui instrument"
+
+#: instruments/templates/instruments/index.html:145
 msgid "Look and listen before you buy"
 msgstr "Privește și ascultă înainte să cumperi"
 
-#: instruments/templates/instruments/index.html:76
+#: instruments/templates/instruments/index.html:146
 msgid ""
-"Each product page has a <strong>3D model</strong> of the instrument. Turn it"
-" around, zoom in on the headstock or the controls, and check the finish from"
-" every side."
+"Each product page has a <strong>3D model</strong> of the instrument. Turn it "
+"around, zoom in on the headstock or the controls, and check the finish from "
+"every side."
 msgstr ""
 "Pagina fiecărui produs are un <strong>model 3D</strong> al instrumentului. "
 "Rotește-l, apropie-te de cap sau de butoanele de control și privește "
 "finisajul din toate părțile."
 
-#: instruments/templates/instruments/index.html:77
+#: instruments/templates/instruments/index.html:147
 msgid ""
 "Next to it are <strong>recordings</strong> of that model, played clean and "
 "through an amplifier, so you can hear it before it arrives."
@@ -6370,15 +6464,24 @@ msgstr ""
 "Lângă el sunt <strong>înregistrări</strong> cu acel model, cântat curat și "
 "printr-un amplificator, ca să-l auzi înainte să ajungă la tine."
 
-#: instruments/templates/instruments/index.html:82
+#: instruments/templates/instruments/index.html:149
+#, python-format
+msgid "Try it on the %(nume)s"
+msgstr "Încearcă pe %(nume)s"
+
+#: instruments/templates/instruments/index.html:164
+msgid "From our bench to your door"
+msgstr "Din atelierul nostru până la ușa ta"
+
+#: instruments/templates/instruments/index.html:165
 msgid "How an order works"
 msgstr "Cum funcționează o comandă"
 
-#: instruments/templates/instruments/index.html:85
+#: instruments/templates/instruments/index.html:170
 msgid "You order"
 msgstr "Comanzi"
 
-#: instruments/templates/instruments/index.html:86
+#: instruments/templates/instruments/index.html:171
 msgid ""
 "Pay by card now, or in cash when it arrives. The confirmation reaches your "
 "inbox right away."
@@ -6386,11 +6489,11 @@ msgstr ""
 "Plătești cu cardul acum sau în numerar la livrare. Confirmarea ajunge "
 "imediat în căsuța ta de email."
 
-#: instruments/templates/instruments/index.html:89
+#: instruments/templates/instruments/index.html:174
 msgid "We set it up"
 msgstr "Îl reglăm"
 
-#: instruments/templates/instruments/index.html:90
+#: instruments/templates/instruments/index.html:175
 msgid ""
 "The instrument goes through the workshop: strings, neck, action, intonation "
 "and electronics."
@@ -6398,18 +6501,18 @@ msgstr ""
 "Instrumentul trece prin atelier: corzi, gât, înălțimea corzilor, intonație "
 "și electronică."
 
-#: instruments/templates/instruments/index.html:93
+#: instruments/templates/instruments/index.html:178
 msgid "It ships in a case"
 msgstr "Pleacă într-o husă"
 
-#: instruments/templates/instruments/index.html:94
+#: instruments/templates/instruments/index.html:179
 msgid ""
 "Packed in its case or a padded box, with a note listing what we adjusted."
 msgstr ""
 "Ambalat în husa lui sau într-o cutie căptușită, cu o notă despre ce am "
 "reglat."
 
-#: instruments/templates/instruments/index.html:98
+#: instruments/templates/instruments/index.html:183
 #, python-format
 msgid "You have %(zile)s day"
 msgid_plural "You have %(zile)s days"
@@ -6417,7 +6520,7 @@ msgstr[0] "Ai %(zile)s zi"
 msgstr[1] "Ai %(zile)s zile"
 msgstr[2] "Ai %(zile)s de zile"
 
-#: instruments/templates/instruments/index.html:99
+#: instruments/templates/instruments/index.html:184
 #, python-format
 msgid ""
 "Play it at home. If it isn't right, send it back within %(zile)s day of "
@@ -6426,14 +6529,43 @@ msgid_plural ""
 "Play it at home. If it isn't right, send it back within %(zile)s days of "
 "delivery, for all your money."
 msgstr[0] ""
-"Cântă la el acasă. Dacă nu e ce îți trebuie, trimite-l înapoi în %(zile)s zi"
-" de la livrare și îți primești toți banii înapoi."
+"Cântă la el acasă. Dacă nu e ce îți trebuie, trimite-l înapoi în %(zile)s zi "
+"de la livrare și îți primești toți banii înapoi."
 msgstr[1] ""
 "Cântă la el acasă. Dacă nu e ce îți trebuie, trimite-l înapoi în %(zile)s "
 "zile de la livrare și îți primești toți banii înapoi."
 msgstr[2] ""
-"Cântă la el acasă. Dacă nu e ce îți trebuie, trimite-l înapoi în %(zile)s de"
-" zile de la livrare și îți primești toți banii înapoi."
+"Cântă la el acasă. Dacă nu e ce îți trebuie, trimite-l înapoi în %(zile)s de "
+"zile de la livrare și îți primești toți banii înapoi."
+
+#: instruments/templates/instruments/index.html:193
+msgid "The makers on our walls"
+msgstr "Mărcile de pe pereții noștri"
+
+#: instruments/templates/instruments/index.html:204
+msgid "The showroom"
+msgstr "Sala de expoziție"
+
+#: instruments/templates/instruments/index.html:205
+msgid "Come and play it first"
+msgstr "Vino să-l încerci mai întâi"
+
+#: instruments/templates/instruments/index.html:206
+msgid ""
+"Every instrument on the site hangs in our Bucharest showroom. Call ahead for "
+"a particular model and we'll have it tuned and waiting."
+msgstr ""
+"Fiecare instrument de pe site se află în sala noastră de expoziție din "
+"București. Sună înainte pentru un anumit model și te așteaptă acordat."
+
+#: instruments/templates/instruments/index.html:214
+msgid "Plan a visit"
+msgstr "Plănuiește o vizită"
+
+#: instruments/templates/instruments/index.html:215
+#: instruments/templates/instruments/produs.html:246
+msgid "Write to us"
+msgstr "Scrie-ne"
 
 #: instruments/templates/instruments/info.html:5
 #: instruments/templates/instruments/info.html:8
@@ -6454,27 +6586,27 @@ msgstr ""
 #: instruments/templates/instruments/inregistrare.html:5
 #: instruments/templates/instruments/inregistrare.html:8
 #: instruments/templates/instruments/login.html:40
-#: instruments/templates/instruments/meniu.html:104
+#: instruments/templates/instruments/meniu.html:118
 msgid "Sign up"
 msgstr "Creează cont"
 
 #: instruments/templates/instruments/inregistrare.html:9
 msgid ""
 "An account keeps your orders, your delivery addresses and your saved cards "
-"in one place, so the next checkout takes a click. A username, your email and"
-" a password are all it needs."
+"in one place, so the next checkout takes a click. A username, your email and "
+"a password are all it needs."
 msgstr ""
-"Un cont îți ține comenzile, adresele de livrare și cardurile salvate într-un"
-" singur loc, așa că următoarea comandă se face dintr-un clic. Are nevoie "
-"doar de un nume de utilizator, de emailul tău și de o parolă."
+"Un cont îți ține comenzile, adresele de livrare și cardurile salvate într-un "
+"singur loc, așa că următoarea comandă se face dintr-un clic. Are nevoie doar "
+"de un nume de utilizator, de emailul tău și de o parolă."
 
 #: instruments/templates/instruments/inregistrare.html:11
 msgid ""
 "Use the email address you ordered with, and the order you came from joins "
 "your account, with any other you placed as a guest."
 msgstr ""
-"Folosește adresa de email cu care ai comandat, iar comanda din care ai venit"
-" intră în contul tău, împreună cu celelalte făcute fără cont."
+"Folosește adresa de email cu care ai comandat, iar comanda din care ai venit "
+"intră în contul tău, împreună cu celelalte făcute fără cont."
 
 #: instruments/templates/instruments/inregistrare.html:37
 msgid "Add more now"
@@ -6489,8 +6621,8 @@ msgid ""
 "Your name, phone and address, and what you play. Checkout asks for what an "
 "order needs anyway."
 msgstr ""
-"Numele, telefonul, adresa și ce cânți. Oricum, la finalizarea comenzii ți se"
-" cere ce e nevoie."
+"Numele, telefonul, adresa și ce cânți. Oricum, la finalizarea comenzii ți se "
+"cere ce e nevoie."
 
 #: instruments/templates/instruments/inregistrare.html:60
 msgid "What you play"
@@ -6516,13 +6648,12 @@ msgstr "Verifică-ți emailul"
 #: instruments/templates/instruments/inregistrare_trimis.html:13
 #, python-format
 msgid ""
-"Your account is made. We've sent a welcome email to "
-"<strong>%(email)s</strong>: open the link in it to confirm the address, and "
-"the account is ready."
+"Your account is made. We've sent a welcome email to <strong>%(email)s</"
+"strong>: open the link in it to confirm the address, and the account is "
+"ready."
 msgstr ""
-"Contul tău e făcut. Am trimis un email de bun venit la "
-"<strong>%(email)s</strong>: deschide linkul din el ca să confirmi adresa și "
-"contul e gata."
+"Contul tău e făcut. Am trimis un email de bun venit la <strong>%(email)s</"
+"strong>: deschide linkul din el ca să confirmi adresa și contul e gata."
 
 #: instruments/templates/instruments/inregistrare_trimis.html:14
 #, python-format
@@ -6534,8 +6665,8 @@ msgstr[2] "Linkul funcționează %(ore)s de ore."
 
 #: instruments/templates/instruments/inregistrare_trimis.html:14
 msgid ""
-"Until you open it, the account can't log in. Nothing after a minute? Look in"
-" the spam folder too, or get the email again."
+"Until you open it, the account can't log in. Nothing after a minute? Look in "
+"the spam folder too, or get the email again."
 msgstr ""
 "Până îl deschizi, nu se poate intra în cont. N-a venit nimic după un minut? "
 "Uită-te și în dosarul spam sau cere emailul din nou."
@@ -6550,8 +6681,8 @@ msgstr "L-ai deschis deja?"
 
 #: instruments/templates/instruments/instrument_form.html:9
 msgid ""
-"The selling price is worked out for you: the purchase price plus the markup,"
-" rounded so that in lei it ends in 9."
+"The selling price is worked out for you: the purchase price plus the markup, "
+"rounded so that in lei it ends in 9."
 msgstr ""
 "Prețul de vânzare se calculează singur: prețul de achiziție plus adaosul, "
 "rotunjit ca să se termine în 9."
@@ -6570,7 +6701,7 @@ msgstr "Adaugă în magazin"
 
 #: instruments/templates/instruments/istoric.html:4
 #: instruments/templates/instruments/istoric.html:8
-#: instruments/templates/instruments/meniu.html:51
+#: instruments/templates/instruments/meniu.html:61
 msgid "Shop history"
 msgstr "Istoricul magazinului"
 
@@ -6582,8 +6713,7 @@ msgstr ""
 
 #: instruments/templates/instruments/istoric.html:9
 msgid "From a repair bench to a shop with its own workshop, year by year."
-msgstr ""
-"De la un banc de reparații la un magazin cu atelier propriu, an de an."
+msgstr "De la un banc de reparații la un magazin cu atelier propriu, an de an."
 
 #: instruments/templates/instruments/istoric.html:14
 msgid ""
@@ -6595,11 +6725,10 @@ msgstr ""
 
 #: instruments/templates/instruments/istoric.html:18
 msgid ""
-"The first online sales, mostly second-hand guitars that had been through the"
-" bench."
+"The first online sales, mostly second-hand guitars that had been through the "
+"bench."
 msgstr ""
-"Primele vânzări online, mai ales chitări la mâna a doua trecute prin "
-"atelier."
+"Primele vânzări online, mai ales chitări la mâna a doua trecute prin atelier."
 
 #: instruments/templates/instruments/istoric.html:22
 msgid ""
@@ -6640,8 +6769,8 @@ msgstr[1] ""
 "zip."
 msgstr[2] ""
 "Accesările paginilor magazinului, din baza de date, în ordinea în care au "
-"avut loc. Cele mai vechi de %(zile)s de zile sunt mutate lunar într-o arhivă"
-" zip."
+"avut loc. Cele mai vechi de %(zile)s de zile sunt mutate lunar într-o arhivă "
+"zip."
 
 #: instruments/templates/instruments/log.html:13
 msgid "The page's parameters"
@@ -6673,8 +6802,8 @@ msgstr "numărul de accesări, sau data și ora fiecăreia"
 
 #: instruments/templates/instruments/log.html:24
 msgid ""
-"for each visit, the SQL commands its page needed, how long each one took and"
-" how many they were; under the list, their total"
+"for each visit, the SQL commands its page needed, how long each one took and "
+"how many they were; under the list, their total"
 msgstr ""
 "pentru fiecare accesare, comenzile SQL de care a avut nevoie pagina, cu "
 "durata fiecăreia și numărul lor; sub listă, totalul lor"
@@ -6755,13 +6884,11 @@ msgstr "Acest cont este suspendat pentru un timp"
 #: instruments/templates/instruments/login.html:17
 #, python-format
 msgid ""
-"After too many wrong passwords, nobody can log in to "
-"<strong>%(cont)s</strong> until <strong>%(data)s</strong>. Then it unlocks "
-"by itself."
+"After too many wrong passwords, nobody can log in to <strong>%(cont)s</"
+"strong> until <strong>%(data)s</strong>. Then it unlocks by itself."
 msgstr ""
-"După prea multe parole greșite, nimeni nu poate intra în "
-"<strong>%(cont)s</strong> până pe <strong>%(data)s</strong>. Apoi se "
-"deblochează singur."
+"După prea multe parole greșite, nimeni nu poate intra în <strong>%(cont)s</"
+"strong> până pe <strong>%(data)s</strong>. Apoi se deblochează singur."
 
 #: instruments/templates/instruments/login.html:18
 msgid "Is it your account? We can email you a link that unlocks it now."
@@ -6806,33 +6933,63 @@ msgstr "Meniu"
 msgid "Products"
 msgstr "Produse"
 
-#: instruments/templates/instruments/meniu.html:32
+#: instruments/templates/instruments/meniu.html:33
 #: instruments/templates/instruments/promotii.html:65
 msgid "Categories"
 msgstr "Categorii"
 
-#: instruments/templates/instruments/meniu.html:49
-#: instruments/templates/instruments/services.html:4
-#: instruments/templates/instruments/services.html:8
-msgid "Setup and repairs"
-msgstr "Reglaje și reparații"
+#: instruments/templates/instruments/meniu.html:41
+msgid "Find it faster"
+msgstr "Găsește mai repede"
 
-#: instruments/templates/instruments/meniu.html:65
+#: instruments/templates/instruments/meniu.html:42
+msgid "In stock now"
+msgstr "În stoc acum"
+
+#: instruments/templates/instruments/meniu.html:43
+msgid "A first instrument"
+msgstr "Un prim instrument"
+
+#: instruments/templates/instruments/meniu.html:45
+msgid "Used, checked by us"
+msgstr "Folosite, verificate de noi"
+
+#: instruments/templates/instruments/meniu.html:46
+msgid "With a 3D view"
+msgstr "Cu model 3D"
+
+#: instruments/templates/instruments/meniu.html:51
+msgid "Workshop"
+msgstr "Atelier"
+
+#: instruments/templates/instruments/meniu.html:75
 msgid "Site"
 msgstr "Site"
 
-#: instruments/templates/instruments/meniu.html:76
-msgid "Cart"
-msgstr "Coș"
+#: instruments/templates/instruments/meniu.html:86
+msgid "Search the instruments"
+msgstr "Caută printre instrumente"
+
+#: instruments/templates/instruments/meniu.html:87
+msgid "Search: Stratocaster, snare…"
+msgstr "Caută un instrument…"
 
 #: instruments/templates/instruments/meniu.html:88
+msgid "Search"
+msgstr "Caută"
+
+#: instruments/templates/instruments/meniu.html:100
 #: instruments/templates/instruments/profil.html:48
 msgid "Your details, addresses and cards"
 msgstr "Datele, adresele și cardurile tale"
 
-#: instruments/templates/instruments/meniu.html:94
+#: instruments/templates/instruments/meniu.html:106
 msgid "Log out"
 msgstr "Ieși din cont"
+
+#: instruments/templates/instruments/meniu.html:124
+msgid "Cart"
+msgstr "Coș"
 
 #: instruments/templates/instruments/mesaje.html:8
 #: instruments/templates/instruments/mesaje_index.html:6
@@ -6862,8 +7019,8 @@ msgid ""
 "The contact form's messages, by department. Each department has a folder in "
 "<code>instruments/Mesaje_nerezolvate/</code>."
 msgstr ""
-"Mesajele din formularul de contact, pe departamente. Fiecare departament are"
-" un dosar în <code>instruments/Mesaje_nerezolvate/</code>."
+"Mesajele din formularul de contact, pe departamente. Fiecare departament are "
+"un dosar în <code>instruments/Mesaje_nerezolvate/</code>."
 
 #: instruments/templates/instruments/mesaje_index.html:15
 msgid "Department"
@@ -6921,11 +7078,11 @@ msgstr "%(numar)s din 5 stele"
 #: instruments/templates/instruments/nota.html:24
 #, python-format
 msgid ""
-"<strong>%(numar)s out of 5</strong>, on %(data)s. One rating per instrument,"
-" so this one stays, and the emails about it have stopped."
+"<strong>%(numar)s out of 5</strong>, on %(data)s. One rating per instrument, "
+"so this one stays, and the emails about it have stopped."
 msgstr ""
-"<strong>%(numar)s din 5</strong>, pe %(data)s. O singură notă pentru fiecare"
-" instrument, așa că aceasta rămâne, iar emailurile despre el s-au oprit."
+"<strong>%(numar)s din 5</strong>, pe %(data)s. O singură notă pentru fiecare "
+"instrument, așa că aceasta rămâne, iar emailurile despre el s-au oprit."
 
 #: instruments/templates/instruments/nota.html:25
 #, python-format
@@ -6984,8 +7141,8 @@ msgid ""
 "else, and our luthiers set it up for half the usual price. Show this page, "
 "or tell us the code below."
 msgstr ""
-"Adu orice instrument în atelierul nostru din București, cumpărat de aici sau"
-" din altă parte, iar lutierii noștri îl reglează la jumătate din prețul "
+"Adu orice instrument în atelierul nostru din București, cumpărat de aici sau "
+"din altă parte, iar lutierii noștri îl reglează la jumătate din prețul "
 "obișnuit. Arată această pagină sau spune-ne codul de mai jos."
 
 #: instruments/templates/instruments/oferta.html:16
@@ -7036,11 +7193,10 @@ msgstr "Intri în cont cu Google."
 #: instruments/templates/instruments/parola.html:12
 #, python-format
 msgid ""
-"With a password you can also log in with your username, "
-"<strong>%(cont)s</strong>."
+"With a password you can also log in with your username, <strong>%(cont)s</"
+"strong>."
 msgstr ""
-"Cu o parolă poți intra și cu numele de utilizator, "
-"<strong>%(cont)s</strong>."
+"Cu o parolă poți intra și cu numele de utilizator, <strong>%(cont)s</strong>."
 
 #: instruments/templates/instruments/parola.html:22
 msgid "Set my password"
@@ -7069,8 +7225,8 @@ msgstr "Acest link nu mai funcționează"
 
 #: instruments/templates/instruments/parola_noua.html:25
 msgid ""
-"A link for a new password works for an hour, and only once. This one is used"
-" up or too old."
+"A link for a new password works for an hour, and only once. This one is used "
+"up or too old."
 msgstr ""
 "Un link pentru o parolă nouă funcționează timp de o oră și o singură dată. "
 "Acesta a fost folosit sau e prea vechi."
@@ -7094,8 +7250,8 @@ msgstr "Înapoi la intrarea în cont"
 
 #: instruments/templates/instruments/parola_uitata_trimis.html:9
 msgid ""
-"If an account here uses that address, we've just sent it a link for choosing"
-" a new password. The link works for an hour, and only once."
+"If an account here uses that address, we've just sent it a link for choosing "
+"a new password. The link works for an hour, and only once."
 msgstr ""
 "Dacă un cont de aici folosește acea adresă, tocmai i-am trimis un link "
 "pentru o parolă nouă. Linkul funcționează timp de o oră și o singură dată."
@@ -7111,36 +7267,41 @@ msgstr ""
 "href=\"%(parola_uitata)s\">încearcă altă adresă</a>, de exemplu cea cu care "
 "ți-ai făcut contul."
 
-#: instruments/templates/instruments/produs.html:34
-msgid "Show"
-msgstr "Arată"
-
-#: instruments/templates/instruments/produs.html:36
-msgid "Picture"
-msgstr "Fotografie"
-
-#: instruments/templates/instruments/produs.html:45
+#: instruments/templates/instruments/produs.html:41
 #, python-format
 msgid "3D model of the %(nume)s"
 msgstr "Model 3D: %(nume)s"
 
-#: instruments/templates/instruments/produs.html:55
-msgid "Drag to turn it around, hold Ctrl and scroll to zoom."
-msgstr "Trage ca să-l rotești, ține apăsat Ctrl și derulează ca să-l apropii."
-
-#: instruments/templates/instruments/produs.html:56
-msgid "Drag to turn it around, pinch to zoom."
-msgstr "Trage ca să-l rotești, ciupește ca să-l apropii."
-
-#: instruments/templates/instruments/produs.html:59
-msgid "The 3D model needs JavaScript."
-msgstr "Modelul 3D are nevoie de JavaScript."
-
-#: instruments/templates/instruments/produs.html:62
+#: instruments/templates/instruments/produs.html:54
 msgid "No picture of this instrument yet"
 msgstr "Acest instrument nu are încă o fotografie"
 
-#: instruments/templates/instruments/produs.html:74
+#: instruments/templates/instruments/produs.html:62
+msgid "Show"
+msgstr "Arată"
+
+#: instruments/templates/instruments/produs.html:67
+#: instruments/templates/instruments/produs.html:70
+msgid "Picture"
+msgstr "Fotografie"
+
+#: instruments/templates/instruments/produs.html:76
+msgid "Drag to turn it around, hold Ctrl and scroll to zoom."
+msgstr "Trage ca să-l rotești, ține apăsat Ctrl și derulează ca să-l apropii."
+
+#: instruments/templates/instruments/produs.html:77
+msgid "Drag to turn it around, pinch to zoom."
+msgstr "Trage ca să-l rotești, ciupește ca să-l apropii."
+
+#: instruments/templates/instruments/produs.html:80
+msgid "The 3D model needs JavaScript."
+msgstr "Modelul 3D are nevoie de JavaScript."
+
+#: instruments/templates/instruments/produs.html:94
+msgid "Item no."
+msgstr "Cod produs"
+
+#: instruments/templates/instruments/produs.html:98
 #, python-format
 msgid "<strong>%(medie)s</strong> / 5 from %(numar)s buyer"
 msgid_plural "<strong>%(medie)s</strong> / 5 from %(numar)s buyers"
@@ -7148,88 +7309,111 @@ msgstr[0] "<strong>%(medie)s</strong> / 5 de la %(numar)s cumpărător"
 msgstr[1] "<strong>%(medie)s</strong> / 5 de la %(numar)s cumpărători"
 msgstr[2] "<strong>%(medie)s</strong> / 5 de la %(numar)s de cumpărători"
 
-#: instruments/templates/instruments/produs.html:90
+#: instruments/templates/instruments/produs.html:114
 msgid "See similar instruments"
 msgstr "Vezi instrumente similare"
 
-#: instruments/templates/instruments/produs.html:98
+#: instruments/templates/instruments/produs.html:122
 msgid "Free delivery"
 msgstr "Livrare gratuită"
 
-#: instruments/templates/instruments/produs.html:98
+#: instruments/templates/instruments/produs.html:122
 msgid "Anywhere in Romania"
 msgstr "Oriunde în România"
 
-#: instruments/templates/instruments/produs.html:103
-#, python-format
-msgid "%(zile)s day to send it back"
-msgid_plural "%(zile)s days to send it back"
-msgstr[0] "%(zile)s zi pentru retur"
-msgstr[1] "%(zile)s zile pentru retur"
-msgstr[2] "%(zile)s de zile pentru retur"
-
-#: instruments/templates/instruments/produs.html:103
+#: instruments/templates/instruments/produs.html:127
 msgid "A courier collects it, free"
 msgstr "Vine curierul după el, gratuit"
 
-#: instruments/templates/instruments/produs.html:108
+#: instruments/templates/instruments/produs.html:132
 msgid "2-year warranty"
 msgstr "Garanție 2 ani"
 
-#: instruments/templates/instruments/produs.html:108
+#: instruments/templates/instruments/produs.html:132
 msgid "1-year warranty"
 msgstr "Garanție 1 an"
 
-#: instruments/templates/instruments/produs.html:108
+#: instruments/templates/instruments/produs.html:132
 msgid "Repaired or replaced, free"
 msgstr "Reparat sau înlocuit, gratuit"
 
-#: instruments/templates/instruments/produs.html:113
+#: instruments/templates/instruments/produs.html:137
 msgid "Set up in our workshop"
 msgstr "Reglat în atelierul nostru"
 
-#: instruments/templates/instruments/produs.html:113
+#: instruments/templates/instruments/produs.html:137
 msgid "Checked before it leaves"
 msgstr "Verificat înainte să plece"
 
-#: instruments/templates/instruments/produs.html:121
+#: instruments/templates/instruments/produs.html:148
+msgid "Finish"
+msgstr "Finisaj"
+
+#: instruments/templates/instruments/produs.html:153
 msgid "Description"
 msgstr "Descriere"
 
-#: instruments/templates/instruments/produs.html:126
+#: instruments/templates/instruments/produs.html:158
 msgid "Specifications"
 msgstr "Specificații"
 
-#: instruments/templates/instruments/produs.html:130
+#: instruments/templates/instruments/produs.html:162
+#: instruments/templates/instruments/produs.html:233
 #, python-format
 msgid "since %(an)s"
 msgstr "din %(an)s"
 
-#: instruments/templates/instruments/produs.html:144
+#: instruments/templates/instruments/produs.html:176
 msgid "not measured yet"
 msgstr "nemăsurată încă"
 
-#: instruments/templates/instruments/produs.html:152
+#: instruments/templates/instruments/produs.html:184
 msgid "bought from a player"
 msgstr "cumpărat de la un muzician"
 
-#: instruments/templates/instruments/produs.html:155
+#: instruments/templates/instruments/produs.html:187
 msgid "Added"
 msgstr "Adăugat"
 
-#: instruments/templates/instruments/produs.html:169
-msgid "Services you can add"
-msgstr "Servicii pe care le poți adăuga"
-
-#: instruments/templates/instruments/produs.html:172
-msgid "not available right now"
-msgstr "indisponibil acum"
-
-#: instruments/templates/instruments/produs.html:182
+#: instruments/templates/instruments/produs.html:201
 msgid "Listen"
 msgstr "Ascultă"
 
-#: instruments/templates/instruments/produs.html:206
+#: instruments/templates/instruments/produs.html:217
+msgid "Services you can add"
+msgstr "Servicii pe care le poți adăuga"
+
+#: instruments/templates/instruments/produs.html:220
+msgid "not available right now"
+msgstr "indisponibil acum"
+
+#: instruments/templates/instruments/produs.html:223
+msgid "What each one covers"
+msgstr "Ce include fiecare"
+
+#: instruments/templates/instruments/produs.html:231
+msgid "The maker"
+msgstr "Producătorul"
+
+#: instruments/templates/instruments/produs.html:236
+#, python-format
+msgid "Everything from %(nume)s"
+msgstr "Toate instrumentele %(nume)s"
+
+#: instruments/templates/instruments/produs.html:244
+msgid "Not sure it's the one?"
+msgstr "Nu știi sigur dacă e cel potrivit?"
+
+#: instruments/templates/instruments/produs.html:245
+#, python-format
+msgid ""
+"Ask the workshop how it plays and what it suits: call %(telefon)s, or write "
+"to us and we'll answer the same day."
+msgstr ""
+"Întreabă atelierul cum se cântă la el și la ce se potrivește: sună la "
+"%(telefon)s sau scrie-ne și îți răspundem în aceeași zi."
+
+#: instruments/templates/instruments/produs.html:261
 msgid "From the same category"
 msgstr "Din aceeași categorie"
 
@@ -7435,8 +7619,8 @@ msgstr "Data nașterii"
 
 #: instruments/templates/instruments/profil.html:39
 msgid ""
-"You haven't filled in your profile. Tell us what you play and we can suggest"
-" instruments that suit you."
+"You haven't filled in your profile. Tell us what you play and we can suggest "
+"instruments that suit you."
 msgstr ""
 "Nu ți-ai completat profilul. Spune-ne ce cânți și îți putem sugera "
 "instrumente care ți se potrivesc."
@@ -7452,12 +7636,12 @@ msgstr "Aceste date au fost salvate în sesiunea ta la ora %(ora)s."
 
 #: instruments/templates/instruments/promotii.html:11
 msgid ""
-"A promotion is emailed once, when it's saved, to the accounts that looked at"
-" instruments of its categories lately. Each category has its own email "
+"A promotion is emailed once, when it's saved, to the accounts that looked at "
+"instruments of its categories lately. Each category has its own email "
 "template, around your message."
 msgstr ""
-"O promoție pleacă pe email o singură dată, când este salvată, spre conturile"
-" care s-au uitat în ultima vreme la instrumente din categoriile ei. Fiecare "
+"O promoție pleacă pe email o singură dată, când este salvată, spre conturile "
+"care s-au uitat în ultima vreme la instrumente din categoriile ei. Fiecare "
 "categorie are șablonul ei de email, în jurul mesajului tău."
 
 #: instruments/templates/instruments/promotii.html:17
@@ -7486,11 +7670,11 @@ msgstr "Cine o primește"
 
 #: instruments/templates/instruments/promotii.html:44
 msgid ""
-"No category has an email template yet: add one to "
-"templates/instruments/emailuri/promotii/."
+"No category has an email template yet: add one to templates/instruments/"
+"emailuri/promotii/."
 msgstr ""
-"Nicio categorie nu are încă un șablon de email: adaugă unul în "
-"templates/instruments/emailuri/promotii/."
+"Nicio categorie nu are încă un șablon de email: adaugă unul în templates/"
+"instruments/emailuri/promotii/."
 
 #: instruments/templates/instruments/promotii.html:55
 msgid "Save and email it"
@@ -7620,8 +7804,7 @@ msgstr "Atelierul nostru o verifică, iar banii se întorc pe %(card)s."
 msgid ""
 "Our workshop checks it, and the money goes back to the card you paid with."
 msgstr ""
-"Atelierul nostru o verifică, iar banii se întorc pe cardul cu care ai "
-"plătit."
+"Atelierul nostru o verifică, iar banii se întorc pe cardul cu care ai plătit."
 
 #: instruments/templates/instruments/retur.html:24
 #, python-format
@@ -7758,10 +7941,11 @@ msgstr ""
 
 #: instruments/templates/instruments/urmarire.html:12
 #, python-format
-msgid "Your account's orders are all on <a href=\"%(comenzi)s\">Your orders</a>."
+msgid ""
+"Your account's orders are all on <a href=\"%(comenzi)s\">Your orders</a>."
 msgstr ""
-"Comenzile contului tău sunt toate în <a href=\"%(comenzi)s\">Comenzile "
-"tale</a>."
+"Comenzile contului tău sunt toate în <a href=\"%(comenzi)s\">Comenzile tale</"
+"a>."
 
 #: instruments/templates/instruments/urmarire.html:21
 msgid "Email me the link"
@@ -7927,8 +8111,8 @@ msgstr ""
 #: instruments/texte_django.py:38
 #, python-format
 msgid ""
-"Deleting the %(object_name)s “%(escaped_object)s” would require deleting the"
-" following protected related objects:"
+"Deleting the %(object_name)s “%(escaped_object)s” would require deleting the "
+"following protected related objects:"
 msgstr ""
 "Ca să ștergi „%(escaped_object)s” (%(object_name)s), ar trebui șterse și "
 "aceste obiecte protejate, legate de el:"
@@ -7980,8 +8164,8 @@ msgstr[2] "de înregistrări"
 
 #: instruments/texte_django.py:48
 msgid ""
-"This object doesn’t have a change history. It probably wasn’t added via this"
-" admin site."
+"This object doesn’t have a change history. It probably wasn’t added via this "
+"admin site."
 msgstr ""
 "Acest obiect nu are un istoric al modificărilor. Probabil nu a fost adăugat "
 "din această administrare."
@@ -8116,8 +8300,8 @@ msgid ""
 "Enter a valid username. This value may contain only letters, numbers, and "
 "@/./+/-/_ characters."
 msgstr ""
-"Scrie un nume de utilizator valid: doar litere, cifre și caracterele @ . + -"
-" _"
+"Scrie un nume de utilizator valid: doar litere, cifre și caracterele @ . + - "
+"_"
 
 #: instruments/texte_django.py:75
 msgid "The two password fields didn’t match."
@@ -8182,8 +8366,7 @@ msgid "Enter only digits separated by commas."
 msgstr "Scrie doar numere separate prin virgulă."
 
 #: instruments/texte_django.py:91
-msgid ""
-"Select a valid choice. That choice is not one of the available choices."
+msgid "Select a valid choice. That choice is not one of the available choices."
 msgstr "Alege o variantă din listă. Cea trimisă nu este printre ele."
 
 #: instruments/texte_django.py:92
@@ -8241,8 +8424,8 @@ msgstr "Scrie un nume de domeniu valid."
 
 #: instruments/texte_django.py:103
 msgid ""
-"Enter a valid “slug” consisting of Unicode letters, numbers, underscores, or"
-" hyphens."
+"Enter a valid “slug” consisting of Unicode letters, numbers, underscores, or "
+"hyphens."
 msgstr ""
 "Scrie un „slug” valid, format din litere, cifre, liniuțe de subliniere sau "
 "cratime."
@@ -8391,16 +8574,15 @@ msgid ""
 "Words joined by dots, like an address (shop.example.com), aren't allowed "
 "here."
 msgstr ""
-"Aici nu sunt permise cuvinte unite prin puncte, ca într-o adresă "
-"(shop.example.com)."
+"Aici nu sunt permise cuvinte unite prin puncte, ca într-o adresă (shop."
+"example.com)."
 
 #: instruments/validatori.py:72
 msgid "Please don't write it all in capitals."
 msgstr "Te rugăm să nu scrii totul cu majuscule."
 
 #: instruments/validatori.py:81
-msgid ""
-"Temporary email addresses can't receive our answer. Use your usual one."
+msgid "Temporary email addresses can't receive our answer. Use your usual one."
 msgstr ""
 "Adresele de email temporare nu pot primi răspunsul nostru. Folosește-o pe "
 "cea obișnuită."
@@ -8509,13 +8691,12 @@ msgstr ""
 #, python-format
 msgid "An order number has 8 digits, like RES-4831-7059; this one has %(n)s."
 msgstr ""
-"Numărul unei comenzi are 8 cifre, de exemplu RES-4831-7059; acesta are "
-"%(n)s."
+"Numărul unei comenzi are 8 cifre, de exemplu RES-4831-7059; acesta are %(n)s."
 
 #: instruments/versiuni.py:41
 msgid ""
-"You're on the lab version of the site. It has everything the university labs"
-" ask for, even what a real shop would leave out."
+"You're on the lab version of the site. It has everything the university labs "
+"ask for, even what a real shop would leave out."
 msgstr ""
 "Ești pe versiunea de laborator a site-ului. Are tot ce cer laboratoarele de "
 "la facultate, chiar și ce un magazin adevărat n-ar avea."
@@ -8524,7 +8705,7 @@ msgstr ""
 msgid "You're back on the normal version of the site."
 msgstr "Ai revenit la versiunea normală a site-ului."
 
-#: instruments/views.py:34
+#: instruments/views.py:35
 msgid ""
 "Resonance is an online shop for musical instruments: electric and acoustic "
 "guitars, basses, keyboards and synthesizers, drums and studio gear. Every "
@@ -8540,40 +8721,40 @@ msgstr ""
 "3D interactiv pe care îl poți roti și mări, iar sunetul instrumentului se "
 "aude direct în browser. Vizitatorii pot căuta pe categorii, pot filtra și "
 "ordona după marcă, preț și specificații și pot comanda online, iar "
-"personalul magazinului administrează produsele, stocul și comenzile dintr-un"
-" panou de administrare."
+"personalul magazinului administrează produsele, stocul și comenzile dintr-un "
+"panou de administrare."
 
-#: instruments/views.py:42
+#: instruments/views.py:43
 msgid "London"
 msgstr "Londra"
 
-#: instruments/views.py:42
+#: instruments/views.py:43
 msgid "Bucharest"
 msgstr "București"
 
-#: instruments/views.py:75
+#: instruments/views.py:93
 msgid "Only the site's administrators can see this page."
 msgstr "Doar administratorii site-ului pot vedea această pagină."
 
-#: instruments/views.py:148
+#: instruments/views.py:166
 #, python-format
 msgid "Filters cleared: showing every instrument in %(categorie)s."
 msgstr "Filtrele au fost șterse: vezi toate instrumentele din %(categorie)s."
 
-#: instruments/views.py:149
+#: instruments/views.py:167
 msgid "Filters cleared: showing every instrument."
 msgstr "Filtrele au fost șterse: vezi toate instrumentele."
 
-#: instruments/views.py:160
+#: instruments/views.py:178
 #, python-format
 msgid ""
-"The category can't be changed on this page. Still showing %(categorie)s; for"
-" other categories, use Products in the menu."
+"The category can't be changed on this page. Still showing %(categorie)s; for "
+"other categories, use Products in the menu."
 msgstr ""
 "Categoria nu se poate schimba pe această pagină. Se afișează în continuare "
 "%(categorie)s; pentru alte categorii, folosește Produse din meniu."
 
-#: instruments/views.py:172
+#: instruments/views.py:190
 #, python-format
 msgid ""
 "Now showing %(acum)s instruments per page instead of %(inainte)s. On page "
@@ -8584,52 +8765,51 @@ msgstr ""
 "pagina %(pagina)s, e posibil să fi sărit peste unele instrumente sau să le "
 "vezi din nou pe unele deja văzute."
 
-#: instruments/views.py:320
+#: instruments/views.py:338
 msgid ""
 "Some filters couldn't be used. The filters above say why, next to each one."
 msgstr ""
 "Unele filtre nu au putut fi folosite. Motivul este scris mai sus, lângă "
 "fiecare."
 
-#: instruments/views.py:366
+#: instruments/views.py:384
 #, python-format
-msgid ""
-"Filters applied: %(filtre)s. %(gasite)s of %(toate)s instruments match."
+msgid "Filters applied: %(filtre)s. %(gasite)s of %(toate)s instruments match."
 msgstr ""
 "Filtre aplicate: %(filtre)s. Se potrivesc %(gasite)s din %(toate)s "
 "instrumente."
 
-#: instruments/views.py:370
+#: instruments/views.py:388
 msgid ""
-"No instruments match all these filters. Try a wider price range, or untick a"
-" tag."
+"No instruments match all these filters. Try a wider price range, or untick a "
+"tag."
 msgstr ""
 "Niciun instrument nu se potrivește cu toate aceste filtre. Încearcă un "
 "interval de preț mai larg sau debifează o etichetă."
 
-#: instruments/views.py:424
+#: instruments/views.py:442
 msgid "No such category"
 msgstr "Nu există această categorie"
 
-#: instruments/views.py:424
+#: instruments/views.py:442
 #, python-format
 msgid "The shop has no category called “%(nume)s”."
 msgstr "Magazinul nu are nicio categorie numită „%(nume)s”."
 
-#: instruments/views.py:433
+#: instruments/views.py:451
 msgid "No such brand"
 msgstr "Nu există această marcă"
 
-#: instruments/views.py:433
+#: instruments/views.py:451
 #, python-format
 msgid "The shop has no brand number %(id)s."
 msgstr "Magazinul nu are nicio marcă cu numărul %(id)s."
 
-#: instruments/views.py:462
+#: instruments/views.py:480
 msgid "Instrument not found"
 msgstr "Instrumentul nu a fost găsit"
 
-#: instruments/views.py:463
+#: instruments/views.py:481
 #, python-format
 msgid ""
 "There's no instrument number %(id)s in the shop. It may have been sold and "
@@ -8638,7 +8818,7 @@ msgstr ""
 "Nu există în magazin instrumentul cu numărul %(id)s. Poate a fost vândut și "
 "scos de pe site."
 
-#: instruments/views.py:501
+#: instruments/views.py:525
 #, python-format
 msgid ""
 "Thank you, %(nume)s. Your %(tip)s went to %(departament)s; expect an answer "
@@ -8656,26 +8836,26 @@ msgstr[2] ""
 "Mulțumim, %(nume)s. Mesajul tău (%(tip)s) a ajuns la %(departament)s; "
 "răspunsul vine în cel mult %(zile)s de zile."
 
-#: instruments/views.py:507
+#: instruments/views.py:531
 #, python-format
 msgid "Saved as %(fisier)s."
 msgstr "Salvat ca %(fisier)s."
 
-#: instruments/views.py:510
+#: instruments/views.py:534
 msgid ""
 "The message wasn't sent. The notes next to the fields say what to change."
 msgstr ""
 "Mesajul nu a fost trimis. Notele de lângă câmpuri spun ce trebuie schimbat."
 
-#: instruments/views.py:550
+#: instruments/views.py:574
 msgid "No such date"
 msgstr "Nu există această dată"
 
-#: instruments/views.py:550
+#: instruments/views.py:574
 msgid "Check the year, month and day in the address."
 msgstr "Verifică anul, luna și ziua din adresă."
 
-#: instruments/views.py:558
+#: instruments/views.py:582
 #, python-format
 msgid "%(numar)s message for %(departament)s in %(perioada)s."
 msgid_plural "%(numar)s messages for %(departament)s in %(perioada)s."
@@ -8683,73 +8863,72 @@ msgstr[0] "%(numar)s mesaj pentru %(departament)s în %(perioada)s."
 msgstr[1] "%(numar)s mesaje pentru %(departament)s în %(perioada)s."
 msgstr[2] "%(numar)s de mesaje pentru %(departament)s în %(perioada)s."
 
-#: instruments/views.py:563
+#: instruments/views.py:587
 #, python-format
 msgid "No messages for %(departament)s in %(perioada)s."
 msgstr "Niciun mesaj pentru %(departament)s în %(perioada)s."
 
-#: instruments/views.py:584
+#: instruments/views.py:608
 msgid "Error adding products"
 msgstr "Eroare adaugare produse"
 
-#: instruments/views.py:584
+#: instruments/views.py:608
 msgid "You aren't allowed to add musical instruments."
 msgstr "Nu ai voie să adaugi instrumente muzicale."
 
-#: instruments/views.py:594
+#: instruments/views.py:618
 #, python-format
 msgid "%(nume)s is in the shop, at %(pret)s."
 msgstr "%(nume)s este în magazin, la %(pret)s."
 
-#: instruments/views.py:596
+#: instruments/views.py:620
 msgid ""
-"The instrument wasn't added. The notes next to the fields say what to "
-"change."
+"The instrument wasn't added. The notes next to the fields say what to change."
 msgstr ""
 "Instrumentul nu a fost adăugat. Notele de lângă câmpuri spun ce trebuie "
 "schimbat."
 
-#: instruments/views.py:641
+#: instruments/views.py:665
 #, python-format
 msgid "dubluri can be true or false, not “%(text)s”; false was used."
 msgstr "dubluri poate fi true sau false, nu „%(text)s”; am folosit false."
 
-#: instruments/views.py:647
+#: instruments/views.py:671
 #, python-format
 msgid "The ids are whole numbers; these were left out: %(lista)s."
 msgstr "Id-urile sunt numere naturale; am ignorat: %(lista)s."
 
-#: instruments/views.py:655
+#: instruments/views.py:679
 #, python-format
 msgid "There are no visits with the id: %(lista)s."
 msgstr "Nu există accesări cu id-ul: %(lista)s."
 
-#: instruments/views.py:668
+#: instruments/views.py:692
 #, python-format
 msgid "There are only %(k)s visits, not the %(n)s asked for"
 msgstr "Există doar %(k)s accesări față de %(n)s accesări cerute"
 
-#: instruments/views.py:671
+#: instruments/views.py:695
 #, python-format
 msgid "ultimele has to be a whole number, not “%(text)s”."
 msgstr "ultimele trebuie să fie un număr natural, nu „%(text)s”."
 
-#: instruments/views.py:683
+#: instruments/views.py:707
 #, python-format
 msgid "accesari can be nr or detalii, not “%(text)s”."
 msgstr "accesari poate fi nr sau detalii, nu „%(text)s”."
 
-#: instruments/views.py:695
+#: instruments/views.py:719
 #, python-format
 msgid "Unknown columns: %(lista)s."
 msgstr "Coloane necunoscute: %(lista)s."
 
-#: instruments/views.py:696
+#: instruments/views.py:720
 #, python-format
 msgid "The possible columns are: tot, %(lista)s."
 msgstr "Coloanele posibile sunt: tot, %(lista)s."
 
-#: instruments/views.py:713
+#: instruments/views.py:737
 #, python-format
 msgid "sql can be true or false, not “%(text)s”."
 msgstr "sql poate fi true sau false, nu „%(text)s”."
@@ -8759,13 +8938,13 @@ msgid ""
 "The payment didn't go through in time, so nothing was ordered and the "
 "instruments are back on sale."
 msgstr ""
-"Plata nu a reușit la timp, așa că nu s-a comandat nimic, iar instrumentele "
-"s-au întors la vânzare."
+"Plata nu a reușit la timp, așa că nu s-a comandat nimic, iar instrumentele s-"
+"au întors la vânzare."
 
 #: instruments/views_comenzi.py:109
 msgid ""
-"This order has left the shop, so it can't be cancelled now. Once it arrives,"
-" you can send it back."
+"This order has left the shop, so it can't be cancelled now. Once it arrives, "
+"you can send it back."
 msgstr ""
 "Această comandă a plecat din magazin, așa că nu mai poate fi anulată. După "
 "ce ajunge, o poți trimite înapoi."
@@ -8822,8 +9001,8 @@ msgstr[2] "Cele %(numar)s de comenzi ale tale sunt deja în contul tău."
 
 #: instruments/views_conturi.py:145
 msgid ""
-"The welcome email couldn't be sent just now. Try again with the button below"
-" in a minute."
+"The welcome email couldn't be sent just now. Try again with the button below "
+"in a minute."
 msgstr ""
 "Emailul de bun venit nu a putut fi trimis acum. Încearcă din nou peste un "
 "minut, cu butonul de mai jos."
@@ -8838,8 +9017,8 @@ msgstr ""
 msgid ""
 "That account's email is confirmed already, or the link is unknown. Log in."
 msgstr ""
-"Emailul acelui cont este deja confirmat sau linkul este necunoscut. Intră în"
-" cont."
+"Emailul acelui cont este deja confirmat sau linkul este necunoscut. Intră în "
+"cont."
 
 #: instruments/views_conturi.py:215
 #, python-format
@@ -8890,8 +9069,7 @@ msgstr "Contul acela nu mai este suspendat. Intră în cont."
 
 #: instruments/views_conturi.py:323
 msgid ""
-"This unlock link was used already, or the account unlocked by itself. Log "
-"in."
+"This unlock link was used already, or the account unlocked by itself. Log in."
 msgstr ""
 "Acest link de deblocare a fost deja folosit sau contul s-a deblocat singur. "
 "Intră în cont."
@@ -8922,8 +9100,7 @@ msgstr "Datele tale sunt salvate."
 
 #: instruments/views_conturi.py:522
 msgid "Nothing was saved. The notes next to the fields say what to change."
-msgstr ""
-"Nu s-a salvat nimic. Notele de lângă câmpuri spun ce trebuie schimbat."
+msgstr "Nu s-a salvat nimic. Notele de lângă câmpuri spun ce trebuie schimbat."
 
 #: instruments/views_conturi.py:528
 msgid "Your card is saved. It's offered first at checkout."
@@ -8956,8 +9133,7 @@ msgstr "Parola ta este schimbată. Intră în cont cu ea."
 msgid ""
 "Someone bought some of these while you were ordering. Here's what's left."
 msgstr ""
-"Cineva a cumpărat câteva dintre acestea în timp ce comandai. Iată ce a "
-"rămas."
+"Cineva a cumpărat câteva dintre acestea în timp ce comandai. Iată ce a rămas."
 
 #: instruments/views_cos.py:39
 msgid ""
@@ -8994,8 +9170,8 @@ msgid ""
 "Nothing was ordered: something in your cart changed meanwhile. Look it over "
 "and press Buy again."
 msgstr ""
-"Nu s-a comandat nimic: între timp s-a schimbat ceva în coș. Uită-te peste el"
-" și apasă din nou „Cumpără”."
+"Nu s-a comandat nimic: între timp s-a schimbat ceva în coș. Uită-te peste el "
+"și apasă din nou „Cumpără”."
 
 #: instruments/views_cos.py:160
 #, python-format
@@ -9045,8 +9221,8 @@ msgstr "Adresa %(numar)s"
 
 #: instruments/views_cos.py:357
 msgid ""
-"The card payment service didn't answer, so nothing was ordered. Try again in"
-" a minute."
+"The card payment service didn't answer, so nothing was ordered. Try again in "
+"a minute."
 msgstr ""
 "Serviciul de plată cu cardul nu a răspuns, așa că nu s-a comandat nimic. "
 "Încearcă din nou peste un minut."
@@ -9054,8 +9230,7 @@ msgstr ""
 #: instruments/views_github.py:36 instruments/views_google.py:33
 #, python-format
 msgid "Sign in with %(furnizor)s isn't set up on this site yet."
-msgstr ""
-"Autentificarea cu %(furnizor)s nu este configurată încă pe acest site."
+msgstr "Autentificarea cu %(furnizor)s nu este configurată încă pe acest site."
 
 #: instruments/views_github.py:114 instruments/views_google.py:84
 #, python-format
@@ -9086,14 +9261,13 @@ msgstr "Acest link de notare nu funcționează"
 #: instruments/views_note.py:24
 msgid ""
 "It may have been changed or cut short. Open it again from the email, whole."
-msgstr ""
-"Poate a fost schimbat sau tăiat. Deschide-l din nou din email, întreg."
+msgstr "Poate a fost schimbat sau tăiat. Deschide-l din nou din email, întreg."
 
 #: instruments/views_note.py:43
 #, python-format
 msgid ""
-"“%(text)s” isn't a rating. A rating is a whole number of stars, from 1 to 5:"
-" choose one below."
+"“%(text)s” isn't a rating. A rating is a whole number of stars, from 1 to 5: "
+"choose one below."
 msgstr ""
 "„%(text)s” nu este o notă. O notă este un număr întreg de stele, de la 1 la "
 "5: alege una mai jos."
@@ -9102,8 +9276,8 @@ msgstr ""
 msgid ""
 "Only an instrument you bought, and didn't send back, can be rated from here."
 msgstr ""
-"De aici poți nota doar un instrument pe care l-ai cumpărat și nu l-ai trimis"
-" înapoi."
+"De aici poți nota doar un instrument pe care l-ai cumpărat și nu l-ai trimis "
+"înapoi."
 
 #: instruments/views_note.py:56
 #, python-format
@@ -9133,8 +9307,8 @@ msgid ""
 "The payment didn't go through, so nothing was ordered and nothing was "
 "charged. Your cart is as it was: try again, or pay another way."
 msgstr ""
-"Plata nu a reușit, așa că nu s-a comandat și nu s-a încasat nimic. Coșul tău"
-" este așa cum era: încearcă din nou sau plătește altfel."
+"Plata nu a reușit, așa că nu s-a comandat și nu s-a încasat nimic. Coșul tău "
+"este așa cum era: încearcă din nou sau plătește altfel."
 
 #: instruments/views_plati.py:48
 #, python-format
@@ -9146,8 +9320,7 @@ msgstr ""
 
 #: instruments/views_plati.py:52
 msgid ""
-"Stripe hasn't confirmed the payment yet. This page will show it once it "
-"does."
+"Stripe hasn't confirmed the payment yet. This page will show it once it does."
 msgstr ""
 "Stripe nu a confirmat încă plata. Pagina o va arăta imediat ce o confirmă."
 
@@ -9162,11 +9335,11 @@ msgstr "Această comandă este deja plătită. Îți mulțumim!"
 
 #: instruments/views_plati.py:71
 msgid ""
-"The time to pay ran out, so nothing was ordered and the instruments are back"
-" on sale."
+"The time to pay ran out, so nothing was ordered and the instruments are back "
+"on sale."
 msgstr ""
-"A expirat timpul de plată, așa că nu s-a comandat nimic, iar instrumentele "
-"s-au întors la vânzare."
+"A expirat timpul de plată, așa că nu s-a comandat nimic, iar instrumentele s-"
+"au întors la vânzare."
 
 #: instruments/views_portofel.py:62
 #, python-format
@@ -9209,15 +9382,14 @@ msgid ""
 "%(nume)s is saved, but its emails couldn't be sent: the mail server didn't "
 "take them."
 msgstr ""
-"%(nume)s este salvată, dar emailurile ei nu au putut fi trimise: serverul de"
-" email nu le-a primit."
+"%(nume)s este salvată, dar emailurile ei nu au putut fi trimise: serverul de "
+"email nu le-a primit."
 
 #: instruments/views_promotii.py:47
 msgid ""
 "The promotion wasn't saved. The notes next to the fields say what to change."
 msgstr ""
-"Promoția nu a fost salvată. Notele de lângă câmpuri spun ce trebuie "
-"schimbat."
+"Promoția nu a fost salvată. Notele de lângă câmpuri spun ce trebuie schimbat."
 
 #: instruments/views_promotii.py:61
 #, python-format
@@ -9228,16 +9400,16 @@ msgid_plural ""
 "%(nume)s is saved, but nobody qualifies for it yet: no account looked at "
 "%(minim)s or more instruments of those categories lately."
 msgstr[0] ""
-"%(nume)s este salvată, dar încă nu se potrivește nimănui: niciun cont nu s-a"
-" uitat în ultima vreme la %(minim)s sau mai multe instrumente din acele "
+"%(nume)s este salvată, dar încă nu se potrivește nimănui: niciun cont nu s-a "
+"uitat în ultima vreme la %(minim)s sau mai multe instrumente din acele "
 "categorii."
 msgstr[1] ""
-"%(nume)s este salvată, dar încă nu se potrivește nimănui: niciun cont nu s-a"
-" uitat în ultima vreme la %(minim)s sau mai multe instrumente din acele "
+"%(nume)s este salvată, dar încă nu se potrivește nimănui: niciun cont nu s-a "
+"uitat în ultima vreme la %(minim)s sau mai multe instrumente din acele "
 "categorii."
 msgstr[2] ""
-"%(nume)s este salvată, dar încă nu se potrivește nimănui: niciun cont nu s-a"
-" uitat în ultima vreme la %(minim)s sau mai multe instrumente din acele "
+"%(nume)s este salvată, dar încă nu se potrivește nimănui: niciun cont nu s-a "
+"uitat în ultima vreme la %(minim)s sau mai multe instrumente din acele "
 "categorii."
 
 #: instruments/views_promotii.py:66

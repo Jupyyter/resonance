@@ -437,6 +437,39 @@ class Instrument(models.Model):
         return 0 < self.stock < settings.STOC_MIN
 
 
+class InstrumentPicture(models.Model):
+    """One more picture of an instrument, for the gallery on its page: the front, the back, a
+    close-up of the headstock.
+
+    The main picture, the one on the cards, stays Instrument.image; these come after it, lowest
+    position first. on_delete=CASCADE deletes them together with their instrument.
+    """
+
+    instrument = models.ForeignKey(Instrument, verbose_name=_("instrument"), on_delete=models.CASCADE, related_name="pictures")
+    image = models.ImageField(_("image"), upload_to="instrumente/")
+    caption = models.CharField(
+        _("caption"),
+        max_length=60,
+        blank=True,
+        default="",
+        help_text=_("What the picture shows, like: Headstock. Screen readers read it out."),
+    )
+    caption_ro = models.CharField(_("caption in Romanian"), max_length=60, blank=True, default="")
+    position = models.PositiveSmallIntegerField(_("position"), default=1, help_text=_("Lower numbers come first in the gallery."))
+
+    class Meta:
+        verbose_name = _("picture")
+        verbose_name_plural = _("pictures")
+        ordering = ["instrument", "position", "id"]
+
+    def __str__(self):
+        return f"{self.instrument}: {self.eticheta or self.image.name}"
+
+    @property
+    def eticheta(self):
+        return in_limba_paginii(self, "caption")
+
+
 class Recording(models.Model):
     """A sound sample of an instrument (the weak entity).
 

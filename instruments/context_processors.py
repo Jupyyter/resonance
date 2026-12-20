@@ -23,7 +23,7 @@ SECTIUNI_MENIU = {
     "produse": "categorii",
     "produs": "categorii",
     "categorie": "categorii",
-    "services": "despre",
+    "services": "servicii",
     "despre": "despre",
     "istoric": "despre",
     "faq": "despre",
@@ -67,6 +67,7 @@ def companie(request):
     return {
         "companie": firma,
         "copyright": _("© %(ani)s %(nume)s. All rights reserved.") % {"ani": ani, "nume": firma["name"]},
+        "zile_retur": settings.RETURN_DAYS,  # the strip above the menu says how long a return may take
     }
 
 

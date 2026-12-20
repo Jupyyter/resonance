@@ -196,4 +196,4 @@ What to show:
 - **Newsletter**: `--acum newsletter`: the emails in the terminal; run it twice, the instrument of the week changes.
 - **Archive**: browse a few pages, then (with V at 0) `--acum arhiva`: `/log` is empty, and `arhive-accesari/accesari-001.zip` has a JSON file. With D at 1, that zip is past it at once, so `accesari-002.zip` is made, empty, and the next run goes there. `--lista` shows "Every month on its last day at 23:30:00".
 - **Missing details**: as `client`, open the profile, "Actualizează date": the red list of empty fields. Press "Save my details" without changing anything: "Nothing changed". With NZL at 0, `--acum date-lipsa`, then open any page: the warning once; reload: gone.
-- The tests should end with `OK` (479 tests, with all the labs').
+- The tests should end with `OK` (500 tests, with all the labs').

@@ -3,8 +3,10 @@ Run with the others:  python manage.py test instruments
 
 The copies go to a temporary folder (override_settings(MEDIA_ROOT=...)), never to media/.
 """
+import re
 import shutil
 import tempfile
+from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 
@@ -16,7 +18,7 @@ from django.db import connection
 from django.test import TestCase, override_settings
 
 from .management.commands.modele_si_poze import CREDIT
-from .models import Brand, Category, Instrument
+from .models import Brand, Category, Instrument, InstrumentPicture
 from .validatori import finisaje_glb
 
 DOSAR_MEDIA = tempfile.mkdtemp()
@@ -51,6 +53,11 @@ class ModeleSiPozeTest(TestCase):
         call_command("modele_si_poze", *argumente, stdout=iesire)
         return iesire.getvalue()
 
+    def pagina(self, instrument):
+        """The instrument's page, as text. The visit log prints each visit; the tests don't need to see it."""
+        with redirect_stdout(StringIO()):
+            return self.client.get(instrument.get_absolute_url()).content.decode()
+
     # ---------- which model, which finish ----------
 
     def test_alege_modelul_si_finisajul(self):
@@ -62,7 +69,15 @@ class ModeleSiPozeTest(TestCase):
              "chitara-electrica-singlecut", "Vintage White", "chitara-electrica-singlecut-vintage-white.webp"),
             # no finish in the name: the description's "Cherry finish" counts
             ("Gibson SG Standard", "Electric guitars", {"description": "Cherry finish with light play wear."},
-             "chitara-electrica", "Cherry", "chitara-electrica-cherry.webp"),
+             "chitara-electrica-sg", "Cherry", "chitara-electrica-sg-cherry.webp"),
+            ("Fender Player II Telecaster, Butterscotch Blonde", "Electric guitars", {},
+             "chitara-electrica-t", "Butterscotch", "chitara-electrica-t-butterscotch.webp"),
+            # left-handed, and this shape has no mirrored file: the right-handed one
+            ("Fender Player II Telecaster LH, Black", "Electric guitars", {"left_handed": True},
+             "chitara-electrica-t", "Black", "chitara-electrica-t-black.webp"),
+            ("Yamaha C40 II", "Acoustic guitars", {}, "chitara-clasica", "Natural", "chitara-clasica-natural.webp"),
+            ("Ibanez SR300E, Candy Apple Red", "Basses", {},
+             "chitara-bas-modern", "Candy Apple Red", "chitara-bas-modern-candy-apple-red.webp"),
             ("Fender Player II Jazz Bass, Sea Foam Green", "Basses", {"left_handed": True},
              "chitara-bas-stangaci", "Sea Foam Green", "chitara-bas-stangaci-sea-foam-green.webp"),
             ("Yamaha FS800, Sunburst", "Acoustic guitars", {},
@@ -117,6 +132,59 @@ class ModeleSiPozeTest(TestCase):
         self.assertFalse(i.model_3d)
         self.assertIn("No sample model for Shure SM58 (Studio and live gear)", iesire)
 
+    # ---------- the gallery: the other views of the same model, in the same finish ----------
+
+    def test_galeria(self):
+        chitara = self.instrument("Gibson SG Standard", "Electric guitars", description="Cherry finish with light play wear.")
+        cinel = self.instrument("Zildjian S Series 20in Ride", "Drums and percussion")
+        iesire = self.ruleaza()
+        poze = list(chitara.pictures.all())
+        self.assertEqual([p.image.name for p in poze], [
+            f"exemplu/poze/chitara-electrica-sg-cherry--{vedere}.webp" for vedere in ("fata", "corp", "cap", "spate")])
+        self.assertEqual([(p.caption, p.caption_ro, p.position) for p in poze],
+                         [("Front", "Față", 1), ("Body", "Corp", 2), ("Headstock", "Cap", 3), ("Back", "Spate", 4)])
+        self.assertTrue(all(Path(p.image.path).exists() for p in poze))
+        self.assertIn(f"Gallery pictures: {InstrumentPicture.objects.count()}.", iesire)
+        self.assertGreaterEqual(cinel.pictures.count(), 1)  # a cymbal has fewer views than a guitar
+        self.assertLess(cinel.pictures.count(), 4)
+        # a second run puts the same ones back: no instrument ends up with its views twice
+        inainte = list(InstrumentPicture.objects.values_list("instrument", "image", "caption", "position"))
+        self.ruleaza()
+        self.assertEqual(list(InstrumentPicture.objects.values_list("instrument", "image", "caption", "position")), inainte)
+
+    def test_galeria_ta_ramane(self):
+        """A picture uploaded in the admin isn't a sample: it's kept, by the command and by --scoate."""
+        chitara = self.instrument("Gibson SG Standard", "Electric guitars")
+        a_mea = InstrumentPicture(instrument=chitara, caption="On stage", position=9)
+        a_mea.image.save("pe-scena.png", SimpleUploadedFile("pe-scena.png", b"\x89PNG"))
+        self.ruleaza()
+        self.assertEqual(chitara.pictures.count(), 5)
+        self.assertEqual(chitara.pictures.last().caption, "On stage")
+        self.ruleaza("--scoate")
+        self.assertEqual([p.caption for p in chitara.pictures.all()], ["On stage"])
+
+    def test_pagina_arata_galeria(self):
+        chitara = self.instrument("Gibson SG Standard", "Electric guitars")
+        self.ruleaza()
+        for limba, legenda in (("en", "Headstock"), ("ro", "Cap")):
+            with self.subTest(limba=limba):
+                self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = limba
+                pagina = self.pagina(chitara)
+                # the model, the picture, then the four views: six thumbnails, and what each one shows
+                self.assertEqual(re.findall(r'<input type="radio" name="vedere" value="([\w-]+)"', pagina),
+                                 ["model", "foto", "poza-1", "poza-2", "poza-3", "poza-4"])
+                self.assertEqual(re.findall(r'data-vedere="([\w-]+)"', pagina), ["foto", "poza-1", "poza-2", "poza-3", "poza-4"])
+                self.assertIn('value="model" checked', pagina)  # the model is what the page opens with
+                self.assertIn(f'alt="Gibson SG Standard: {legenda}"', pagina)
+                self.assertIn(f'alt="{legenda}" width="80" height="80"', pagina)
+        self.client.cookies.clear()
+
+    def test_fara_model_si_fara_galerie_nu_e_nimic_de_ales(self):
+        i = self.instrument("Shure SM58", "Studio and live gear")
+        pagina = self.pagina(i)
+        self.assertNotIn("comutator-vedere", pagina)
+        self.assertEqual(pagina.count('class="foto-produs"'), 1)  # the "no picture yet" image
+
     # ---------- your own files stay yours ----------
 
     def test_nu_atinge_ce_ai_incarcat_tu(self):
@@ -170,10 +238,11 @@ class ModeleSiPozeTest(TestCase):
     def test_pagina_arata_finisajul(self):
         i = self.instrument("Fender Player Mustang, Ocean Blue", "Electric guitars")
         self.ruleaza()
-        pagina = self.client.get(i.get_absolute_url()).content.decode()
+        pagina = self.pagina(i)
         self.assertIn('variant-name="Ocean Blue"', pagina)
         self.assertIn('src="/media/exemplu/poze/chitara-electrica-ocean-blue.webp"', pagina)  # the "Picture" choice
-        self.assertIn('value="foto"> Picture</label>', pagina)
+        self.assertIn('<input type="radio" name="vedere" value="foto"><img src="/media/exemplu/poze/chitara-electrica-ocean-blue.webp" alt="Picture"', pagina)
+        self.assertIn("<small>Finish</small>", pagina)  # and among the facts under the stage
 
     def test_finisajul_trebuie_sa_existe_in_model(self):
         i = Instrument(name="X", description="x", price=1, condition="used",
@@ -181,7 +250,7 @@ class ModeleSiPozeTest(TestCase):
         with self.assertRaisesMessage(ValidationError, "Upload a 3D model first"):
             i.full_clean()
         i.model_3d = SimpleUploadedFile("bas.glb", (MODELE / "chitara-bas.glb").read_bytes())
-        with self.assertRaisesMessage(ValidationError, "This model's finishes are: Ocean Blue, Black, Sunburst"):
+        with self.assertRaisesMessage(ValidationError, "This model's finishes are: Sunburst, Black, Olympic White"):
             i.full_clean()
         i.model_3d_variant = "Sea Foam Green"
         i.full_clean()  # a finish the file has
@@ -203,10 +272,17 @@ class ModeleSiPozeTest(TestCase):
             for comanda in comenzi:
                 if "INSERT" in comanda:
                     cursor.execute(comanda)
-        self.assertEqual(Instrument.objects.count(), 60)
+        self.assertEqual(Instrument.objects.count(), 83)
         self.ruleaza()
         self.assertFalse(Instrument.objects.filter(model_3d="").exists())
         self.assertFalse(Instrument.objects.filter(image__isnull=True).exists())
+        # the catalogue's own instruments each have more views to look at
+        din_catalog = Instrument.objects.filter(name__in=[
+            "Fender Player II Stratocaster", "Gibson Les Paul Standard 50s, Gold Top", "Yamaha C40 II", "Yamaha TRBX304",
+            "Roland FP-30X, White", "Nord Electro 6D 61, Red", "Roland TD-07KV", "Pearl Sensitone Steel snare, 14 x 5 in",
+        ])
+        self.assertEqual(din_catalog.count(), 8)
+        self.assertEqual([i.name for i in din_catalog if not i.pictures.exists()], [])
 
     def test_finisajele_fisierelor(self):
         self.assertEqual(finisaje_glb(MODELE / "cinel.glb"), [])

@@ -462,13 +462,24 @@ class VazuteAziTest(TestCase):
 class LimbaTest(TestCase):
     def setUp(self):
         instrument("Stratocaster")
+        # the local time is on the home page of the lab version (docs/versiuni.md)
+        pe_versiunea_de_laborator(self.client)
 
     def test_engleza_implicit(self):
         pagina = liniste(self.client.get, "/")
         self.assertContains(pagina, '<html lang="en"')
         self.assertContains(pagina, "What we sell")
         self.assertContains(pagina, "Europe/London")
+        self.assertContains(pagina, "Local time in London")
         self.assertContains(pagina, "Guitars")
+
+    def test_ora_locala_doar_pe_versiunea_de_laborator(self):
+        """The normal version's home page starts with the shop, not with the time and the project."""
+        del self.client.cookies[versiuni.COOKIE]
+        pagina = liniste(self.client.get, "/")
+        for text in ("Europe/London", "Local time in", "About this project"):
+            self.assertNotContains(pagina, text)
+        self.assertContains(pagina, "What we sell")  # the rest is the same, and in the page's language
 
     def test_romana_din_cookie(self):
         raspuns = liniste(self.client.post, "/i18n/setlang/", {"language": "ro", "next": "/"})

@@ -1,18 +1,20 @@
 {% load i18n icoane limba magazin %}
 {# type i: instruments.models.Instrument #}
-{# One instrument's card: on the listing and the category pages (produse.html), and a brand's page. #}
+{# One instrument's card: on the listing and the category pages (produse.html), a brand's page and #}
+{# the home page. titlu: the name's heading, "h3" under a section's own title (else h2).           #}
 {# lab 10: an unavailable one (stock 0) is grey, and comes last whatever the order (views._listare) #}
 <li class="card{% if i.limited_stock %} card-stoc-limitat{% endif %}{% if i.out_of_stock %} card-indisponibil{% endif %}" style="--culoare-categorie: {{ i.category.color }}">
   <a class="card-imagine" href="{{ i.get_absolute_url }}" tabindex="-1" aria-hidden="true">
     <img src="{% if i.image %}{{ i.image.url }}{% else %}{% imagine_indisponibila %}{% endif %}"
-         alt="" width="400" height="300" loading="lazy">
+         alt="" width="400" height="400" loading="lazy"{% if not i.image %} class="fara-poza"{% endif %}>
     {% if i.model_3d %}<span class="insigna-3d">3D</span>{% endif %}
+    {% if i.condition != "new" %}<span class="insigna-stare">{{ i.get_condition_display }}</span>{% endif %}
   </a>
   <div class="card-corp">
     <a class="categorie-link" href="{{ i.category.get_absolute_url }}">
       <span class="icon-categorie" aria-hidden="true">{% icoana i.category.icon %}</span>{{ i.category.nume_local }}
     </a>
-    <h2 class="card-nume"><a href="{{ i.get_absolute_url }}">{{ i.name }}{% if i.model_3d %}<span class="vizual-ascuns">, {% translate "with a 3D model" %}</span>{% endif %}</a></h2>
+    <{{ titlu|default:"h2" }} class="card-nume"><a href="{{ i.get_absolute_url }}">{{ i.name }}{% if i.model_3d %}<span class="vizual-ascuns">, {% translate "with a 3D model" %}</span>{% endif %}</a></{{ titlu|default:"h2" }}>
     {% if i.linkuri_taguri %}
       <ul class="taguri" aria-label="{% translate 'Tags' %}">
         {% for tag, adresa, activ in i.linkuri_taguri %}

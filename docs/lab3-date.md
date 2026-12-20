@@ -2,6 +2,8 @@
 
 The lab asks for at least 10 instruments and at least 5 rows in every other table, entered through the admin. Enter them in this order, because instruments point to the other tables. Prices and specifications are approximate.
 
+These are the rows the lab needs. The shop's sample catalogue, `date_exemplu/date.json`, has them and more of the same kind: 33 instruments, 9 brands (Epiphone, Ibanez and Nord too) and 9 recordings, each instrument with the day it was added, so "newest first" mixes the categories. `python manage.py incarca_date` loads all of it.
+
 ## 1. Categories (6)
 
 | Name | Description | Colour | Icon | Display order |

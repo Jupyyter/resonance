@@ -45,7 +45,7 @@
       {# (views_cos._cumpara_pe_loc). cos.js sends it along: what the page said is what happens.  #}
       <form method="post" action="{% url 'instruments:cos_cumpara' %}" data-cos-cumpara{% if laborator %} data-pe-loc{% endif %}>
         {% csrf_token %}
-        <button type="submit" class="buton-principal"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> {% translate "Buy" %}</button>
+        <button type="submit" class="buton-principal buton-chihlimbar"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> {% translate "Buy" %}</button>
       </form>
       {% if laborator %}
         <p class="cos-nota">{% translate "Buy places the order right away, without asking for an address or a payment." %}</p>

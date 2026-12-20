@@ -9,7 +9,8 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.paginator import Paginator
-from django.db.models import Avg, Case, Count, Q, Value, When
+from django.db.models import Avg, Case, Count, OuterRef, Q, Subquery, Value, When
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -54,10 +55,28 @@ def index(request):
     """The home page. Lab 11, task 8: in English or Romanian; the local time is the language's
     country's, London or Bucharest (settings.FUSURI_ORARE), with its time zone."""
     fus = ZoneInfo(settings.FUSURI_ORARE.get(get_language(), settings.TIME_ZONE))
-    categorii = Category.objects.annotate(numar=Count("instruments")).order_by("display_order", "name")
+    # What the page shows off: the newest instrument that can be bought and has a picture, large at
+    # the top, and the four after it as "New in the shop".
+    are_poza = ~Q(image="") & Q(image__isnull=False)  # the column is "" or NULL when there's no picture
+    cu_poza = _instrumente().filter(are_poza)
+    vedeta = cu_poza.filter(stock__gt=0).first()  # newest first is the model's own order
+    noutati = list((cu_poza.exclude(pk=vedeta.pk) if vedeta else cu_poza)[:4])
+    # Each category's tile has a picture from the category: its dearest instrument, and not one of
+    # those already on the page, while it has another. One query for all of them (Subquery).
+    din_categorie = Instrument.objects.filter(are_poza, category=OuterRef("pk")).order_by("-price")
+    deja = [i.pk for i in noutati] + ([vedeta.pk] if vedeta else [])
+    categorii = Category.objects.annotate(
+        numar=Count("instruments"),
+        poza=Coalesce(Subquery(din_categorie.exclude(pk__in=deja).values("image")[:1]), Subquery(din_categorie.values("image")[:1])),
+    ).order_by("display_order", "name")
     return render(request, "instruments/index.html", {
         "descriere": DESCRIERE,
         "categorii": categorii,
+        "vedeta": vedeta,
+        # two close-ups of it (its body and its headstock, in the sample gallery), for "Look and listen"
+        "vedeta_poze": list(vedeta.pictures.all()[1:3]) if vedeta else [],
+        "noutati": noutati,
+        "branduri": Brand.objects.annotate(numar=Count("instruments")).filter(numar__gt=0).order_by("name"),
         "acum": timezone.now(),  # index.html shows it in `fus`, with {% timezone %}
         "fus": fus.key,
         "oras": ORASE.get(fus.key, fus.key),
@@ -278,7 +297,7 @@ def _listare(request, instrumente, categorie=None):
     and render the same template, so the rules live in one place.
     """
     # Lab 11, task 1: a number per page chosen in the form (it's in the address) goes into the
-    # cache, before the address is tidied (which drops it when it's the default, 6).
+    # cache, before the address is tidied (which drops it when it's the default).
     cerut = request.GET.get("per_pagina", "")
     if cerut.isdecimal() and int(cerut) in PER_PAGINA:
         cache_site.salveaza_per_pagina(request, int(cerut))
@@ -453,7 +472,7 @@ def produs(request, id):
     try:
         instrument = (
             Instrument.objects.select_related("category", "brand", "distributor")
-            .prefetch_related("services", "recordings")  # two more queries for these, instead of one per item
+            .prefetch_related("services", "recordings", "pictures")  # three more queries, instead of one per item
             .get(pk=id)
         )
     except Instrument.DoesNotExist:
@@ -471,8 +490,14 @@ def produs(request, id):
         .order_by("?")[: settings.PRODUSE_ASEMANATOARE]
     )
     nota = instrument.note.aggregate(medie=Avg("valoare"), numar=Count("id"))  # lab 11, task 2
+    # the gallery: the pictures after the main one (the page's styles show up to eight)
+    poze = list(instrument.pictures.all())[:8]
     return render(request, "instruments/produs.html", {
         "instrument": instrument,
+        "poze": poze,
+        # more than one thing to look at (the 3D model, the main picture, the gallery's): they get
+        # small pictures to pick from
+        "mai_multe_vederi": bool(instrument.model_3d) + bool(instrument.image) + len(poze) > 1,
         "asemanatoare": asemanatoare,
         "nota_cumparatori": nota if nota["numar"] else None,
         "taguri": _taguri_spre_lista(instrument),

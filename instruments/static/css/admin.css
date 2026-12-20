@@ -2,68 +2,71 @@
    so changing the variables recolours it. Its dark theme sets the same variables
    under stronger selectors, so each theme gets its own block. */
 
-@font-face {
-  font-family: "Big Shoulders Display";
-  src: url("../fonturi/big-shoulders-display-latin-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
-
-/* Light theme */
+/* Light theme: the shop's ebony header, its ivory page and its dark brass links */
 :root,
 html[data-theme="light"] {
-  --fundal-pagina: #e9edec;     /* the page: nickel grey */
-  --fundal-meniu: #f4ede0;      /* the side menu: pale sand */
-  --primary: #2d6b5d;           /* table and section headings */
-  --secondary: #2b1b21;
-  --accent: #e8d5a9;
-  --primary-fg: #fbfcfb;
-  --header-bg: #2b1b21;         /* the header: rosewood */
-  --header-color: #e9edec;
-  --header-branding-color: #e8d5a9;
-  --header-link-color: #fbfcfb;
-  --breadcrumbs-bg: #2d6b5d;    /* the "Home > Shop > Instruments" bar */
-  --breadcrumbs-fg: #cfe5de;
-  --breadcrumbs-link-fg: #ffffff;
-  --link-fg: #2d6b5d;
-  --link-hover-color: #1d4a40;
-  --link-selected-fg: #2b1b21;
-  --selected-row: #f3e3bd;      /* a ticked row in a list, and the current model in the menu */
-  --button-bg: #2d6b5d;
-  --button-hover-bg: #1d4a40;
-  --default-button-bg: #2b1b21;
-  --default-button-hover-bg: #4a3139;
-  --object-tools-bg: #5e4f55;
-  --object-tools-hover-bg: #2b1b21;
+  --fundal-pagina: #f5f1e8;     /* the page: ivory */
+  --fundal-meniu: #ebe5d8;      /* the side menu: parchment */
+  --primary: #3a332b;           /* table and section headings */
+  --secondary: #15120f;
+  --accent: #d8ae57;
+  --primary-fg: #fffdf9;
+  --header-bg: #15120f;         /* the header: ebony */
+  --header-color: #b3a99a;
+  --header-branding-color: #fffdf9;
+  --header-link-color: #fffdf9;
+  --breadcrumbs-bg: #241f1a;    /* the "Home > Shop > Instruments" bar */
+  --breadcrumbs-fg: #b3a99a;
+  --breadcrumbs-link-fg: #fffdf9;
+  --link-fg: #7a5613;
+  --link-hover-color: #4f370a;
+  --link-selected-fg: #15120f;
+  --selected-row: #f4e6c3;      /* a ticked row in a list, and the current model in the menu */
+  --button-bg: #4a4138;
+  --button-hover-bg: #2f2923;
+  --default-button-bg: #15120f;
+  --default-button-hover-bg: #7a5613;
+  --object-tools-bg: #655c52;
+  --object-tools-hover-bg: #15120f;
 }
 
 /* Dark theme: chosen with the admin's theme button, or "auto" on a computer set to dark */
 html[data-theme="dark"] {
-  --fundal-pagina: #151012;
-  --fundal-meniu: #1e171a;
-  --primary: #1f4d43;
-  --header-bg: #0f0a0c;
-  --header-branding-color: #e8d5a9;
-  --breadcrumbs-bg: #1f4d43;
-  --link-fg: #8cc7b6;
-  --link-hover-color: #b5e0d3;
+  --fundal-pagina: #12100d;
+  --fundal-meniu: #1b1713;
+  --primary: #5c4210;
+  --header-bg: #0c0a08;
+  --header-branding-color: #fffdf9;
+  --breadcrumbs-bg: #241f1a;
+  --link-fg: #d8ae57;
+  --link-hover-color: #ecc878;
+  --link-selected-fg: #e8d5a9;
   --selected-row: #3a3020;
-  --button-bg: #1f4d43;
-  --button-hover-bg: #2d6b5d;
+  --button-bg: #4a4138;
+  --button-hover-bg: #655c52;
+  --default-button-bg: #7a5613;
+  --default-button-hover-bg: #946a1b;
+  --object-tools-bg: #4a4138;
+  --object-tools-hover-bg: #655c52;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --fundal-pagina: #151012;
-    --fundal-meniu: #1e171a;
-    --primary: #1f4d43;
-    --header-bg: #0f0a0c;
-    --header-branding-color: #e8d5a9;
-    --breadcrumbs-bg: #1f4d43;
-    --link-fg: #8cc7b6;
-    --link-hover-color: #b5e0d3;
+    --fundal-pagina: #12100d;
+    --fundal-meniu: #1b1713;
+    --primary: #5c4210;
+    --header-bg: #0c0a08;
+    --header-branding-color: #fffdf9;
+    --breadcrumbs-bg: #241f1a;
+    --link-fg: #d8ae57;
+    --link-hover-color: #ecc878;
+    --link-selected-fg: #e8d5a9;
     --selected-row: #3a3020;
-    --button-bg: #1f4d43;
-    --button-hover-bg: #2d6b5d;
+    --button-bg: #4a4138;
+    --button-hover-bg: #655c52;
+    --default-button-bg: #7a5613;
+    --default-button-hover-bg: #946a1b;
+    --object-tools-bg: #4a4138;
+    --object-tools-hover-bg: #655c52;
   }
 }
 
@@ -75,14 +78,15 @@ body {
   background-color: var(--fundal-meniu);
 }
 
+/* The shop's name as on the shop itself: its mark, and the computer's own serif */
 #site-name a {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  font-family: "Big Shoulders Display", "Arial Narrow", sans-serif;
-  font-size: 1.6rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
+  font-family: "Sitka Display", "Sitka Heading", "Sitka", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 #site-name img {
   border-radius: 5px;
@@ -90,16 +94,19 @@ body {
 
 /* Lab 8: a blocked user's row in the list of users, in grey (admin.UserAdmin.blocare marks it) */
 #result_list tbody tr:has(.utilizator-blocat) > :is(td, th) {
-  background: #dcdedd;
-  color: #6b6f6e;
+  background: #e4dfd5;
+  color: #6b6359;
 }
 #result_list tbody tr:has(.utilizator-blocat) a {
-  color: #4f5453;
+  color: #4f4a43;
 }
 .utilizator-blocat {
   font-weight: 700;
 }
 html[data-theme="dark"] #result_list tbody tr:has(.utilizator-blocat) > :is(td, th) {
-  background: #3a3d3c;
-  color: #a5aaa8;
+  background: #34302b;
+  color: #a8a094;
+}
+html[data-theme="dark"] #result_list tbody tr:has(.utilizator-blocat) a {
+  color: #c9c1b5;
 }

@@ -191,7 +191,7 @@ MESSAGE_LEVEL = message_constants.DEBUG if DEBUG else message_constants.INFO
 
 # The products pages (lab 4)
 STOC_MIN = 3        # fewer than this many in stock: marked as limited stock
-PROD_PER_PAG = 6    # instruments per page in the listings
+PROD_PER_PAG = 12   # instruments per page in the listings
 PRODUSE_ASEMANATOARE = 4  # how many random instruments "From the same category" shows
 
 # The shop's details, shown in every page's footer (see instruments/context_processors.py).
@@ -351,7 +351,7 @@ CACHES = {
         "TIMEOUT": 24 * 3600,  # one day, for whatever doesn't say otherwise
         # part of every key: one more, and what's in the cache from before is ignored (the menu and
         # the profile page, made by the site as it was then)
-        "VERSION": 5,
+        "VERSION": 6,
         "OPTIONS": {"MAX_ENTRIES": 5000},
     }
 }

@@ -44,7 +44,7 @@ The form is sent to the page it's on, so on a category page the tags filter with
 
 | Address | What it shows |
 |---|---|
-| `/produse` | every instrument, 6 per page |
+| `/produse` | every instrument, 12 per page |
 | `/produse?by=price&sort=d` | sorted: `by` is name, price, date or stock; `sort` is `a` (ascending) or `d` (descending) |
 | `/produse?tag=beginner&tag=compact` | only instruments with all these tags |
 | `/produse/12` | one instrument: all its details, recordings, and 3 random ones from its category |
@@ -95,7 +95,7 @@ The category, brand and distributor are looked up by name with subqueries, so th
 | Sort parameter (a/d) and column parameter | `?sort=a\|d&by=name\|price\|date\|stock`, in `views._listare` |
 | stoc and tags (ArrayField), STOC_MIN, limited stock marked | `Instrument.tags`, `STOC_MIN = 3`; a red border and "Only N left" (`stoc.html`) |
 | Tags as links that add a filter; several tags; active tags with × | the tags are on each card, right under the name, as links that add them (on a brand's page and on a product's, which have no filters, a tag opens the whole list filtered by it); the Tags window ticks several at once; `tags__contains` keeps instruments that have all of them; the active ones show above the results with × |
-| Pagination, PROD_PER_PAG, "Page x of y" above and below, "Showing k to n of x", parameters kept | `Paginator` in `_listare`, `PROD_PER_PAG = 6`; the page bar is a template partial used twice, and `{% querystring %}` keeps the parameters |
+| Pagination, PROD_PER_PAG, "Page x of y" above and below, "Showing k to n of x", parameters kept | `Paginator` in `_listare`, `PROD_PER_PAG = 12`; the page bar is a template partial used twice, and `{% querystring %}` keeps the parameters |
 | `/categorii/<name>` with the same template, its details, paginated within the category | `views.categorie` calls the same `_listare` with only that category's instruments |
 | A section called "categorii" in the menu, built from the database, only categories with products | in the menu's Products ("Produse") submenu, under the title "Categories" ("Categorii"): `context_processors.meniu` uses `annotate(Count)` and `filter(numar__gt=0)`; the loop in `meniu.html`. "All instruments" comes first, as a fixed link to `/produse` |
 | Category colour and icon, stored in the database, shown on products | `Category.color` and `icon` (Font Awesome); the card's top edge and the icon chip |

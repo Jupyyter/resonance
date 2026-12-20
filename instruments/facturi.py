@@ -44,13 +44,14 @@ jurnal = logging.getLogger(__name__)
 
 FONTURI = Path(__file__).resolve().parent / "fonturi"
 
-# The shop's colours (the site's CSS): rosewood, the gold of the logo, green, the page's grey
-PALISANDRU = colors.HexColor("#2b1b21")
-AURIU = colors.HexColor("#e8d5a9")
-VERDE = colors.HexColor("#2d6b5d")
-GRI = colors.HexColor("#5e4f55")
-FUNDAL = colors.HexColor("#f3f5f4")
-LINIE = colors.HexColor("#cdd4d2")
+# The shop's colours (the site's CSS): ebony, the sand of the logo, dark brass, the muted text, the
+# page's ivory and its hairlines
+ABANOS = colors.HexColor("#15120f")
+NISIP = colors.HexColor("#e8d5a9")
+ALAMA = colors.HexColor("#7a5613")
+GRI = colors.HexColor("#655c52")
+FUNDAL = colors.HexColor("#f5f1e8")
+LINIE = colors.HexColor("#e0d9cb")
 
 
 def _fonturi():
@@ -63,13 +64,13 @@ def _fonturi():
 
 
 def _stiluri():
-    baza = ParagraphStyle("baza", fontName="DejaVu", fontSize=9, leading=12, textColor=PALISANDRU)
+    baza = ParagraphStyle("baza", fontName="DejaVu", fontSize=9, leading=12, textColor=ABANOS)
     return {
         "baza": baza,
         "mic": ParagraphStyle("mic", parent=baza, fontSize=7.5, leading=10, textColor=GRI),
-        "titlu": ParagraphStyle("titlu", parent=baza, fontName="DejaVu-Bold", fontSize=22, leading=26, textColor=AURIU),
-        "antet": ParagraphStyle("antet", parent=baza, fontSize=9, textColor=AURIU),
-        "eticheta": ParagraphStyle("eticheta", parent=baza, fontName="DejaVu-Bold", fontSize=8, textColor=VERDE),
+        "titlu": ParagraphStyle("titlu", parent=baza, fontName="DejaVu-Bold", fontSize=22, leading=26, textColor=NISIP),
+        "antet": ParagraphStyle("antet", parent=baza, fontSize=9, textColor=NISIP),
+        "eticheta": ParagraphStyle("eticheta", parent=baza, fontName="DejaVu-Bold", fontSize=8, textColor=ALAMA),
         "cap": ParagraphStyle("cap", parent=baza, fontName="DejaVu-Bold", textColor=colors.white),
         "dreapta": ParagraphStyle("dreapta", parent=baza, alignment=TA_RIGHT),
         "total": ParagraphStyle("total", parent=baza, fontName="DejaVu-Bold", fontSize=12, leading=15, alignment=TA_RIGHT),
@@ -96,10 +97,10 @@ def _descriere_produs(instrument, s):
     ]
     randuri = " · ".join(f"<b>{escape(n)}:</b> {escape(v)}" for n, v in detalii if v)
     return [
-        Paragraph(f'<b><a href="{escape(link)}" color="#2d6b5d"><u>{escape(instrument.name)}</u></a></b>', s["baza"]),
+        Paragraph(f'<b><a href="{escape(link)}" color="#7a5613"><u>{escape(instrument.name)}</u></a></b>', s["baza"]),
         Paragraph(randuri, s["mic"]),
         _p(instrument.descriere_locala, s["mic"]),
-        Paragraph(f'<a href="{escape(link)}" color="#2d6b5d"><u>{escape(link)}</u></a>', s["mic"]),
+        Paragraph(f'<a href="{escape(link)}" color="#7a5613"><u>{escape(link)}</u></a>', s["mic"]),
     ]
 
 
@@ -125,14 +126,14 @@ def pdf_factura(comanda):
     latime = A4[0] - 30 * mm
 
     elemente = []
-    # the band at the top: the shop and the invoice's number, light on rosewood
+    # the band at the top: the shop and the invoice's number, light on ebony
     antet = Table([[
         [_p(settings.COMPANY_INFO["name"], s["titlu"]), _p(f"{settings.COMPANY_INFO['address']}\n{settings.COMPANY_INFO['phone']}", s["antet"])],
         [_p(_("INVOICE"), ParagraphStyle("f", parent=s["titlu"], alignment=TA_RIGHT)),
          _p(_("no. %(numar)s") % {"numar": comanda.numar} + f"\n{plasata:%d.%m.%Y, %H:%M}", ParagraphStyle("fa", parent=s["antet"], alignment=TA_RIGHT))],
     ]], colWidths=[latime * 0.6, latime * 0.4])
     antet.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), PALISANDRU),
+        ("BACKGROUND", (0, 0), (-1, -1), ABANOS),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("TOPPADDING", (0, 0), (-1, -1), 12), ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
         ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12),
@@ -184,7 +185,7 @@ def pdf_factura(comanda):
         ])
     tabel = Table(randuri, colWidths=[8 * mm, latime - 8 * mm - 14 * mm - 2 * 26 * mm, 14 * mm, 26 * mm, 26 * mm], repeatRows=1)
     stil = [
-        ("BACKGROUND", (0, 0), (-1, 0), VERDE),
+        ("BACKGROUND", (0, 0), (-1, 0), ALAMA),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LINEBELOW", (0, 0), (-1, -1), 0.5, LINIE),
         ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
@@ -200,10 +201,10 @@ def pdf_factura(comanda):
         [Paragraph(f"<b>{escape(de_platit)}</b>", s["total"]), Paragraph(f"<b>{escape(scrie(total, comanda.moneda))}</b>", s["total"])],
     ], colWidths=[latime - 40 * mm, 40 * mm])
     totaluri.setStyle(TableStyle([
-        ("LINEABOVE", (0, 1), (-1, 1), 1, PALISANDRU),
-        ("LINEBELOW", (1, 1), (1, 1), 2, VERDE),
+        ("LINEABOVE", (0, 1), (-1, 1), 1, ABANOS),
+        ("LINEBELOW", (1, 1), (1, 1), 2, ALAMA),
         ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-        ("BACKGROUND", (0, 1), (-1, 1), AURIU),
+        ("BACKGROUND", (0, 1), (-1, 1), NISIP),
     ]))
     elemente += [totaluri, Spacer(1, 8 * mm)]
     elemente.append(_p(

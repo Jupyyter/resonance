@@ -29,6 +29,7 @@ from .models import (
     Favorite,
     IncercareLogare,
     Instrument,
+    InstrumentPicture,
     MessageType,
     Nota,
     Order,
@@ -139,6 +140,14 @@ class RecordingInline(MesajeDinModel, admin.TabularInline):
     fields = ["number", "title", "title_ro", "audio_file", "duration_s", "sound"]
 
 
+class InstrumentPictureInline(MesajeDinModel, admin.TabularInline):
+    """The gallery's pictures are added on their instrument's page, after its main picture."""
+
+    model = InstrumentPicture
+    extra = 1
+    fields = ["position", "image", "caption", "caption_ro"]
+
+
 @admin.register(Instrument)
 class InstrumentAdmin(MesajeDinModel, admin.ModelAdmin):
     list_display = ["name", "category_name", "brand", "brand_country", "condition", pret_lei, "stock_status", "date_added"]
@@ -150,7 +159,7 @@ class InstrumentAdmin(MesajeDinModel, admin.ModelAdmin):
     list_per_page = 5
     date_hierarchy = "date_added"
     filter_horizontal = ["services"]
-    inlines = [RecordingInline]
+    inlines = [InstrumentPictureInline, RecordingInline]
     fieldsets = [
         (None, {"fields": ["name", "description", "description_ro", "category", "brand"]}),
         (_("Price and stock"), {"fields": ["price", "stock", "condition", "distributor", "date_added"]}),

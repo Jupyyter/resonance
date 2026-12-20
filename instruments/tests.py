@@ -228,7 +228,7 @@ class IncarcaDateTest(TestCase):
         self.incarca()
         self.incarca()
         numere = [m.objects.count() for m in (Category, Brand, Distributor, Service, Instrument, Recording)]
-        self.assertEqual(numere, [6, 6, 5, 5, 10, 5])
+        self.assertEqual(numere, [6, 9, 5, 5, 33, 9])
         strat = Instrument.objects.get(name="Fender Player II Stratocaster")
         self.assertEqual(strat.services.count(), 2)
         self.assertEqual(strat.recordings.first().audio_file.name, "inregistrari/chitara-electrica-clean.wav")
@@ -319,7 +319,8 @@ class ProduseTest(CuInstrumente):
         from .models import Instrument
 
         text = self.get(f"/produse/{self.scump.pk}").content.decode()
-        raspunsuri = re.findall(r'href="/faq#(\w+)"', text)
+        panou = text.split('<section class="cumpara"')[1].split("</section>")[0]
+        raspunsuri = re.findall(r'href="/faq#(\w+)"', panou)
         self.assertEqual(raspunsuri, ["livrare", "retur", "garantie", "reglaj"])
         intrebari = self.get("/faq").content.decode()
         for raspuns in raspunsuri:
@@ -521,16 +522,19 @@ class FiltreFormularTest(CuInstrumente):
         self.assertContains(self.get("/produse?nume=zzz"), "mesaj-warning")
 
     def test_pe_pagina_si_coloane(self):
-        raspuns = self.get("/produse?per_pagina=12&coloane=2")
-        self.assertEqual(raspuns.context["pagina"].paginator.per_page, 12)
+        from django.conf import settings
+
+        self.assertEqual(settings.PROD_PER_PAG, 12)  # the default: four rows of three
+        raspuns = self.get("/produse?per_pagina=18&coloane=2")
+        self.assertEqual(raspuns.context["pagina"].paginator.per_page, 18)
         self.assertContains(raspuns, 'class="grila-produse coloane-2"')
         self.assertContains(self.get("/produse?per_pagina=7"), "A page shows 6, 12, 18 or 24 instruments.")
         # with nothing in the address, the lists show the defaults the page uses; the number per
-        # page is the one this visitor chose last (lab 11: kept in the cache), 12 here
+        # page is the one this visitor chose last (lab 11: kept in the cache), 18 here
         self.assertContains(self.get("/produse"), '<option value="3" selected>3</option>', html=True)
-        self.assertContains(self.get("/produse"), '<option value="12" selected>12</option>', html=True)
+        self.assertContains(self.get("/produse"), '<option value="18" selected>18</option>', html=True)
         self.client.cookies.clear()  # another visitor: the default
-        self.assertContains(self.get("/produse"), '<option value="6" selected>6</option>', html=True)
+        self.assertContains(self.get("/produse"), '<option value="12" selected>12</option>', html=True)
 
     def test_schimbarea_paginarii_avertizeaza(self):
         with self.settings(PROD_PER_PAG=2):

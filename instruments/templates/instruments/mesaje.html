@@ -11,7 +11,7 @@
 <ul class="mesaje-primite">
   {% for m in mesaje %}
     {# the message type's colour and icon come from the MessageType table #}
-    <li class="mesaj-primit{% if m.urgent %} urgent{% endif %}" style="--culoare-tip: {{ m.tip.color|default:'#5e4f55' }}">
+    <li class="mesaj-primit{% if m.urgent %} urgent{% endif %}" style="--culoare-tip: {{ m.tip.color|default:'#655c52' }}">
       <header>
         <span class="tip-mesaj"><i class="fa-solid fa-{{ m.tip.icon|default:'envelope' }}" aria-hidden="true"></i> {{ m.tip.nume_local|default:m.date.tip_mesaj }}</span>
         {% if m.urgent %}<span class="eticheta-urgent"><i class="fa-solid fa-bolt" aria-hidden="true"></i> {% translate "Urgent" %}</span>{% endif %}

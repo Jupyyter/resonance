@@ -17,9 +17,9 @@
 {% block clasa_continut %} continut-produs{% endblock %}
 
 {% block continut %}
-{# Three parts (site.css, "the product page"): the instrument on its stage, what there is to know    #}
-{# about it underneath, and the panel it's bought from, which stays on the screen: on the right, or, #}
-{# on a phone, its price and button along the bottom.                                                #}
+{# Three parts (site.css, "the product page"): the instrument on its stage, with the pictures to    #}
+{# pick from under it; what there is to know about it underneath; and the panel it's bought from,    #}
+{# which stays on the screen: on the right, or, on a phone, its price and button along the bottom.  #}
 <article class="produs" style="--culoare-categorie: {{ instrument.category.color }}">
   <div class="produs-scena">
     <nav class="firimituri" aria-label="{% translate 'You are here' %}">
@@ -27,39 +27,57 @@
       <span aria-hidden="true">/</span>
       <a href="{{ instrument.category.get_absolute_url }}">{{ instrument.category.nume_local }}</a>
     </nav>
+    {# What the stage shows: the 3D model, the main picture, or one of the gallery's (the admin's    #}
+    {# "Pictures", under an instrument). They're all in the page; the small pictures under them are  #}
+    {# radio buttons, and site.css shows the one that's picked. No JavaScript needed.                #}
     {% if instrument.model_3d %}
-      {% if instrument.image %}
-        {# Two radio buttons choose what shows; site.css hides the other one. No JavaScript needed. #}
-        <fieldset class="comutator-vedere">
-          <legend class="vizual-ascuns">{% translate "Show" %}</legend>
-          <label><input type="radio" name="vedere" value="model" checked> {% translate "3D model" %}</label>
-          <label><input type="radio" name="vedere" value="foto"> {% translate "Picture" %}</label>
-        </fieldset>
-        <img class="foto-produs" src="{{ instrument.image.url }}" alt="{{ instrument.name }}" width="1200" height="900" loading="lazy">
-      {% endif %}
       {# <model-viewer> is an HTML element defined by js/vendor/model-viewer.min.js (loaded at the #}
       {# bottom): it downloads the .glb, draws it with WebGL, and turns it when it's dragged. #}
       {# variant-name: which of the model's finishes to show, when the file holds several #}
+      {# environment-image: the light around it, a photo studio's (date_exemplu/genereaza_lumina.py), #}
+      {# the same one the sample pictures were taken in #}
       <model-viewer class="model-3d" src="{{ instrument.model_3d.url }}"
                     {% if instrument.model_3d_variant %}variant-name="{{ instrument.model_3d_variant }}"{% endif %}
                     alt="{% blocktranslate with nume=instrument.name %}3D model of the {{ nume }}{% endblocktranslate %}"
                     camera-controls touch-action="pan-y"
                     auto-rotate auto-rotate-delay="2500" rotation-per-second="16deg"
-                    shadow-intensity="0.9" shadow-softness="0.8" exposure="1.05"
+                    environment-image="{% static 'imagini/lumina-studio.hdr' %}" tone-mapping="neutral" exposure="1.1"
+                    shadow-intensity="0.9" shadow-softness="0.8"
                     ar ar-modes="webxr scene-viewer quick-look" loading="eager">
         {# No poster: the picture would show for a moment before the model replaced it. While the #}
         {# model loads, there's only this line, filling up (model-3d.js). #}
         <span slot="progress-bar" class="model-3d-incarca"></span>
       </model-viewer>
+    {% endif %}
+    {% if instrument.image or not instrument.model_3d %}
+      <img class="foto-produs" data-vedere="foto" src="{% if instrument.image %}{{ instrument.image.url }}{% else %}{% imagine_indisponibila %}{% endif %}"
+           alt="{% if instrument.image %}{{ instrument.name }}{% else %}{% translate 'No picture of this instrument yet' %}{% endif %}" width="1000" height="1000"{% if instrument.model_3d %} loading="lazy"{% endif %}>
+    {% endif %}
+    {% for p in poze %}
+      <img class="foto-produs" data-vedere="poza-{{ forloop.counter }}" src="{{ p.image.url }}"
+           alt="{{ instrument.name }}{% if p.eticheta %}: {{ p.eticheta }}{% endif %}" width="1000" height="1000" loading="lazy">
+    {% endfor %}
+    {% if mai_multe_vederi %}
+      <fieldset class="comutator-vedere">
+        <legend class="vizual-ascuns">{% translate "Show" %}</legend>
+        {% if instrument.model_3d %}
+          <label class="miniatura miniatura-3d"><input type="radio" name="vedere" value="model" checked><i class="fa-solid fa-cube" aria-hidden="true"></i><span aria-hidden="true">3D</span><span class="vizual-ascuns">{% translate "3D model" %}</span></label>
+        {% endif %}
+        {% if instrument.image %}
+          <label class="miniatura"><input type="radio" name="vedere" value="foto"{% if not instrument.model_3d %} checked{% endif %}><img src="{{ instrument.image.url }}" alt="{% translate 'Picture' %}" width="80" height="80"></label>
+        {% endif %}
+        {% for p in poze %}
+          <label class="miniatura"><input type="radio" name="vedere" value="poza-{{ forloop.counter }}"><img src="{{ p.image.url }}" alt="{{ p.eticheta|default:_('Picture') }}" width="80" height="80" loading="lazy"></label>
+        {% endfor %}
+      </fieldset>
+    {% endif %}
+    {% if instrument.model_3d %}
       <p class="model-3d-ajutor">
         <span class="cu-mouse">{% translate "Drag to turn it around, hold Ctrl and scroll to zoom." %}</span>
         <span class="cu-degetul">{% translate "Drag to turn it around, pinch to zoom." %}</span>
         {% if instrument.model_3d_credit %}<br>{% translate "3D model" %}: {{ instrument.model_3d_credit|cuvant:"credit" }}{% endif %}
       </p>
       <noscript><p class="model-3d-ajutor">{% translate "The 3D model needs JavaScript." %}</p></noscript>
-    {% else %}
-      <img class="foto-produs" src="{% if instrument.image %}{{ instrument.image.url }}{% else %}{% imagine_indisponibila %}{% endif %}"
-           alt="{% if instrument.image %}{{ instrument.name }}{% else %}{% translate 'No picture of this instrument yet' %}{% endif %}" width="1200" height="900">
     {% endif %}
   </div>
 
@@ -69,6 +87,12 @@
         <span class="icon-categorie" aria-hidden="true">{% icoana instrument.category.icon %}</span>{{ instrument.category.nume_local }}
       </a>
       <h1 id="nume-produs">{{ instrument.name }}</h1>
+      {# what a buyer checks first: new or not, for which hand, and the number to quote on the phone #}
+      <p class="produs-meta">
+        <span class="eticheta-produs">{{ instrument.get_condition_display }}</span>
+        {% if instrument.left_handed %}<span class="eticheta-produs">{% translate "Left-handed" %}</span>{% endif %}
+        <span class="produs-cod">{% translate "Item no." %} RES-{{ instrument.id|stringformat:"05d" }}</span>
+      </p>
       {% if nota_cumparatori %}
         {# lab 11, task 2: what the buyers rated it, from the monthly emails' stars #}
         <p class="nota-cumparatori"><i class="fa-solid fa-star" aria-hidden="true"></i> {% blocktranslate count numar=nota_cumparatori.numar with medie=nota_cumparatori.medie|floatformat:1 %}<strong>{{ medie }}</strong> / 5 from {{ numar }} buyer{% plural %}<strong>{{ medie }}</strong> / 5 from {{ numar }} buyers{% endblocktranslate %}</p>
@@ -117,6 +141,14 @@
   </section>
 
   <div class="produs-detalii">
+    {# the few facts most asked about, at a glance; the table below has them all #}
+    <ul class="pe-scurt">
+      <li><small>{% translate "Brand" %}</small> <b>{{ instrument.brand.name }}</b></li>
+      <li><small>{% translate "Condition" %}</small> <b>{{ instrument.get_condition_display }}</b></li>
+      {% if instrument.model_3d_variant %}<li><small>{% translate "Finish" %}</small> <b>{{ instrument.model_3d_variant }}</b></li>{% endif %}
+      {% if instrument.weight_kg %}<li><small>{% translate "Weight" %}</small> <b>{{ instrument.weight_kg }} kg</b></li>{% endif %}
+    </ul>
+
     <section>
       <h2>{% translate "Description" %}</h2>
       <p class="produs-descriere">{{ instrument.descriere_locala }}</p>
@@ -163,19 +195,6 @@
       {% endif %}
     </section>
 
-    {% with servicii=instrument.services.all %}
-      {% if servicii %}
-        <section>
-          <h2>{% translate "Services you can add" %}</h2>
-          <ul class="servicii">
-            {% for s in servicii %}
-              <li><span>{{ s.nume_local }}{% if not s.available %} ({% translate "not available right now" %}){% endif %}</span> <span class="pret">{{ s.price|pret }}</span></li>
-            {% endfor %}
-          </ul>
-        </section>
-      {% endif %}
-    {% endwith %}
-
     {% with inregistrari=instrument.recordings.all %}
       {% if inregistrari %}
         <section>
@@ -191,6 +210,42 @@
         </section>
       {% endif %}
     {% endwith %}
+
+    {% with servicii=instrument.services.all %}
+      {% if servicii %}
+        <section>
+          <h2>{% translate "Services you can add" %}</h2>
+          <ul class="servicii">
+            {% for s in servicii %}
+              <li><span>{{ s.nume_local }}{% if not s.available %} ({% translate "not available right now" %}){% endif %}</span> <span class="pret">{{ s.price|pret }}</span></li>
+            {% endfor %}
+          </ul>
+          <p class="servicii-mai-mult"><a class="legatura-sageata" href="{% url 'instruments:services' %}">{% translate "What each one covers" %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></p>
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    {# who made it, and the way to the rest of what they make #}
+    <section class="despre-brand">
+      <div>
+        <p class="supratitlu">{% translate "The maker" %}</p>
+        <h2>{{ instrument.brand.name }}</h2>
+        <p>{{ instrument.brand.country|cuvant:"country" }}{% if instrument.brand.founded_year %}, {% blocktranslate with an=instrument.brand.founded_year %}since {{ an }}{% endblocktranslate %}{% endif %}</p>
+      </div>
+      <p class="despre-brand-legaturi">
+        <a class="buton-secundar-link" href="{{ instrument.brand.get_absolute_url }}">{% blocktranslate with nume=instrument.brand.name %}Everything from {{ nume }}{% endblocktranslate %}</a>
+      </p>
+    </section>
+
+    {# a person to ask: the shop's phone and its contact page #}
+    <section class="intreaba">
+      <i class="fa-solid fa-headset" aria-hidden="true"></i>
+      <div>
+        <h2>{% translate "Not sure it's the one?" %}</h2>
+        <p>{% blocktranslate with telefon=companie.phone %}Ask the workshop how it plays and what it suits: call {{ telefon }}, or write to us and we'll answer the same day.{% endblocktranslate %}</p>
+        <p><a class="legatura-sageata" href="{% url 'instruments:contact' %}">{% translate "Write to us" %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></p>
+      </div>
+    </section>
   </div>
 </article>
 
@@ -209,7 +264,7 @@
       <li>
         {# the whole item is one link: image, name and price all lead to that instrument #}
         <a href="{{ a.get_absolute_url }}">
-          <img src="{% if a.image %}{{ a.image.url }}{% else %}{% imagine_indisponibila %}{% endif %}" alt="" width="400" height="300" loading="lazy">
+          <img src="{% if a.image %}{{ a.image.url }}{% else %}{% imagine_indisponibila %}{% endif %}" alt="" width="400" height="400" loading="lazy"{% if not a.image %} class="fara-poza"{% endif %}>
           <span class="asemanator-nume">{{ a.name }}</span>
           <span class="pret">{% pret_doua_monede a.price in_link=True %}</span>
         </a>

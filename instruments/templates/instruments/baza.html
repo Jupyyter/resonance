@@ -13,11 +13,9 @@
   <link rel="icon" href="{% static 'imagini/favicon.svg' %}" type="image/svg+xml">
   {# what one page needs early, before its body is read (the product page: its 3D model) #}
   {% block inainte %}{% endblock %}
-  <link rel="preload" href="{% static 'fonturi/big-shoulders-display-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'fonturi/karla-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   {% if LANGUAGE_CODE == "ro" %}
-    {# ă, ș and ț are in the fonts' second files: asked for now, they're not drawn in another font first #}
-    <link rel="preload" href="{% static 'fonturi/big-shoulders-display-latin-ext-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+    {# ă, ș and ț are in the font's second file: asked for now, they're not drawn in another font first #}
     <link rel="preload" href="{% static 'fonturi/karla-latin-ext-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   {% endif %}
   {# Font Awesome's free solid icons, served from static/ like the fonts: the category icons use them #}
@@ -31,6 +29,17 @@
   <a class="sari-la-continut" href="#continut">{% translate "Skip to content" %}</a>
 
   <header class="antet">
+    {# a thin strip above the menu: what every order gets, and how to reach the shop. It scrolls away; the menu stays. #}
+    <div class="antet-banda">
+      <div class="antet-banda-interior">
+        <ul class="antet-promisiuni">
+          <li><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>{% translate "Set up in our workshop before it ships" %}</li>
+          <li><i class="fa-solid fa-truck-fast" aria-hidden="true"></i>{% translate "Free delivery in Romania" %}</li>
+          <li><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>{% blocktranslate count zile=zile_retur %}{{ zile }} day to send it back{% plural %}{{ zile }} days to send it back{% endblocktranslate %}</li>
+        </ul>
+        <p class="antet-contact"><a href="tel:{{ companie.phone|cut:' ' }}">{{ companie.phone }}</a> · {{ companie.opening_hours }}</p>
+      </div>
+    </div>
     {% include "instruments/meniu.html" %}
   </header>
 
@@ -43,8 +52,36 @@
   <footer class="subsol">
     <div class="subsol-coloane">
       <section class="subsol-firma">
-        <p class="subsol-nume">{{ companie.name }}</p>
+        <p class="subsol-nume"><img src="{% static 'imagini/favicon.svg' %}" alt="" width="30" height="30"> {{ companie.name }}</p>
         <p>{% blocktranslate with an=companie.founded %}Musical instruments, checked and set up in our Bucharest workshop since {{ an }}.{% endblocktranslate %}</p>
+        <p class="subsol-plata"><i class="fa-solid fa-credit-card" aria-hidden="true"></i> {% translate "Pay by card, or when it's delivered." %}</p>
+      </section>
+      <section>
+        <h2>{% translate "The shop" %}</h2>
+        <ul>
+          <li><a href="{% url 'instruments:produse' %}">{% translate "All instruments" %}</a></li>
+          <li><a href="{% url 'instruments:services' %}">{% translate "Setup and repairs" %}</a></li>
+          <li><a href="{% url 'instruments:despre' %}">{% translate "Our story" %}</a></li>
+          <li><a href="{% url 'instruments:faq' %}">{% translate "Questions" %}</a></li>
+          <li><a href="{% url 'instruments:contact' %}">{% translate "Contact" %}</a></li>
+        </ul>
+      </section>
+      <section>
+        <h2>{% translate "Your orders" %}</h2>
+        <ul>
+          <li><a href="{% url 'instruments:urmarire' %}">{% translate "Track an order" %}</a></li>
+          <li><a href="{% url 'instruments:faq' %}#livrare">{% translate "Delivery and returns" %}</a></li>
+          <li><a href="{% url 'instruments:faq' %}#garantie">{% translate "Warranty" %}</a></li>
+          <li><a href="{% if user.is_authenticated %}{% url 'instruments:profil' %}{% else %}{% url 'instruments:login' %}{% endif %}">{% translate "Your account" %}</a></li>
+        </ul>
+        {# lab 8: only the site's administrators may open these two pages, so only they see the links #}
+        {% if vede_jurnalul %}
+          <h2 class="subsol-titlu-doi">{% translate "This site" %}</h2>
+          <ul>
+            <li><a href="{% url 'instruments:info' %}">{% translate "Server info" %}</a></li>
+            <li><a href="{% url 'instruments:log' %}">{% translate "Visit log" %}</a></li>
+          </ul>
+        {% endif %}
       </section>
       {# .subsol-rand: an icon and its text, whose second line starts under the first one #}
       <section>
@@ -64,25 +101,6 @@
           <p class="subsol-rand"><i class="fa-solid fa-phone" aria-hidden="true"></i> <a href="tel:{{ relatii_clienti.telefon|cut:' ' }}">{{ relatii_clienti.telefon }}</a></p>
         {% endif %}
       </section>
-      <div class="subsol-legaturi">
-        <section>
-          <h2>{% translate "Your orders" %}</h2>
-          <ul>
-            <li class="subsol-rand"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i> <a href="{% url 'instruments:urmarire' %}">{% translate "Track an order" %}</a></li>
-            <li class="subsol-rand"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> <a href="{% url 'instruments:faq' %}">{% translate "Delivery and returns" %}</a></li>
-          </ul>
-        </section>
-        {# lab 8: only the site's administrators may open these two pages, so only they see the links #}
-        {% if vede_jurnalul %}
-          <section>
-            <h2>{% translate "This site" %}</h2>
-            <ul>
-              <li class="subsol-rand"><i class="fa-solid fa-server" aria-hidden="true"></i> <a href="{% url 'instruments:info' %}">{% translate "Server info" %}</a></li>
-              <li class="subsol-rand"><i class="fa-solid fa-list" aria-hidden="true"></i> <a href="{% url 'instruments:log' %}">{% translate "Visit log" %}</a></li>
-            </ul>
-          </section>
-        {% endif %}
-      </div>
     </div>
     <div class="subsol-jos">
       <div class="subsol-note">

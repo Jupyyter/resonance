@@ -12,6 +12,8 @@ The button at the bottom of every page, next to Language, switches between two v
 | | Normal version | Lab version | Asked for by |
 |---|---|---|---|
 | Home page | no offer | the animated "50% off" banner, three times in ten, for logged-in accounts | lab 8, task 3 |
+| Home page | starts with the shop: the newest instrument, the categories, what's new | after the opening band, "About this project": the project's description, a static image and the local time, in the time zone of the page's language | lab 1; lab 2; lab 11, task 8 |
+| Home page, the categories | only the ones with instruments, each with a picture | every category, also the one with nothing in it yet | lab 4 |
 | Cards (`/produse`, the categories, the brands) | nothing about the cart: an instrument is added from its own page | the quantity (−, the number, +), "Add to cart" and "Remove" on every card, and "In your cart" on the ones that are | lab 10, task 1 |
 | An instrument's page | only "Add to cart": each click adds one. The quantity and "Remove" are on the cart page | the same controls as on the cards | lab 10, task 1 |
 | Instrument of the day | nowhere | on the home page, the listings and the product pages: three places, the fewest the lab accepts | lab 11, task 5 |

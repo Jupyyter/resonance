@@ -110,4 +110,4 @@ Lab 9's weekly clean-up deletes the invoices older than 30 days from `temporar-f
 - **The browser's storage**: in the browser's developer tools, Application → Local storage → `http://127.0.0.1:8000`: the `resonance-cos` key, with the JSON above.
 - **Buying**: log in (as `client`, for example: the invoice goes to the account's email), then press "Buy" ("Cumpără" in Romanian): the order's page opens, and the cart is empty (the menu's number and the marks are gone). `/profil/comenzi` has it, with what was bought, how many and when.
 - **The invoice**: its email is printed in the terminal (or arrives, with Gmail set up: docs/email.md), with the PDF attached. The file is in `temporar-facturi/client/factura-<seconds>.pdf`, and the order's page opens it too ("Invoice (PDF)").
-- The tests should end with `OK` (479 tests, with all the labs').
+- The tests should end with `OK` (500 tests, with all the labs').

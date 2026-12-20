@@ -8,7 +8,7 @@
 <nav class="meniu" aria-label="{% translate 'Main menu' %}">
   {# the logo is the way to the home page: the menu has no "Home" beside it #}
   <a class="marca" href="{% url 'instruments:index' %}"{% if sectiune_activa == "acasa" %} aria-current="page"{% endif %}>
-    <img src="{% static 'imagini/favicon.svg' %}" alt="" width="30" height="30">
+    <img src="{% static 'imagini/favicon.svg' %}" alt="" width="34" height="34">
     <span>{{ companie.name }}</span>
   </a>
 
@@ -23,7 +23,8 @@
     {% cache cache_meniu_secunde meniu_categorii meniu_categorii_activ LANGUAGE_CODE %}
     <li class="are-submeniu">
       <a href="{% url 'instruments:produse' %}"{% if meniu_categorii_activ %} class="activ" aria-current="true"{% endif %}>{% translate "Products" %}</a>
-      <ul class="submeniu">
+      {# two columns: the categories, then a few ready-made filters of the catalogue #}
+      <ul class="submeniu submeniu-lat">
         <li>
           <a href="{% url 'instruments:produse' %}">
             <span class="icon-categorie icon-toate" aria-hidden="true">{% icoana "table-cells-large" %}</span>{% translate "All instruments" %}
@@ -37,9 +38,18 @@
             </a>
           </li>
         {% endfor %}
+        <li class="submeniu-titlu coloana-noua">{% translate "Find it faster" %}</li>
+        <li><a href="{% url 'instruments:produse' %}?stoc=disponibil"><i class="fa-solid fa-box-open" aria-hidden="true"></i>{% translate "In stock now" %}</a></li>
+        <li><a href="{% url 'instruments:produse' %}?tag=beginner"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>{% translate "A first instrument" %}</a></li>
+        <li><a href="{% url 'instruments:produse' %}?stangaci=da"><i class="fa-solid fa-hand" aria-hidden="true"></i>{% translate "Left-handed" %}</a></li>
+        <li><a href="{% url 'instruments:produse' %}?stare=used"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>{% translate "Used, checked by us" %}</a></li>
+        <li><a href="{% url 'instruments:produse' %}?cu_model_3d=on"><i class="fa-solid fa-cube" aria-hidden="true"></i>{% translate "With a 3D view" %}</a></li>
       </ul>
     </li>
     {% endcache %}
+    <li>
+      <a href="{% url 'instruments:services' %}"{% if sectiune_activa == "servicii" %} class="activ" aria-current="true"{% endif %}>{% translate "Workshop" %}</a>
+    </li>
     <li class="are-submeniu">
       <a href="{% url 'instruments:despre' %}"{% if sectiune_activa == "despre" %} class="activ" aria-current="true"{% endif %}>{% translate "About" %}</a>
       <ul class="submeniu">
@@ -70,11 +80,13 @@
     {% endif %}
     {% endcache %}
     {% endif %}
-    <li class="meniu-cos">
-      {# how many items are in the cart: it's in the browser (lab 10), so cos.js writes the number #}
-      <a href="{% url 'instruments:cos_virtual' %}"{% if sectiune_activa == "cos" %} class="activ" aria-current="true"{% endif %}>
-        {% translate "Cart" %} <span class="numar-cos" data-cos-numar hidden></span>
-      </a>
+    {# the search box: the catalogue's own name filter (?nume=), so its results can be narrowed further there #}
+    <li class="meniu-cautare">
+      <form class="cautare" action="{% url 'instruments:produse' %}" method="get" role="search">
+        <label class="vizual-ascuns" for="cautare-meniu">{% translate "Search the instruments" %}</label>
+        <input type="search" id="cautare-meniu" name="nume" maxlength="100" placeholder="{% translate 'Search: Stratocaster, snare…' %}" autocomplete="off">
+        <button type="submit" aria-label="{% translate 'Search' %}"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+      </form>
     </li>
     {# Lab 6: the account. user comes from the "auth" context processor: the logged-in user, or an anonymous one. #}
     {% if user.is_authenticated %}
@@ -98,11 +110,19 @@
       </li>
     {% else %}
       <li class="meniu-cont">
-        <a href="{% url 'instruments:login' %}"{% if sectiune_activa == "cont" %} class="activ" aria-current="true"{% endif %}>{% translate "Log in" %}</a>
+        <a href="{% url 'instruments:login' %}"{% if sectiune_activa == "cont" %} class="activ" aria-current="true"{% endif %}>
+          <i class="fa-solid fa-circle-user" aria-hidden="true"></i>{% translate "Log in" %}
+        </a>
       </li>
       <li>
         <a href="{% url 'instruments:inregistrare' %}" class="link-inregistrare{% if sectiune_activa == "inregistrare" %} activ" aria-current="true{% endif %}">{% translate "Sign up" %}</a>
       </li>
     {% endif %}
+    <li class="meniu-cos">
+      {# how many items are in the cart: it's in the browser (lab 10), so cos.js writes the number #}
+      <a href="{% url 'instruments:cos_virtual' %}"{% if sectiune_activa == "cos" %} class="activ" aria-current="true"{% endif %}>
+        <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>{% translate "Cart" %} <span class="numar-cos" data-cos-numar hidden></span>
+      </a>
+    </li>
   </ul>
 </nav>

@@ -1,21 +1,7 @@
 /* Resonance: everything except the menu (that's nav.css).
-   Colours come from the instruments themselves: a rosewood fretboard, nickel hardware,
-   mother-of-pearl inlays, a vintage seafoam finish, and the sand of a Chladni plate. */
+   The colours come from the instruments themselves: an ebony fingerboard, an ivory-coloured page
+   like a piano's keys, a bone nut, brass hardware, an amber knob, and the sand of a Chladni plate. */
 
-@font-face {
-  font-family: "Big Shoulders Display";
-  src: url("../fonturi/big-shoulders-display-latin-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
-}
-@font-face {
-  font-family: "Big Shoulders Display";
-  src: url("../fonturi/big-shoulders-display-latin-ext-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
-}
 /* Roboto Medium: the font of Google's own "Sign in with Google" button; the GitHub button uses it
    too, so the two match. Latin only: they say nothing else. */
 @font-face {
@@ -41,48 +27,57 @@
 }
 
 :root {
-  --palisandru: #2b1b21;       /* rosewood: menu, footer, the plate in the pictures */
-  --palisandru-deschis: #3d2a31;
-  --nichel: #e9edec;           /* nickel: page background */
-  --sidef: #fbfcfb;            /* mother-of-pearl: raised surfaces */
-  --spuma: #8cc7b6;            /* seafoam finish: accent on dark backgrounds */
-  --spuma-inchis: #2d6b5d;     /* the same green, dark enough for links on light backgrounds */
-  --nisip: #e8d5a9;            /* Chladni sand */
-  --cerneala: #2b1b21;         /* body text */
-  --cerneala-slaba: #5e4f55;   /* secondary text */
-  --linie: #cdd4d2;            /* borders on light backgrounds */
-  --atentie: #8a5a12;
-  --eroare: #9b2c2c;
-  --linie-camp: #76817e;       /* input borders: 3.4:1 against the page, enough to find the field */
+  --abanos: #15120f;           /* ebony: the header, the footer, the dark bands */
+  --abanos-deschis: #241f1a;   /* a step lighter: what's raised on a dark band */
+  --fildes: #f5f1e8;           /* ivory: the page */
+  --os: #fffdf9;               /* bone: raised surfaces (cards, fields, sheets) */
+  --pergament: #ebe5d8;        /* parchment: the tile behind a product picture, quiet bands */
+  --alama: #d8ae57;            /* brass: the accent on dark backgrounds */
+  --alama-inchisa: #7a5613;    /* the same, dark enough for links on light backgrounds */
+  --chihlimbar: #dba943;       /* amber: the one button that sells (Add to cart) */
+  --chihlimbar-aprins: #e6b958;
+  --nisip: #e8d5a9;            /* Chladni sand: soft highlights on dark */
+  --cerneala: #1a1613;         /* body text */
+  --cerneala-slaba: #655c52;   /* secondary text */
+  --pe-inchis-slab: #b3a99a;   /* secondary text on the dark bands */
+  --linie: #e0d9cb;            /* borders on light backgrounds */
+  --linie-inchisa: #3a332b;    /* borders on the dark bands */
+  --reusita: #2c6a3f;          /* in stock, done, saved */
+  --atentie: #855610;
+  --eroare: #a3271f;
+  --linie-camp: #8a8073;       /* input borders: 3.4:1 against the page, enough to find the field */
 
-  --font-titlu: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  /* Headlines in the computer's own best serif: Sitka on Windows, Iowan on a Mac, with no file to
+     download; everything else in Karla, which the site serves itself. */
+  --font-titlu: "Sitka Display", "Sitka Heading", "Sitka", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --font-text: "Karla", "Segoe UI", system-ui, sans-serif;
 
-  /* Type scale: each step is 4:3 larger, the ratio of a perfect fourth. */
-  --pas-1: 1.333rem;
-  --pas-2: 1.777rem;
-  --pas-3: 2.369rem;
-  --pas-4: 3.157rem;
-  --pas-5: 4.209rem;
-  --pas-6: 5.61rem;
+  /* Type scale: each step is 5:4 larger, the ratio of a major third. */
+  --pas-1: 1.25rem;
+  --pas-2: 1.563rem;
+  --pas-3: 1.953rem;
+  --pas-4: 2.441rem;
+  --pas-5: 3.052rem;
+  --pas-6: 3.815rem;
 
-  --latime: 72rem;
+  --latime: 78rem;
   --margine: clamp(1.25rem, 4vw, 2.5rem);
 
   /* One set of measures for every control and surface on the site, so a field, a list, a button
      and a sheet look like parts of one thing on every page. */
-  --raza: 12px;                 /* corners: fields, lists, buttons, sheets, windows */
-  --raza-mica: 8px;             /* small buttons, and what sits inside something rounded */
-  --inaltime-camp: 3rem;        /* a one-line field, a list, a button */
+  --raza: 6px;                  /* corners: fields, lists, buttons, sheets, windows */
+  --raza-mica: 4px;             /* small buttons, and what sits inside something rounded */
+  --inaltime-camp: 2.85rem;     /* a one-line field, a list, a button */
   --inaltime-mica: 2.25rem;     /* a small button or list: the tools above the instruments */
-  --inaltime-meniu: 4rem;       /* the menu bar, which stays at the top while the page scrolls */
+  --inaltime-meniu: 4.25rem;    /* the menu bar, which stays at the top while the page scrolls */
   --gol-coloane: clamp(1.5rem, 4vw, 3rem);   /* between the columns of a page */
   --gol-campuri: 1.1rem 1.25rem;             /* between the fields of a form: rows, columns */
-  --nuanta-hover: color-mix(in srgb, var(--nichel) 45%, var(--sidef));   /* a field under the pointer */
-  /* the field being used lights up inside, along its bottom: green, or red when it's wrong */
-  --linie-focus: inset 0 -3px 0 var(--spuma-inchis);
-  --linie-eroare: inset 0 -3px 0 var(--eroare);
-  --umbra-camp: 0 1px 2px rgb(43 27 33 / 0.06), 0 6px 18px -12px rgb(43 27 33 / 0.22);   /* a field sits a little above the page */
+  --nuanta-hover: color-mix(in srgb, var(--fildes) 55%, var(--os));   /* a field under the pointer */
+  /* the field being used lights up inside, along its bottom: brass, or red when it's wrong */
+  --linie-focus: inset 0 -2px 0 var(--alama-inchisa);
+  --linie-eroare: inset 0 -2px 0 var(--eroare);
+  --umbra-camp: 0 1px 2px rgb(26 22 19 / 0.05);   /* a field sits a little above the page */
+  --umbra-card: 0 1px 2px rgb(26 22 19 / 0.05), 0 12px 28px -18px rgb(26 22 19 / 0.28);
 }
 
 *,
@@ -96,13 +91,13 @@
 }
 
 html {
-  font-size: 106.25%; /* 17px when the browser's default is 16px */
+  font-size: 100%;
   scroll-padding-top: calc(var(--inaltime-meniu) + 1rem); /* so #anchors don't land under the sticky menu */
 }
 
 body {
   margin: 0;
-  background: var(--nichel);
+  background: var(--fildes);
   color: var(--cerneala);
   font-family: var(--font-text);
   font-weight: 400;
@@ -121,7 +116,7 @@ img {
 }
 
 a {
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
 }
@@ -129,7 +124,7 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 :focus-visible {
-  outline: 3px solid var(--spuma-inchis);
+  outline: 3px solid var(--alama-inchisa);
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -137,9 +132,9 @@ a:hover {
 h1,
 h2 {
   font-family: var(--font-titlu);
-  font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: 0.005em;
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.012em;
   margin: 0 0 0.5em;
   text-wrap: balance;
 }
@@ -148,13 +143,24 @@ h1 {
 }
 h2 {
   font-size: var(--pas-3);
-  font-weight: 750;
 }
 h3 {
   font-size: var(--pas-1);
   font-weight: 700;
   line-height: 1.25;
+  letter-spacing: -0.01em;
   margin: 0 0 0.35em;
+}
+/* a small label above a title: what kind of thing this is */
+.supratitlu {
+  display: block;
+  margin: 0 0 0.6rem;
+  font-family: var(--font-text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--alama-inchisa);
 }
 p {
   margin: 0 0 1em;
@@ -174,7 +180,7 @@ p {
   top: -3rem;
   z-index: 20;
   padding: 0.5rem 1rem;
-  background: var(--sidef);
+  background: var(--os);
   color: var(--cerneala);
 }
 .sari-la-continut:focus {
@@ -199,56 +205,435 @@ h1 + .sectiune {
 }
 
 
-/* ---------- Home: hero ---------- */
+/* ---------- Home ---------- */
+/* The home page runs the whole width of the window: each band sets its own background, and
+   .latime-pagina keeps what's inside as wide as every other page. */
 
-.erou {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: clamp(2rem, 5vw, 4.5rem);
-  align-items: center;
+.continut-lat {
+  max-width: none;
+  padding: 0;
 }
-.erou h1 {
-  /* lab 12: on a 320-pixel phone, the smallest step would still be wider than "Instruments" can be */
-  font-size: clamp(2.6rem, 8.5vw, var(--pas-6));
-  font-weight: 850;
-  line-height: 0.88;
-  margin-bottom: 0.35em;
+.latime-pagina {
+  width: 100%;
+  max-width: var(--latime);
+  margin-inline: auto;
+  padding-inline: var(--margine);
 }
-.erou .introducere {
-  font-size: 1.1rem;
-  max-width: 36em;
+.banda {
+  padding-block: clamp(3rem, 6.5vw, 5rem);
 }
-.erou-figura {
+.banda-ingusta {
+  padding-block: clamp(2rem, 4vw, 2.75rem);
+}
+.banda-deschisa {
+  background: var(--os);
+  border-block: 1px solid var(--linie);
+}
+.banda-pergament {
+  background: var(--pergament);
+}
+.banda-inchisa {
+  background: var(--abanos);
+  color: var(--pe-inchis-slab);
+}
+.banda-inchisa h2,
+.banda-inchisa strong {
+  color: var(--os);
+}
+.banda-inchisa .supratitlu {
+  color: var(--alama);
+}
+.banda-inchisa :focus-visible {
+  outline-color: var(--alama);
+}
+/* the lab version's offer (lab 8), above the first band */
+.continut-lat .banner-oferta {
+  margin-block: 1.25rem;
+}
+/* the messages framework's messages, above the first band (only when there are any) */
+.banda-mesaje:has(> *) {
+  padding-top: 1.5rem;
+}
+
+/* a band's title: a small line above it, and a link to the rest on the right */
+.antet-sectiune {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  margin-bottom: 2rem;
+}
+.antet-sectiune h2 {
   margin: 0;
 }
-.erou-figura img {
-  width: 100%;
-  border-radius: var(--raza);
-  box-shadow: 0 1.5rem 3rem -1.5rem rgb(43 27 33 / 0.55);
-  /* The one moment of motion on the site: the sand settles into its figure as the page opens. */
-  animation: nisip-asezat 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+.antet-sectiune .supratitlu {
+  margin: 0 0 0.5rem;
 }
-.erou-figura figcaption,
+h2.supratitlu {
+  line-height: 1.4;
+}
+.legatura-sageata {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.legatura-sageata:hover {
+  text-decoration: underline;
+}
+.legatura-sageata i {
+  font-size: 0.8em;
+  transition: transform 0.2s ease;
+}
+.legatura-sageata:hover i {
+  transform: translateX(3px);
+}
+
+/* The first band: the shop in one sentence, and its newest instrument on a dark wall, with a warm
+   glow behind it like a lamp's. */
+.erou {
+  background:
+    radial-gradient(58rem 34rem at 76% 46%, rgb(122 86 19 / 0.36), rgb(122 86 19 / 0) 68%),
+    var(--abanos);
+  color: var(--pe-inchis-slab);
+  overflow: hidden;
+}
+.erou :focus-visible {
+  outline-color: var(--alama);
+}
+.erou-interior {
+  max-width: var(--latime);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5vw, 3.75rem) var(--margine);
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+}
+.erou .supratitlu {
+  margin: 0 0 1.1rem;
+  color: var(--alama);
+}
+.erou h1 {
+  /* lab 12: on a 320-pixel phone, the largest step would be wider than "Instruments" can be */
+  font-size: clamp(2.5rem, 5.6vw, var(--pas-6));
+  line-height: 1.02;
+  color: var(--os);
+  margin: 0 0 0.4em;
+  text-wrap: balance;
+}
+.erou-introducere {
+  max-width: 31em;
+  margin: 0 0 2rem;
+  font-size: 1.15rem;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--os) 80%, var(--abanos));
+}
+.erou-butoane {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+}
+.erou-vedeta {
+  position: relative;
+  display: block;
+  color: var(--os);
+  text-decoration: none;
+}
+.erou-vedeta img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2rem 2.2rem rgb(0 0 0 / 0.6));
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.erou-vedeta:hover img {
+  transform: scale(1.025);
+}
+/* the instrument's name and price, on a small card over the picture's corner */
+.erou-eticheta {
+  position: absolute;
+  right: 0;
+  bottom: 5%;
+  display: grid;
+  gap: 0.2rem;
+  max-width: 17rem;
+  padding: 0.85rem 1.05rem 0.9rem;
+  border: 1px solid var(--linie-inchisa);
+  border-radius: var(--raza);
+  background: rgb(21 18 15 / 0.8);
+  backdrop-filter: blur(8px);
+  line-height: 1.3;
+}
+.erou-eticheta .supratitlu {
+  margin: 0;
+}
+.erou-eticheta strong {
+  font-family: var(--font-titlu);
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+.erou-pret {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--alama);
+  font-weight: 700;
+}
+.erou-pret i {
+  font-size: 0.8em;
+  transition: transform 0.2s ease;
+}
+.erou-vedeta:hover .erou-pret i {
+  transform: translateX(3px);
+}
+
+/* The lab version's own band: what the project is (lab 1), the local time (lab 11, task 8) and
+   the instrument of the day (lab 11, task 5). */
+.banda-proiect {
+  padding-block: 2.5rem;
+  background: var(--os);
+  border-bottom: 1px solid var(--linie);
+}
+.proiect {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: 1.5rem 3.5rem;
+  align-items: start;
+}
+.proiect h2 {
+  font-size: var(--pas-2);
+}
+.proiect p {
+  margin: 0;
+  color: var(--cerneala-slaba);
+}
+.proiect-figura {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: center;
+  margin: 0;
+}
+.proiect-figura img {
+  border-radius: var(--raza);
+}
+.proiect-figura figcaption {
+  color: var(--cerneala-slaba);
+  font-size: 0.88rem;
+}
+.banda-proiect .produsul-zilei {
+  margin: 2rem 0 0;
+}
+
+/* The categories: a tile each, with a picture from the category. The whole tile is the link. */
+.dale {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  gap: 1.25rem;
+}
+.dala {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--os);
+  border: 1px solid var(--linie);
+  border-radius: var(--raza);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.dala:hover,
+.dala:focus-within {
+  border-color: var(--culoare-categorie, var(--cerneala-slaba));
+  box-shadow: var(--umbra-card);
+}
+.dala-poza {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: radial-gradient(120% 95% at 50% 35%, var(--os), var(--pergament) 80%);
+  border-bottom: 1px solid var(--linie);
+  overflow: hidden;
+}
+.dala-poza img {
+  width: 100%;
+  height: 100%;
+  padding: 2%;
+  object-fit: contain;
+  transition: transform 0.4s ease;
+}
+.dala:hover .dala-poza img {
+  transform: scale(1.05);
+}
+.dala h3 {
+  margin: 0;
+  padding: 0.95rem 1rem 0;
+  font-family: var(--font-titlu);
+  font-size: 1.22rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.dala h3 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--cerneala);
+  text-decoration: none;
+}
+.dala h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.dala h3 .icon-categorie {
+  font-size: 0.7rem;
+}
+.dala-descriere {
+  display: -webkit-box;
+  margin: 0;
+  padding: 0.4rem 1rem 0;
+  overflow: hidden;
+  color: var(--cerneala-slaba);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.dala .categorii-numar {
+  margin: auto 0 0;
+  padding: 0.75rem 1rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* "Look and listen": the words on the left, two close-ups of the newest instrument on the right */
+.incearca {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 2rem clamp(2rem, 5vw, 5rem);
+  align-items: center;
+}
+.incearca-fara-poze {
+  grid-template-columns: minmax(0, 44rem);
+}
+.incearca-text p {
+  max-width: 34em;
+}
+.incearca-text .buton {
+  margin-top: 0.75rem;
+}
+.incearca-poze {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.incearca-poze img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border: 1px solid var(--linie-inchisa);
+  border-radius: var(--raza);
+  background: radial-gradient(110% 90% at 50% 40%, color-mix(in srgb, var(--alama-inchisa) 30%, var(--abanos-deschis)), var(--abanos-deschis) 75%);
+}
+/* the second one a step lower, so the two don't read as a table */
+.incearca-poze img:last-child {
+  margin-top: 2.5rem;
+}
+
+/* the brands, each in the display type like a name on a headstock */
+.branduri {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem clamp(1.5rem, 4vw, 3rem);
+}
+.branduri a {
+  font-family: var(--font-titlu);
+  font-size: var(--pas-2);
+  letter-spacing: -0.01em;
+  color: var(--cerneala);
+  text-decoration: none;
+}
+.branduri a:hover {
+  color: var(--alama-inchisa);
+}
+
+/* the showroom: the invitation on the left, where and when on the right */
+.showroom {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
+  gap: 1.5rem 4rem;
+  align-items: center;
+}
+.showroom h2 {
+  margin-bottom: 0.4em;
+}
+.showroom p {
+  max-width: 36em;
+}
+.showroom-detalii {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.showroom-detalii li {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: baseline;
+}
+.showroom-detalii i {
+  color: var(--alama-inchisa);
+  text-align: center;
+}
+.showroom-detalii a {
+  color: var(--cerneala);
+  font-weight: 700;
+}
+.showroom-butoane {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+}
+
+@media (max-width: 56rem) {
+  .erou-interior,
+  .proiect,
+  .incearca,
+  .showroom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .erou-vedeta {
+    width: 100%;
+    max-width: 26rem;
+    margin: -1rem auto 0;
+  }
+}
+
+/* a caption under a figure (the About page's three plates) */
 .figuri-mod figcaption {
   margin-top: 0.85rem;
   font-size: 0.9rem;
   color: var(--cerneala-slaba);
   max-width: 34em;
 }
-@keyframes nisip-asezat {
-  from {
-    filter: blur(9px) contrast(0.6);
-    opacity: 0.35;
-    transform: scale(0.985);
-  }
-  to {
-    filter: none;
-    opacity: 1;
-    transform: none;
-  }
-}
 
-/* ---------- Home: categories and steps ---------- */
+/* ---------- Lists of categories, and numbered steps ---------- */
 
 .categorii {
   list-style: none;
@@ -259,7 +644,7 @@ h1 + .sectiune {
   gap: 0 2.5rem;
 }
 .categorii li {
-  border-top: 2px solid var(--palisandru);
+  border-top: 2px solid var(--abanos);
   padding: 1rem 0 1.5rem;
 }
 .categorii p {
@@ -286,16 +671,17 @@ h1 + .sectiune {
 }
 .pasi li {
   counter-increment: pas;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--cerneala);
 }
 .pasi li::before {
-  content: counter(pas);
+  content: counter(pas, decimal-leading-zero);
   display: block;
   font-family: var(--font-titlu);
-  font-size: var(--pas-4);
-  font-weight: 800;
+  font-size: var(--pas-3);
   line-height: 1;
-  color: var(--spuma-inchis);
-  margin-bottom: 0.4rem;
+  color: var(--alama-inchisa);
+  margin-bottom: 0.7rem;
 }
 .pasi p {
   color: var(--cerneala-slaba);
@@ -338,7 +724,7 @@ h1 + .sectiune {
   font-size: var(--pas-3);
   font-weight: 800;
   line-height: 1;
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
 }
 .cronologie p {
   margin: 0.2rem 0 0;
@@ -348,7 +734,7 @@ h1 + .sectiune {
 
 .tabel-derulant {
   overflow-x: auto;
-  background: var(--sidef);
+  background: var(--os);
   border-radius: var(--raza);
   border: 1px solid var(--linie);
 }
@@ -367,7 +753,7 @@ h1 + .sectiune {
 .tabel thead th {
   font-weight: 700;
   color: var(--cerneala-slaba);
-  border-bottom: 2px solid var(--palisandru);
+  border-bottom: 2px solid var(--abanos);
   white-space: nowrap;
 }
 .tabel tbody tr:last-child > * {
@@ -390,7 +776,7 @@ h1 + .sectiune {
 /* the questions run across the page like every other list; an answer keeps a readable line (p, 68ch) */
 .intrebari {
   margin-top: 2rem;
-  border-top: 2px solid var(--palisandru);
+  border-top: 2px solid var(--abanos);
 }
 .intrebari details {
   border-bottom: 1px solid var(--linie);
@@ -414,7 +800,7 @@ h1 + .sectiune {
   font-family: var(--font-titlu);
   font-size: var(--pas-2);
   line-height: 0.8;
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
   transition: transform 0.2s ease;
 }
 .intrebari details[open] summary::after {
@@ -438,7 +824,7 @@ h1 + .sectiune {
   color: var(--cerneala-slaba);
 }
 details.ajutor {
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie);
   border-radius: var(--raza);
   padding: 0.25rem 1.25rem;
@@ -463,7 +849,7 @@ details.ajutor dd {
   padding: 0.75rem 1rem;
   border-left: 4px solid var(--atentie);
   border-radius: var(--raza-mica);
-  background: var(--sidef);
+  background: var(--os);
   color: var(--cerneala);
 }
 .mesaj-eroare {
@@ -479,15 +865,15 @@ details.ajutor dd {
   gap: 0.5rem;
 }
 .parametri li {
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie);
   border-radius: 999px;
   padding: 0.2rem 0.9rem 0.2rem 0.3rem;
 }
 .parametru-nume {
   display: inline-block;
-  background: var(--palisandru);
-  color: var(--sidef);
+  background: var(--abanos);
+  color: var(--os);
   border-radius: 999px;
   padding: 0 0.6rem;
   margin-right: 0.35rem;
@@ -498,7 +884,7 @@ details.ajutor dd {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 2px solid var(--palisandru);
+  border-top: 2px solid var(--abanos);
 }
 .jurnal li {
   display: grid;
@@ -555,23 +941,33 @@ details.ajutor dd {
 /* ---------- Footer ---------- */
 
 .subsol {
-  background: var(--palisandru);
-  color: var(--nichel);
-  font-size: 0.95rem;
+  background: var(--abanos);
+  color: var(--pe-inchis-slab);
+  font-size: 0.93rem;
 }
 .subsol a {
-  color: var(--spuma);
+  color: var(--os);
+  text-decoration: none;
+}
+.subsol a:hover {
+  color: var(--alama);
+  text-decoration: underline;
 }
 .subsol :focus-visible {
-  outline-color: var(--spuma);
+  outline-color: var(--alama);
 }
 .subsol h2 {
   font-family: var(--font-text);
-  font-size: 1rem;
+  font-size: 0.74rem;
   font-weight: 700;
   line-height: 1.4;
-  color: var(--nisip);
-  margin: 0 0 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--alama);
+  margin: 0 0 0.9rem;
+}
+.subsol .subsol-titlu-doi {
+  margin-top: 1.6rem;
 }
 .subsol address {
   font-style: normal;
@@ -581,57 +977,69 @@ details.ajutor dd {
   margin: 0;
   padding: 0;
 }
-/* four columns side by side (the last one as wide as its links), two by two on a tablet, one under
-   the other on a phone */
+.subsol-coloane p,
+.subsol-coloane li {
+  margin: 0 0 0.5rem;
+}
+/* the shop's own column, wider, then four columns of links and details; three by two on a tablet,
+   one under the other on a phone */
 .subsol-coloane {
   max-width: var(--latime);
   margin: 0 auto;
-  padding: 3rem var(--margine) 2.5rem;
+  padding: 3.5rem var(--margine) 2.75rem;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) max-content;
-  gap: 2rem 3rem;
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 0.8fr)) minmax(0, 1.45fr) minmax(0, 1.1fr);
+  gap: 2.5rem 2.25rem;
 }
 /* an icon and its text: the text's second line starts under the first one, not under the icon */
 .subsol .subsol-rand {
   display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr);
-  column-gap: 0.55rem;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  gap: 0.6rem;
   align-items: baseline;
-  margin: 0 0 0.35rem;
-  text-wrap: balance; /* on two lines: of about the same length, not a single word on the second */
 }
 .subsol-rand .fa-solid {
-  color: var(--spuma);
+  color: var(--alama);
+  font-size: 0.85em;
   text-align: center;
 }
-/* "Your orders" and, for the site's administrators, "This site" under it */
-.subsol-legaturi {
-  display: grid;
-  align-content: start;
-  gap: 1.5rem;
-}
 .subsol-nume {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   font-family: var(--font-titlu);
-  font-size: var(--pas-3);
-  font-weight: 800;
+  font-size: 1.6rem;
   line-height: 1;
-  color: var(--nisip);
-  margin-bottom: 0.6rem;
+  color: var(--os);
 }
+.subsol-coloane .subsol-nume {
+  margin-bottom: 1rem;
+}
+.subsol-nume img {
+  border-radius: 5px;
+}
+.subsol-firma p {
+  max-width: 25em;
+}
+.subsol-plata .fa-solid {
+  margin-right: 0.35rem;
+  color: var(--alama);
+}
+/* the last line: the copyright and the visitor's address on the left, the site's version and
+   language on the right; its top border runs the whole width of the page */
 .subsol-jos {
-  /* the line on top spans the text column only, like the columns above it */
-  width: calc(100% - 2 * var(--margine));
-  max-width: calc(var(--latime) - 2 * var(--margine));
-  margin: 0 auto;
-  padding: 1.1rem 0 1.5rem;
-  border-top: 1px solid rgb(233 237 236 / 0.15);
-  color: rgb(233 237 236 / 0.75);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding: 1.1rem max(var(--margine), calc((100% - var(--latime)) / 2 + var(--margine))) 1.4rem;
+  border-top: 1px solid var(--linie-inchisa);
+  font-size: 0.85rem;
 }
 .subsol-jos p {
   margin: 0;
 }
-/* the notes on the left, the choices on the right; with no room for both, the choices go under */
-.subsol-jos,
 .subsol-note,
 .subsol-alegeri,
 .subsol-alegere {
@@ -639,62 +1047,63 @@ details.ajutor dd {
   flex-wrap: wrap;
   align-items: center;
 }
-.subsol-jos {
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-}
 .subsol-note,
 .subsol-alegeri {
-  gap: 0.5rem 1.25rem;
+  gap: 0.5rem 1.75rem;
 }
-/* one choice: which version of the site, or which language */
 .subsol-alegere {
-  gap: 0.35rem;
-  margin: 0;
+  gap: 0.4rem;
 }
 .subsol-alegere span {
-  margin-right: 0.25rem;
+  margin-right: 0.3rem;
 }
 .subsol-alegere button {
   min-height: 2rem;
   padding: 0 0.75rem;
-  border: 1px solid rgb(233 237 236 / 0.35);
+  border: 1px solid var(--linie-inchisa);
   border-radius: var(--raza-mica);
-  background: transparent;
-  color: var(--nichel);
+  background: none;
+  color: var(--os);
   font: inherit;
   cursor: pointer;
 }
 .subsol-alegere button:hover {
-  border-color: var(--spuma);
+  border-color: var(--alama);
+  color: var(--alama);
 }
 .subsol-alegere button .fa-solid {
-  margin-right: 0.25rem;
-  color: var(--spuma);
+  margin-right: 0.3rem;
+  color: var(--alama);
 }
 /* the language the page is in */
 .subsol-alegere button[aria-pressed="true"] {
-  background: var(--spuma);
-  border-color: var(--spuma);
-  color: var(--palisandru);
-  font-weight: 700;
+  border-color: var(--alama);
+  color: var(--alama);
+}
+@media (max-width: 70rem) {
+  .subsol-coloane {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .subsol-firma {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 44rem) {
+  .subsol-coloane {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 28rem) {
+  .subsol-coloane {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---------- Narrow screens ---------- */
 
-@media (max-width: 70rem) {
-  .subsol-coloane {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 56rem) {
-  .erou,
   .sectiune-doua-coloane {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .erou-figura {
-    max-width: 30rem;
   }
   .jurnal li {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -722,9 +1131,6 @@ details.ajutor dd {
   .extreme dd {
     margin-bottom: 0.5rem;
   }
-  .subsol-coloane {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -751,7 +1157,7 @@ details.ajutor dd {
   height: 1.75em;
   flex: none;
   border-radius: 50%;
-  background: var(--culoare-categorie, var(--palisandru));
+  background: var(--culoare-categorie, var(--abanos));
   color: #fff;
   font-size: 0.75rem;
 }
@@ -814,8 +1220,8 @@ details.ajutor dd {
   gap: 0.4rem;
   padding: 0.2rem 0.4rem 0.2rem 0.8rem;
   border-radius: 999px;
-  background: var(--palisandru);
-  color: var(--sidef);
+  background: var(--abanos);
+  color: var(--os);
   font-weight: 700;
   text-decoration: none;
 }
@@ -824,7 +1230,7 @@ details.ajutor dd {
   width: 1.3rem;
   height: 1.3rem;
   border-radius: 50%;
-  background: rgb(251 252 251 / 0.18);
+  background: rgb(255 253 249 / 0.18);
   font-size: 0; /* hides the text "×"; the cross is drawn below, so it sits exactly in the middle */
 }
 .tag-activ span::before,
@@ -901,7 +1307,7 @@ details.ajutor dd {
   inset: 0;
   grid-row: 2 / 3; /* both ends: for a positioned box, a missing end means the grid's edge */
   grid-column: 1 / -1;
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie-camp); /* the same edge, corners and shadow as every field */
   border-radius: var(--raza);
   box-shadow: var(--umbra-camp);
@@ -960,7 +1366,7 @@ details.ajutor dd {
   background: var(--nuanta-hover);
 }
 .segment:focus-within .segment-valoare {
-  background: var(--sidef);
+  background: var(--os);
   box-shadow: var(--linie-focus);
 }
 .segment.camp-cu-eroare .segment-valoare {
@@ -983,7 +1389,7 @@ details.ajutor dd {
   color: var(--cerneala);
   font: inherit;
   font-size: 1rem;
-  outline: none; /* the segment shows the focus instead: the green line along its bottom */
+  outline: none; /* the segment shows the focus instead: the brass line along its bottom */
   /* what doesn't fit ends in "..." (for a list too, while it's closed) */
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1042,13 +1448,13 @@ details.ajutor dd {
   padding: 0 1.5rem;
   border: 0;
   border-radius: var(--raza);
-  background: var(--palisandru);
-  color: var(--sidef);
+  background: var(--abanos);
+  color: var(--os);
   cursor: pointer;
   transition: background-color 0.12s;
 }
 .filtre-butoane button:hover {
-  background: var(--spuma-inchis);
+  background: var(--alama-inchisa);
 }
 @media (max-width: 70rem) {
   .segment > label,
@@ -1096,13 +1502,13 @@ details.ajutor dd {
   transition: background-color 0.12s, border-color 0.12s;
 }
 .buton-unealta:hover {
-  background: var(--sidef);
-  border-color: var(--palisandru);
+  background: var(--os);
+  border-color: var(--abanos);
 }
 .buton-unealta:focus-visible,
 .filtre:has(#comutator-detalii:focus-visible) .buton-detalii,
 .filtre:has(#comutator-filtre:focus-visible) .buton-filtre {
-  outline: 3px solid var(--spuma-inchis);
+  outline: 3px solid var(--alama-inchisa);
   outline-offset: 2px;
 }
 .buton-unealta[aria-invalid="true"] {
@@ -1118,7 +1524,7 @@ details.ajutor dd {
   padding: 0 0.35rem;
   border-radius: 999px;
   background: var(--nisip);
-  color: var(--palisandru);
+  color: var(--abanos);
   font-size: 0.75rem;
   font-weight: 800;
   line-height: 1;
@@ -1128,9 +1534,9 @@ details.ajutor dd {
   transition: rotate 0.15s;
 }
 .filtre:has(#comutator-detalii:checked) .buton-detalii {
-  background: var(--palisandru);
-  border-color: var(--palisandru);
-  color: var(--sidef);
+  background: var(--abanos);
+  border-color: var(--abanos);
+  color: var(--os);
 }
 .filtre:has(#comutator-detalii:checked) .buton-detalii .sageata {
   rotate: 180deg;
@@ -1158,7 +1564,7 @@ details.ajutor dd {
   padding: 0 0.55rem 0 0.9rem;
   border: 1px solid var(--linie-camp);
   border-radius: var(--raza-mica);
-  background: var(--sidef);
+  background: var(--os);
   box-shadow: var(--umbra-camp);
   transition: background-color 0.12s, box-shadow 0.12s;
 }
@@ -1166,7 +1572,7 @@ details.ajutor dd {
   background: var(--nuanta-hover);
 }
 .afisare:focus-within {
-  background: var(--sidef);
+  background: var(--os);
   box-shadow: var(--linie-focus), var(--umbra-camp);
 }
 .afisare > label {
@@ -1203,7 +1609,7 @@ details.ajutor dd {
   font-size: 0.8rem;
 }
 
-/* More filters: a pearl sheet under the tools, while its switch is on */
+/* More filters: a bone-coloured sheet under the tools, while its switch is on */
 .filtre-detalii {
   grid-area: detalii;
   margin-top: 0.85rem;
@@ -1212,7 +1618,7 @@ details.ajutor dd {
   align-items: start;
   gap: 0.9rem 1.25rem;
   padding: 1.1rem 1.25rem 1.25rem;
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie);
   border-radius: var(--raza);
 }
@@ -1287,7 +1693,7 @@ details.ajutor dd {
   min-height: 0;
 }
 .dialog-panou::backdrop {
-  background: rgb(43 27 33 / 0.6);
+  background: rgb(21 18 15 / 0.6);
   backdrop-filter: blur(3px) saturate(0.8);
 }
 /* nothing scrolls behind the window while it's open */
@@ -1324,7 +1730,7 @@ html:has(.dialog-panou[open]) {
 }
 .dialog-inchide:hover,
 .dialog-inapoi:hover {
-  background: var(--nichel);
+  background: var(--fildes);
   color: var(--cerneala);
 }
 /* the arrow back to the list, at the top left: only when the view was reached from the list */
@@ -1368,7 +1774,7 @@ html:has(.dialog-panou[open]) {
   align-items: center;
   padding: 0.9rem 1.5rem;
   border-top: 1px solid var(--linie);
-  background: color-mix(in srgb, var(--nichel) 35%, var(--sidef));
+  background: color-mix(in srgb, var(--fildes) 35%, var(--os));
 }
 .dialog-butoane form {
   display: contents;
@@ -1422,14 +1828,14 @@ html:has(.dialog-panou[open]) {
   padding: 0.15rem 0.65rem;
   border: 1px solid var(--linie);
   border-radius: 999px;
-  background: var(--sidef);
+  background: var(--os);
   font-size: 0.85rem;
   cursor: pointer;
   user-select: none;
   transition: background-color 0.12s, border-color 0.12s, color 0.12s;
 }
 .optiune-tag:hover {
-  border-color: var(--spuma-inchis);
+  border-color: var(--alama-inchisa);
 }
 /* how many instruments a tag would leave (the tables' .numar is a different thing) */
 .optiune-tag .numar {
@@ -1446,16 +1852,16 @@ html:has(.dialog-panou[open]) {
   font-size: 0.75em;
 }
 .optiune-tag:has(input:checked) {
-  background: var(--palisandru);
-  border-color: var(--palisandru);
+  background: var(--abanos);
+  border-color: var(--abanos);
   border-style: solid;
-  color: var(--sidef);
+  color: var(--os);
 }
 .optiune-tag:has(input:checked) .bifa {
   display: inline;
 }
 .optiune-tag:has(input:checked) .numar {
-  color: rgb(251 252 251 / 0.7);
+  color: rgb(255 253 249 / 0.7);
 }
 /* the real checkboxes stay in the page (and in the keyboard order), just out of sight */
 .optiune-tag input {
@@ -1465,7 +1871,7 @@ html:has(.dialog-panou[open]) {
   height: 1px;
 }
 .optiune-tag:has(input:focus-visible) {
-  outline: 3px solid var(--spuma-inchis);
+  outline: 3px solid var(--alama-inchisa);
   outline-offset: 2px;
 }
 
@@ -1507,69 +1913,121 @@ html:has(.dialog-panou[open]) {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1.5rem 1.25rem;
 }
 .card {
   display: flex;
   flex-direction: column;
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie);
-  border-top: 5px solid var(--culoare-categorie);
   border-radius: var(--raza);
   overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.card-stoc-limitat {
-  border-color: var(--eroare);
-  border-top-color: var(--culoare-categorie);
-  border-width: 2px 2px 2px;
-  border-top-width: 5px;
+.card:hover,
+.card:focus-within {
+  border-color: color-mix(in srgb, var(--linie) 45%, var(--cerneala-slaba));
+  box-shadow: var(--umbra-card);
+}
+/* lab 4: only a few left (settings.STOC_MIN): the card's edge in the warning colour, like its stock line */
+.card-stoc-limitat,
+.card-stoc-limitat:hover {
+  border-color: color-mix(in srgb, var(--atentie) 60%, var(--linie));
+}
+/* The picture: the instrument whole, on a paper tile. The sample pictures have no background of
+   their own, so every card's tile is the same; an uploaded photo sits on it like a print. */
+.card-imagine {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  background: radial-gradient(120% 95% at 50% 35%, var(--os), var(--pergament) 80%);
+  border-bottom: 1px solid var(--linie);
+  overflow: hidden;
 }
 .card-imagine img {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: 100%;
+  padding: 3%;
+  object-fit: contain;
+  transition: transform 0.35s ease;
+}
+.card:hover .card-imagine img {
+  transform: scale(1.04);
+}
+/* "Image unavailable" fills the tile */
+.card-imagine img.fara-poza {
+  padding: 0;
   object-fit: cover;
 }
 .card-corp {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 1rem 1.1rem 1.2rem;
+  gap: 0.55rem;
+  padding: 0.95rem 1.05rem 1.1rem;
   flex: 1;
 }
+.card .categorie-link {
+  color: var(--cerneala-slaba);
+  font-size: 0.8rem;
+}
+.card .categorie-link .icon-categorie {
+  font-size: 0.62rem;
+}
 .card-nume {
-  font-size: 1.55rem;
-  line-height: 1;
   margin: 0;
+  font-family: var(--font-titlu);
+  font-size: 1.22rem;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0;
 }
 .card-nume a {
   color: var(--cerneala);
   text-decoration: none;
 }
 .card-nume a:hover {
+  color: var(--alama-inchisa);
   text-decoration: underline;
-  text-decoration-thickness: 2px;
 }
 .card-pret-stoc {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.2rem 0.75rem;
   margin-top: auto; /* price and stock line up at the bottom of every card */
+  padding-top: 0.3rem;
 }
 .pret {
   margin: 0;
-  font-weight: 800;
-  font-size: 1.15rem;
+  font-weight: 700;
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 .stoc {
   margin: 0;
-  font-size: 0.88rem;
-  color: var(--spuma-inchis);
+  font-size: 0.84rem;
+  color: var(--reusita);
   font-weight: 700;
 }
+/* a dot in the line's own colour: green while there's stock */
+.stoc::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.1em;
+}
 .stoc-limitat {
-  color: var(--eroare);
+  color: var(--atentie);
+}
+.stoc-limitat::before {
+  content: none; /* this one has its own warning sign */
 }
 .stoc-epuizat {
   color: var(--cerneala-slaba);
@@ -1586,12 +2044,15 @@ html:has(.dialog-panou[open]) {
   letter-spacing: 0.03em;
 }
 .card-indisponibil {
-  background: #e2e2e0;
-  border-color: #c9c9c6;
+  background: #e7e4de;
+  border-color: #d0cbc1;
+}
+.card-indisponibil .card-imagine {
+  background: #dedad2;
 }
 .card-indisponibil .card-imagine img {
   filter: grayscale(1);
-  opacity: 0.75;
+  opacity: 0.7;
 }
 .card-indisponibil :is(.card-nume a, .pret) {
   color: var(--cerneala-slaba);
@@ -1607,10 +2068,11 @@ html:has(.dialog-panou[open]) {
 }
 .taguri a {
   display: inline-block;
-  padding: 0.1rem 0.6rem;
+  padding: 0.08rem 0.5rem;
   border: 1px solid var(--linie);
-  border-radius: 999px;
-  font-size: 0.82rem;
+  border-radius: var(--raza-mica);
+  background: var(--fildes);
+  font-size: 0.78rem;
   color: var(--cerneala-slaba);
   text-decoration: none;
 }
@@ -1619,13 +2081,13 @@ html:has(.dialog-panou[open]) {
   margin-top: 1rem;
 }
 .taguri a:hover {
-  border-color: var(--spuma-inchis);
-  color: var(--spuma-inchis);
+  border-color: var(--alama-inchisa);
+  color: var(--alama-inchisa);
 }
 .taguri a.activ {
-  background: var(--palisandru);
-  border-color: var(--palisandru);
-  color: var(--sidef);
+  background: var(--abanos);
+  border-color: var(--abanos);
+  color: var(--os);
 }
 
 .gol {
@@ -1661,20 +2123,23 @@ html:has(.dialog-panou[open]) {
     --latime: 88rem;
   }
 }
-/* the stage, across the window: mother-of-pearl, the colour the pictures have behind the instrument.
-   The model and the picture take the same room on it, so switching between them moves nothing. */
+/* the stage, across the window: paper lit from the middle, like a photo studio's backdrop. The
+   sample pictures have no background of their own, so they stand on it like the model does. The
+   model and the pictures take the same room on it, so switching between them moves nothing. */
+.produs {
+  --fundal-scena: radial-gradient(70rem 36rem at 36% 46%, var(--os) 10%, var(--pergament));
+}
 .produs-scena {
-  --inaltime: min(84vw, 40svh);
+  --inaltime: min(84vw, 42svh);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(var(--inaltime), auto);
   align-items: center;
-  gap: 1rem;
+  gap: 0.9rem;
   padding: 0.5rem var(--margine) 1.25rem;
-  background: var(--sidef);
+  background: var(--fundal-scena);
 }
 .produs-scena > * {
-  grid-column: 1 / -1;
   margin: 0;
 }
 .produs-scena > .model-3d {
@@ -1683,13 +2148,12 @@ html:has(.dialog-panou[open]) {
 }
 .foto-produs {
   justify-self: center;
-  width: min(100%, var(--inaltime) * 4 / 3);
-  aspect-ratio: 4 / 3;
+  width: min(100%, var(--inaltime));
+  aspect-ratio: 1;
   object-fit: contain;
-  border-radius: var(--raza);
 }
 .produs-scena > .comutator-vedere {
-  order: 1; /* under the instrument; on a wide window, above it (below) */
+  order: 1; /* under the instrument */
   justify-self: center;
 }
 .produs-scena > .model-3d-ajutor {
@@ -1710,35 +2174,66 @@ html:has(.dialog-panou[open]) {
 }
 .produs-descriere {
   margin: 0;
+  max-width: 40em;
   font-size: 1.15rem;
+  line-height: 1.6;
 }
-/* the specifications: a table, the names on a tint of the category's colour */
+/* the few facts most asked about, side by side with hairlines between them: the list's own
+   background shows through the 1px gaps */
+.pe-scurt {
+  list-style: none;
+  margin: 0 0 2.75rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  border: 1px solid var(--linie);
+  border-radius: var(--raza);
+  background: var(--linie);
+  overflow: hidden;
+}
+.pe-scurt li {
+  flex: 1 1 9rem;
+  padding: 0.9rem 1.1rem 1rem;
+  background: var(--os);
+}
+.pe-scurt small {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--cerneala-slaba);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.pe-scurt b {
+  font-family: var(--font-titlu);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+/* the specifications: a table with a rule above it and hairlines between its rows */
 .specificatii {
   width: 100%;
-  border: 1px solid var(--linie);
+  border-top: 1px solid var(--cerneala);
   border-spacing: 0;
-  border-radius: var(--raza);
-  overflow: hidden;
-  background: var(--sidef);
 }
 .specificatii :is(th, td) {
-  padding: 0.7rem clamp(0.8rem, 2vw, 1.1rem);
+  padding: 0.7rem 0.25rem;
+  border-bottom: 1px solid var(--linie);
   text-align: left;
   vertical-align: baseline;
 }
-.specificatii tr + tr > * {
-  border-top: 1px solid var(--linie);
-}
 .specificatii th {
-  width: 38%;
-  background: color-mix(in srgb, var(--culoare-categorie) 16%, var(--sidef));
-  font-weight: 700;
+  width: 36%;
+  color: var(--cerneala-slaba);
+  font-weight: 600;
   white-space: nowrap;
 }
 .specificatii .fa-solid {
   width: 1.4em;
   margin-right: 0.5rem;
-  color: var(--culoare-categorie);
+  color: var(--alama-inchisa);
   text-align: center;
 }
 /* with very large text on a phone, each name above its value */
@@ -1748,8 +2243,9 @@ html:has(.dialog-panou[open]) {
     width: auto;
     white-space: normal;
   }
-  .specificatii td {
-    border-top: 0;
+  .specificatii th {
+    padding-bottom: 0;
+    border-bottom: 0;
   }
 }
 
@@ -1766,8 +2262,32 @@ html:has(.dialog-panou[open]) {
 .cumpara-antet {
   order: -1;
   padding: 1.1rem var(--margine) 0.5rem;
-  border-top: 6px solid var(--culoare-categorie);
-  background: var(--sidef);
+  border-top: 3px solid var(--culoare-categorie);
+  background: var(--os);
+}
+/* under the name: new or used, for which hand, and the shop's number for it */
+.produs-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+  margin: 0.7rem 0 0;
+  color: var(--cerneala-slaba);
+  font-size: 0.82rem;
+}
+.eticheta-produs {
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--linie-camp);
+  border-radius: 3px;
+  color: var(--cerneala);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.produs-cod {
+  margin-left: 0.25rem;
+  font-variant-numeric: tabular-nums;
 }
 .cumpara h1 {
   margin: 0.5rem 0 0;
@@ -1785,8 +2305,8 @@ html:has(.dialog-panou[open]) {
   margin-top: 2.5rem;
   padding: 0.75rem var(--margine) calc(0.75rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--linie);
-  background: #fff;
-  box-shadow: 0 -1rem 2rem -1.5rem rgb(43 27 33 / 0.45);
+  background: var(--os);
+  box-shadow: 0 -1rem 2rem -1.5rem rgb(26 22 19 / 0.45);
 }
 .cumpara-actiune > :is(.cos-widget, .buton-secundar-link) {
   flex: 1 1 9rem;
@@ -1807,10 +2327,19 @@ html:has(.dialog-panou[open]) {
   gap: 0 1rem;
 }
 .pret-mare {
-  font-family: var(--font-titlu);
   font-size: var(--pas-2);
-  font-weight: 800;
   line-height: 1;
+  letter-spacing: -0.02em;
+}
+/* the page's one amber button */
+.cumpara .cos-adauga-buton {
+  border-color: var(--chihlimbar);
+  background: var(--chihlimbar);
+  color: var(--abanos);
+}
+.cumpara .cos-adauga-buton:hover {
+  border-color: var(--chihlimbar-aprins);
+  background: var(--chihlimbar-aprins);
 }
 .cumpara [data-doar-buton] .cos-adauga-buton {
   width: 100%;
@@ -1851,7 +2380,7 @@ html:has(.dialog-panou[open]) {
   text-decoration: underline;
 }
 .avantaje .fa-solid {
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
   font-size: 1.15rem;
   text-align: center;
 }
@@ -1882,24 +2411,20 @@ html:has(.dialog-panou[open]) {
   .produs::before {
     content: "";
     grid-area: 1 / 1 / 2 / -1;
-    border-top: 6px solid var(--culoare-categorie);
-    background: var(--sidef);
+    border-top: 3px solid var(--culoare-categorie);
+    border-bottom: 1px solid var(--linie);
+    background: var(--fundal-scena);
   }
   .produs-scena {
-    /* as tall as the window lets it be, with the description starting under it */
-    --inaltime: clamp(20rem, 100svh - var(--inaltime-meniu) - 14rem, 46rem);
+    /* as tall as the window lets it be, with the small pictures and the description starting under it */
+    --inaltime: clamp(20rem, 100svh - var(--inaltime-meniu) - 19.5rem, 44rem);
     grid-area: 1 / text / 2 / gol;
     grid-template-rows: auto minmax(var(--inaltime), auto);
-    padding: calc(6px + 1.25rem) 0 1.25rem;
+    padding: calc(3px + 1.25rem) 0 1.5rem;
     background: none;
   }
   .produs-scena > .firimituri {
-    grid-column: 1;
     display: flex;
-  }
-  .produs-scena > .comutator-vedere {
-    grid-area: 1 / 2;
-    order: 0;
   }
   .produs-detalii {
     grid-area: 2 / text;
@@ -1915,11 +2440,11 @@ html:has(.dialog-panou[open]) {
     container-type: inline-size; /* the name's size follows the panel's width (cqi) */
     max-height: calc(100svh - var(--inaltime-meniu) - 2.5rem);
     overflow-y: auto;
-    margin-top: calc(6px + 1.25rem);
+    margin-top: calc(3px + 1.25rem);
     border: 1px solid var(--linie);
     border-radius: var(--raza);
-    background: #fff;
-    box-shadow: 0 2rem 3rem -2rem rgb(43 27 33 / 0.4);
+    background: var(--os);
+    box-shadow: 0 2rem 3rem -2rem rgb(26 22 19 / 0.4);
   }
   .cumpara-antet {
     padding: 1.4rem 1.4rem 0;
@@ -1978,11 +2503,68 @@ html:has(.dialog-panou[open]) {
 .servicii .pret {
   font-size: 1rem;
 }
-.inregistrari li + li {
-  margin-top: 1rem;
+.servicii-mai-mult {
+  margin: 0.9rem 0 0;
+}
+/* each recording on its own small card */
+.inregistrari {
+  display: grid;
+  gap: 0.75rem;
+}
+.inregistrari li {
+  padding: 0.9rem 1.1rem 1rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--raza);
+  background: var(--os);
 }
 .inregistrari p {
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.5rem;
+}
+/* the maker: its name and where it's from, and the way to the rest of what it makes */
+.despre-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 1.4rem 1.5rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--raza);
+  background: var(--os);
+}
+.despre-brand :is(h2, p) {
+  margin: 0;
+}
+.despre-brand .supratitlu {
+  margin-bottom: 0.3rem;
+}
+.despre-brand div p:last-child {
+  margin-top: 0.25rem;
+  color: var(--cerneala-slaba);
+}
+/* someone to ask */
+.intreaba {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.1rem;
+  padding: 1.4rem 1.5rem;
+  border-radius: var(--raza);
+  background: var(--pergament);
+}
+.intreaba > .fa-solid {
+  margin-top: 0.2rem;
+  color: var(--alama-inchisa);
+  font-size: 1.5rem;
+}
+.intreaba h2 {
+  margin-bottom: 0.35rem;
+}
+.intreaba p {
+  margin: 0 0 0.5rem;
+  max-width: 38em;
+}
+.intreaba p:last-child {
+  margin: 0;
 }
 .inregistrari .detaliu {
   color: var(--cerneala-slaba);
@@ -2007,14 +2589,29 @@ html:has(.dialog-panou[open]) {
   color: var(--cerneala);
   text-decoration: none;
 }
+/* the picture on a paper tile, like on the cards */
 .asemanatoare img {
-  border-radius: var(--raza-mica);
-  aspect-ratio: 4 / 3;
+  width: 100%;
+  padding: 3%;
+  border: 1px solid var(--linie);
+  border-radius: var(--raza);
+  background: radial-gradient(120% 95% at 50% 35%, var(--os), var(--pergament) 80%);
+  aspect-ratio: 1;
+  object-fit: contain;
+  margin-bottom: 0.4rem;
+  transition: border-color 0.2s ease;
+}
+.asemanatoare img.fara-poza {
+  padding: 0;
   object-fit: cover;
-  margin-bottom: 0.3rem;
+}
+.asemanatoare a:hover img {
+  border-color: var(--linie-camp);
 }
 .asemanator-nume {
-  font-weight: 700;
+  font-family: var(--font-titlu);
+  font-size: 1.15rem;
+  line-height: 1.2;
 }
 .asemanatoare a:hover .asemanator-nume {
   text-decoration: underline;
@@ -2063,9 +2660,9 @@ html:has(.dialog-panou[open]) {
     grid-area: btaguri;
   }
   .filtre:has(#comutator-filtre:checked) .buton-filtre {
-    background: var(--palisandru);
-    border-color: var(--palisandru);
-    color: var(--sidef);
+    background: var(--abanos);
+    border-color: var(--abanos);
+    color: var(--os);
   }
   .filtre:not(:has(#comutator-filtre:checked)) :is(.bara-cautare, .buton-detalii, .link-reset, .unelte-afisare, .filtre-detalii, .filtre-butoane) {
     display: none;
@@ -2094,7 +2691,7 @@ html:has(.dialog-panou[open]) {
     padding-inline: 0.9rem;
     border: 1px solid var(--linie-camp);
     border-radius: var(--raza);
-    background: var(--sidef);
+    background: var(--os);
     box-shadow: var(--umbra-camp);
   }
   .segment:focus-within .segment-valoare {
@@ -2166,8 +2763,8 @@ html:has(.dialog-panou[open]) {
 
 /* ---------- The messages framework: one look per level ---------- */
 /* Each level has its own surface, so a glance tells them apart even before reading:
-   debug is a dashed workshop note, info a plain note with a green edge, success the
-   seafoam finish, warning Chladni sand, error a red frame. The icon and the first word
+   debug is a dashed workshop note, info a plain note with a brass edge, success a pale
+   green, warning Chladni sand, error a red frame. The icon and the first word
    say the same thing for anyone who can't tell the colours apart. */
 .mesaje-site {
   list-style: none;
@@ -2235,11 +2832,11 @@ html:has(.dialog-panou[open]) {
 }
 .inchide-mesaj:hover {
   opacity: 1;
-  background: rgb(43 27 33 / 0.08);
+  background: rgb(26 22 19 / 0.08);
 }
 .inchide-mesaj:focus-visible {
   opacity: 1;
-  outline: 3px solid var(--spuma-inchis);
+  outline: 3px solid var(--alama-inchisa);
   outline-offset: 1px;
 }
 /* the page's content takes the keyboard after the last message closes; it needs no ring */
@@ -2253,34 +2850,39 @@ html:has(.dialog-panou[open]) {
   padding-block: 0.45rem;
 }
 .mesaj-info {
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie);
-  border-left: 4px solid var(--spuma-inchis);
+  border-left: 4px solid var(--alama-inchisa);
 }
 .mesaj-info > i {
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
 }
 .mesaj-success {
-  background: color-mix(in srgb, var(--spuma) 38%, var(--sidef));
-  color: #1d4a40;
+  background: color-mix(in srgb, var(--reusita) 13%, var(--os));
+  border: 1px solid color-mix(in srgb, var(--reusita) 35%, var(--os));
+  color: #1c4a2a;
+}
+.mesaj-success > i {
+  color: var(--reusita);
 }
 .mesaj-warning {
-  background: var(--nisip);
+  background: color-mix(in srgb, var(--nisip) 62%, var(--os));
+  border: 1px solid color-mix(in srgb, var(--atentie) 35%, var(--os));
   color: #4a3208;
 }
 .mesaj-warning > i {
   color: var(--atentie);
 }
 .mesaj-error {
-  background: color-mix(in srgb, var(--eroare) 8%, var(--sidef));
+  background: color-mix(in srgb, var(--eroare) 8%, var(--os));
   border: 2px solid var(--eroare);
   color: var(--eroare);
 }
 
 /* ---------- Forms ---------- */
 /* One look for every field on the site, the same as the bar of filters above the instruments: a
-   pearl box with a grey edge and the site's corners, as tall as a button. Under the pointer it
-   shades a little; while it's in use it lights up inside, a green line along its bottom (red while
+   bone-coloured box with a grey edge and the site's corners, as tall as a button. Under the pointer it
+   shades a little; while it's in use it lights up inside, a brass line along its bottom (red while
    what's in it is wrong). Its name above it, its help under it. */
 
 /* A form takes the page's whole width. Its groups (fieldsets) sit side by side while each can have
@@ -2306,7 +2908,7 @@ html:has(.dialog-panou[open]) {
   margin: 0;
   padding: 0.9rem 0 0;
   border: 0;
-  border-top: 2px solid var(--palisandru);
+  border-top: 2px solid var(--abanos);
 }
 .formular legend {
   padding: 0 0.7rem 0 0;
@@ -2360,7 +2962,7 @@ html:has(.dialog-panou[open]) {
   padding: 0 0.85rem;
   border: 1px solid var(--linie-camp);
   border-radius: var(--raza);
-  background-color: var(--sidef);
+  background-color: var(--os);
   color: var(--cerneala);
   font: inherit;
   font-size: 1rem;
@@ -2383,7 +2985,7 @@ textarea {
   background-color: var(--nuanta-hover);
 }
 :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select, textarea):focus {
-  background-color: var(--sidef);
+  background-color: var(--os);
   box-shadow: var(--linie-focus), var(--umbra-camp);
 }
 .camp-cu-eroare :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select, textarea) {
@@ -2469,9 +3071,9 @@ select:not([multiple], [size]) {
     overflow-y: auto;
     border: 1px solid var(--linie);
     border-radius: var(--raza);
-    background: var(--sidef);
+    background: var(--os);
     color: var(--cerneala);
-    box-shadow: 0 1rem 2.5rem -1rem rgb(43 27 33 / 0.45);
+    box-shadow: 0 1rem 2.5rem -1rem rgb(26 22 19 / 0.45);
   }
   select option {
     display: flex;
@@ -2486,7 +3088,7 @@ select:not([multiple], [size]) {
   }
   select option:hover,
   select option:focus-visible {
-    background: var(--nichel);
+    background: var(--fildes);
     outline: none;
   }
   select option:checked {
@@ -2496,11 +3098,11 @@ select:not([multiple], [size]) {
     color: var(--cerneala-slaba);
     cursor: default;
   }
-  /* the tick after the text, in the shop's green */
+  /* the tick after the text, in the shop's dark brass */
   select option::checkmark {
     order: 1;
     margin-left: auto;
-    color: var(--spuma-inchis);
+    color: var(--alama-inchisa);
   }
 }
 
@@ -2512,7 +3114,7 @@ select:not([multiple], [size]) {
 .camp-blocat > :is(input, select) {
   padding-right: 3.3rem;
   border-color: var(--linie);
-  background-color: color-mix(in srgb, var(--nichel) 70%, var(--sidef));
+  background-color: color-mix(in srgb, var(--fildes) 70%, var(--os));
   box-shadow: none;
   color: var(--cerneala);
   -webkit-text-fill-color: var(--cerneala); /* Safari greys out disabled text otherwise */
@@ -2529,22 +3131,22 @@ select:not([multiple], [size]) {
   height: 2.5rem;
   translate: 0 -50%;
   border-radius: var(--raza-mica);
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
   text-decoration: none;
   transition: background-color 0.12s, color 0.12s;
 }
 .editeaza:hover {
-  background-color: var(--sidef);
-  color: var(--palisandru);
+  background-color: var(--os);
+  color: var(--abanos);
 }
 .editeaza:focus-visible {
   outline-offset: -3px;
   border-radius: var(--raza-mica);
 }
 
-/* ticks and dots take the rosewood (accent-color is inherited, so this reaches all of them) */
+/* ticks and dots take the ebony (accent-color is inherited, so this reaches all of them) */
 :root {
-  accent-color: var(--palisandru);
+  accent-color: var(--abanos);
 }
 .camp-bifa {
   display: flex;
@@ -2573,17 +3175,17 @@ input[type="file"]::file-selector-button {
   height: var(--inaltime-mica);
   margin-right: 0.85rem;
   padding: 0 0.95rem;
-  border: 1px solid var(--palisandru);
+  border: 1px solid var(--abanos);
   border-radius: var(--raza-mica);
   background: transparent;
-  color: var(--palisandru);
+  color: var(--abanos);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.12s;
 }
 input[type="file"]::file-selector-button:hover {
-  background: var(--sidef);
+  background: var(--os);
 }
 
 .ajutor-camp {
@@ -2607,7 +3209,7 @@ input[type="file"]::file-selector-button:hover {
   padding: 0.7rem 1rem;
   border-left: 4px solid var(--eroare);
   border-radius: var(--raza-mica);
-  background: color-mix(in srgb, var(--eroare) 8%, var(--sidef));
+  background: color-mix(in srgb, var(--eroare) 8%, var(--os));
   font-size: 0.95rem;
 }
 .formular > .errorlist.nonfield {
@@ -2637,7 +3239,7 @@ input[type="file"]::file-selector-button:hover {
   font-variant-numeric: tabular-nums;
 }
 .contor-cnp.complet {
-  color: var(--spuma-inchis);
+  color: var(--reusita);
   font-weight: 700;
 }
 .imagini {
@@ -2653,7 +3255,7 @@ input[type="file"]::file-selector-button:hover {
 
 /* ---------- Buttons ---------- */
 /* One kind of button on every page: as tall as a field, with the same corners. The main action is
-   filled in rosewood (green under the pointer), the others are outlined. The small ones (the tools
+   filled in ebony (dark brass under the pointer), the others are outlined. The small ones (the tools
    above the instruments, a cart line's Update) keep the shape at 2.25rem, with smaller corners. */
 .buton,
 .buton-principal,
@@ -2668,10 +3270,10 @@ input[type="file"]::file-selector-button:hover {
   gap: 0.55rem;
   min-height: var(--inaltime-camp);
   padding: 0 1.4rem;
-  border: 1px solid var(--palisandru);
+  border: 1px solid var(--abanos);
   border-radius: var(--raza);
-  background: var(--palisandru);
-  color: var(--sidef);
+  background: var(--abanos);
+  color: var(--os);
   font: inherit;
   font-weight: 700;
   line-height: 1.2;
@@ -2685,9 +3287,9 @@ input[type="file"]::file-selector-button:hover {
 .buton-principal-mic:hover,
 .formular-butoane :where(button):hover,
 .dialog-butoane :where(button, a):hover {
-  border-color: var(--spuma-inchis);
-  background: var(--spuma-inchis);
-  color: var(--sidef);
+  border-color: var(--alama-inchisa);
+  background: var(--alama-inchisa);
+  color: var(--os);
 }
 /* outlined: the other actions next to the main one */
 .formular-butoane .buton-secundar,
@@ -2695,23 +3297,23 @@ input[type="file"]::file-selector-button:hover {
 .buton-secundar-link,
 .actiuni-profil a {
   background: transparent;
-  color: var(--palisandru);
+  color: var(--abanos);
 }
 .formular-butoane .buton-secundar:hover,
 .dialog-butoane .buton-secundar:hover,
 .buton-secundar-link:hover,
 .actiuni-profil a:hover {
-  border-color: var(--palisandru);
-  background: var(--sidef);
-  color: var(--palisandru);
+  border-color: var(--abanos);
+  background: var(--os);
+  color: var(--abanos);
 }
 :is(.formular-butoane, .dialog-butoane) button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 :is(.formular-butoane, .dialog-butoane) button:disabled:hover {
-  border-color: var(--palisandru);
-  background: var(--palisandru);
+  border-color: var(--abanos);
+  background: var(--abanos);
 }
 .buton-mic {
   display: inline-flex;
@@ -2720,10 +3322,10 @@ input[type="file"]::file-selector-button:hover {
   gap: 0.4rem;
   min-height: var(--inaltime-mica);
   padding: 0 0.95rem;
-  border: 1px solid var(--palisandru);
+  border: 1px solid var(--abanos);
   border-radius: var(--raza-mica);
   background: transparent;
-  color: var(--palisandru);
+  color: var(--abanos);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 700;
@@ -2732,8 +3334,30 @@ input[type="file"]::file-selector-button:hover {
   transition: background-color 0.12s, color 0.12s;
 }
 .buton-mic:hover {
-  background: var(--palisandru);
-  color: var(--sidef);
+  background: var(--abanos);
+  color: var(--os);
+}
+/* amber: the one thing a page most wants pressed ("Add to cart", the home page's "Browse") */
+.buton-chihlimbar,
+.buton-chihlimbar:hover {
+  border-color: var(--chihlimbar);
+  background: var(--chihlimbar);
+  color: var(--abanos);
+}
+.buton-chihlimbar:hover {
+  border-color: var(--chihlimbar-aprins);
+  background: var(--chihlimbar-aprins);
+}
+/* outlined in a light line: the second action on a dark band */
+.buton-pe-inchis,
+.buton-pe-inchis:hover {
+  border-color: rgb(255 253 249 / 0.45);
+  background: transparent;
+  color: var(--os);
+}
+.buton-pe-inchis:hover {
+  border-color: var(--alama);
+  color: var(--alama);
 }
 
 /* the buttons at the end of a form: the main one first */
@@ -2756,7 +3380,7 @@ input[type="file"]::file-selector-button:hover {
 /* ---------- The filters' Reset, and the staff's link ---------- */
 .link-reset {
   font-weight: 700;
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
 }
 .actiune-staff {
   margin: 0.75rem 0 0;
@@ -2768,14 +3392,14 @@ input[type="file"]::file-selector-button:hover {
   max-width: min(28rem, calc(100vw - 2rem));
   padding: 1.5rem 1.6rem 1.4rem;
   border: 0;
-  border-top: 6px solid var(--palisandru);
+  border-top: 6px solid var(--abanos);
   border-radius: var(--raza);
-  background: var(--sidef);
+  background: var(--os);
   color: var(--cerneala);
-  box-shadow: 0 1.5rem 3rem rgb(43 27 33 / 0.35);
+  box-shadow: 0 1.5rem 3rem rgb(26 22 19 / 0.35);
 }
 .dialog::backdrop {
-  background: rgb(43 27 33 / 0.55);
+  background: rgb(21 18 15 / 0.55);
 }
 .dialog h2 {
   font-size: var(--pas-2);
@@ -2821,12 +3445,9 @@ input[type="file"]::file-selector-button:hover {
   flex-direction: row;
 }
 .coloane-1 .card-imagine {
-  flex: 0 0 clamp(11rem, 36%, 19rem);
-}
-.coloane-1 .card-imagine img {
-  height: 100%;
-  min-height: 12rem;
-  aspect-ratio: auto;
+  flex: 0 0 clamp(10rem, 28%, 15rem);
+  border-bottom: 0;
+  border-right: 1px solid var(--linie);
 }
 @container (max-width: 42rem) {
   .grila-produse.coloane-3 {
@@ -2861,7 +3482,7 @@ input[type="file"]::file-selector-button:hover {
 }
 /* the left edge is the message type's colour, from the database */
 .mesaj-primit {
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie);
   border-left: 6px solid var(--culoare-tip);
   border-radius: 4px var(--raza) var(--raza) 4px;
@@ -2889,7 +3510,7 @@ input[type="file"]::file-selector-button:hover {
   padding: 0.1rem 0.65rem;
   border-radius: 999px;
   background: var(--eroare);
-  color: var(--sidef);
+  color: var(--os);
   font-size: 0.8rem;
   font-weight: 800;
 }
@@ -2914,7 +3535,7 @@ input[type="file"]::file-selector-button:hover {
   cursor: pointer;
   font-size: 0.88rem;
   font-weight: 700;
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
 }
 .campuri-mesaj {
   display: grid;
@@ -3079,11 +3700,11 @@ div.cont-proprii {
 .fisa.formular {
   margin-top: 0;
 }
-/* each part is a sheet with a rosewood top edge, like the forms' groups */
+/* each part is a sheet with an ebony top edge, like the forms' groups */
 .fisa {
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie);
-  border-top: 4px solid var(--palisandru);
+  border-top: 4px solid var(--abanos);
   border-radius: var(--raza);
   padding: 1.25rem 1.5rem 1.4rem;
 }
@@ -3143,8 +3764,8 @@ div.cont-proprii {
   padding: 1rem 1.2rem;
   border-radius: var(--raza);
   border: 1px solid var(--linie);
-  border-left: 4px solid var(--palisandru);
-  background: var(--sidef);
+  border-left: 4px solid var(--abanos);
+  background: var(--os);
 }
 .anunt-cont h2,
 .anunt-cont .anunt-titlu {
@@ -3164,14 +3785,14 @@ div.cont-proprii {
 .anunt-atentie {
   border-color: color-mix(in srgb, var(--atentie) 30%, var(--nisip));
   border-left-color: var(--atentie);
-  background: color-mix(in srgb, var(--nisip) 55%, var(--sidef));
+  background: color-mix(in srgb, var(--nisip) 55%, var(--os));
   color: #4a3208;
 }
 /* an error with a way out: in the errors' red, like the notes above a form */
 .anunt-eroare {
-  border-color: color-mix(in srgb, var(--eroare) 25%, var(--sidef));
+  border-color: color-mix(in srgb, var(--eroare) 25%, var(--os));
   border-left-color: var(--eroare);
-  background: color-mix(in srgb, var(--eroare) 8%, var(--sidef));
+  background: color-mix(in srgb, var(--eroare) 8%, var(--os));
 }
 .anunt-eroare .anunt-titlu {
   color: var(--eroare);
@@ -3196,9 +3817,9 @@ div.cont-proprii {
 }
 .ce-poti li {
   padding: 0.75rem 1rem;
-  border-left: 3px solid var(--spuma-inchis);
+  border-left: 3px solid var(--alama-inchisa);
   border-radius: var(--raza-mica);
-  background: var(--sidef);
+  background: var(--os);
 }
 .bun-venit h2 {
   margin-top: 2rem;
@@ -3376,7 +3997,7 @@ div.cont-proprii {
 /* the same size as the picture, on the same stage (.produs-scena) */
 .model-3d {
   display: block;
-  --poster-color: var(--sidef); /* model-viewer's own setting: the stage's colour, until it's drawn */
+  --poster-color: transparent; /* model-viewer's own setting: nothing over the stage until it's drawn */
 }
 /* while it loads: a short line where the instrument will be, filling up (model-3d.js) */
 .model-3d-incarca {
@@ -3388,7 +4009,7 @@ div.cont-proprii {
   transition: background-size 0.2s;
 }
 .model-3d:focus-visible {
-  outline: 3px solid var(--spuma-inchis);
+  outline: 3px solid var(--alama-inchisa);
   outline-offset: 3px;
 }
 .model-3d-ajutor {
@@ -3407,70 +4028,130 @@ div.cont-proprii {
   }
 }
 
-/* "3D model / Picture": two radio buttons styled as one pill-shaped switch */
+/* What the stage shows: the small pictures under it are radio buttons, one for the 3D model and
+   one for each picture. */
 .comutator-vedere {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
   min-width: 0; /* a fieldset is otherwise never narrower than its longest row */
-  margin: 0 0 0.75rem;
-  padding: 3px;
-  border: 1px solid var(--linie-camp);
-  border-radius: var(--raza);
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-.comutator-vedere label {
+.miniatura {
   position: relative;
-  padding: 0.3rem 0.9rem;
-  border-radius: calc(var(--raza) - 4px); /* inside the switch's corners, 3px in */
-  font-size: 0.9rem;
-  font-weight: 600;
+  display: grid;
+  place-content: center;
+  place-items: center;
+  gap: 0.2rem;
+  width: 4.25rem;
+  height: 4.25rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--raza-mica);
+  background: var(--os);
+  color: var(--cerneala-slaba);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  overflow: hidden;
   cursor: pointer;
+  transition: border-color 0.15s;
 }
-.comutator-vedere input {
+.miniatura img {
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  object-fit: contain;
+}
+.miniatura .fa-cube {
+  font-size: 1.25rem;
+}
+.miniatura input {
   position: absolute;
-  opacity: 0;
   inset: 0;
   margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
-.comutator-vedere label:has(input:checked) {
-  background: var(--palisandru);
-  color: var(--sidef);
+.miniatura:hover {
+  border-color: var(--linie-camp);
 }
-.comutator-vedere label:has(input:focus-visible) {
-  outline: 3px solid var(--spuma-inchis);
+.miniatura:has(input:checked) {
+  border-color: var(--abanos);
+  box-shadow: inset 0 0 0 1px var(--abanos);
+  color: var(--cerneala);
+}
+.miniatura:has(input:focus-visible) {
+  outline: 3px solid var(--alama-inchisa);
   outline-offset: 2px;
 }
-/* only what the switch picks is shown */
-.produs-scena:has(input[value="foto"]:checked) :is(.model-3d, .model-3d-ajutor),
-.produs-scena:has(input[value="model"]:checked) .foto-produs {
+/* on a phone they share one row, each still wide enough for a finger; more than fit that way wrap */
+@media (max-width: 30rem) {
+  .produs-scena > .comutator-vedere {
+    justify-self: stretch;
+  }
+  .miniatura {
+    flex: 1 1 2.4rem;
+    width: auto;
+    max-width: 4.25rem;
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+/* only what's picked is shown: the model, the main picture, or one of the gallery's (up to eight) */
+.produs-scena:has(.comutator-vedere) :is(.model-3d, .foto-produs) {
+  display: none;
+}
+.produs-scena:has([value="model"]:checked) .model-3d,
+.produs-scena:has([value="foto"]:checked) [data-vedere="foto"],
+.produs-scena:has([value="poza-1"]:checked) [data-vedere="poza-1"],
+.produs-scena:has([value="poza-2"]:checked) [data-vedere="poza-2"],
+.produs-scena:has([value="poza-3"]:checked) [data-vedere="poza-3"],
+.produs-scena:has([value="poza-4"]:checked) [data-vedere="poza-4"],
+.produs-scena:has([value="poza-5"]:checked) [data-vedere="poza-5"],
+.produs-scena:has([value="poza-6"]:checked) [data-vedere="poza-6"],
+.produs-scena:has([value="poza-7"]:checked) [data-vedere="poza-7"],
+.produs-scena:has([value="poza-8"]:checked) [data-vedere="poza-8"] {
+  display: block;
+}
+/* how to turn the model: said only while the model shows */
+.produs-scena:has(.comutator-vedere):not(:has([value="model"]:checked)) .model-3d-ajutor {
   display: none;
 }
 @media (width > 56rem) {
   /* its line stays empty, so the description under it doesn't jump */
-  .produs-scena:has(input[value="foto"]:checked) .model-3d-ajutor {
+  .produs-scena:has(.comutator-vedere):not(:has([value="model"]:checked)) .model-3d-ajutor {
     display: block;
     visibility: hidden;
   }
 }
 
-/* on the product cards: this one can be turned around in 3D */
-.card-imagine {
-  position: relative;
-}
-.insigna-3d {
+/* small labels over a card's picture: this one can be turned around in 3D (left), and it isn't
+   new (right) */
+.insigna-3d,
+.insigna-stare {
   position: absolute;
   top: 0.6rem;
-  left: 0.6rem;
-  padding: 0.15rem 0.5rem;
-  border: 1px solid var(--palisandru);
-  border-radius: var(--raza-mica);
-  background: var(--sidef); /* light, to stand out on the dark "no photo" picture as on a photo */
-  color: var(--palisandru);
-  font-family: var(--font-titlu);
-  font-size: 1rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 3px;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.1em;
   line-height: 1.2;
+  text-transform: uppercase;
+}
+.insigna-3d {
+  left: 0.6rem;
+  background: var(--abanos);
+  color: var(--os);
+}
+.insigna-stare {
+  right: 0.6rem;
+  border: 1px solid var(--linie-camp);
+  background: var(--os);
+  color: var(--cerneala);
 }
 
 /* =====================================================================================
@@ -3496,7 +4177,7 @@ div.cont-proprii {
   align-items: stretch; /* the button as tall as the quantity control beside it */
   gap: 0.5rem;
 }
-/* the two are one kind of button, like everywhere on the site: the main action filled in rosewood,
+/* the two are one kind of button, like everywhere on the site: the main action filled in ebony,
    the other outlined. Under the pointer, the one that takes out turns red, but only its lines: it
    appears right under it, after "Add to cart" */
 .cos-adauga-buton,
@@ -3510,36 +4191,36 @@ div.cont-proprii {
   min-height: 2.5rem;
   padding: 0 1rem;
   white-space: nowrap;
-  border: 1px solid var(--palisandru);
+  border: 1px solid var(--abanos);
   border-radius: var(--raza);
-  background: var(--palisandru);
-  color: var(--sidef);
+  background: var(--abanos);
+  color: var(--os);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.12s, border-color 0.12s, color 0.12s;
 }
 .cos-adauga-buton:hover {
-  border-color: var(--spuma-inchis);
-  background: var(--spuma-inchis);
+  border-color: var(--alama-inchisa);
+  background: var(--alama-inchisa);
 }
 .buton-scoate {
   background: transparent;
-  color: var(--palisandru);
+  color: var(--abanos);
 }
 .buton-scoate:hover {
   border-color: var(--eroare);
-  background: color-mix(in srgb, var(--eroare) 7%, var(--sidef));
+  background: color-mix(in srgb, var(--eroare) 7%, var(--os));
   color: var(--eroare);
 }
 /* − the number + : one control */
 .cos-pasi {
   display: inline-flex;
   align-items: stretch;
-  border: 1px solid var(--palisandru);
+  border: 1px solid var(--abanos);
   border-radius: var(--raza);
   overflow: hidden;
-  background: var(--sidef);
+  background: var(--os);
 }
 .cos-pasi .cos-input {
   border: 0;
@@ -3561,13 +4242,13 @@ div.cont-proprii {
   width: 2.5rem;
   border: 0;
   background: transparent;
-  color: var(--palisandru);
+  color: var(--abanos);
   font: inherit;
   cursor: pointer;
 }
 .cos-pas:hover {
-  background: var(--palisandru);
-  color: var(--sidef);
+  background: var(--abanos);
+  color: var(--os);
 }
 /* "Buy", while the server answers: on the lab version it makes and emails the invoice first */
 [data-cos-cumpara] button:disabled {
@@ -3582,16 +4263,17 @@ div.cont-proprii {
   margin: 0 0 0.45rem;
   padding: 0.2rem 0.65rem;
   border-radius: 999px;
-  background: var(--spuma-inchis);
-  color: var(--sidef);
+  background: var(--reusita);
+  color: var(--os);
   font-size: 0.85rem;
   font-weight: 700;
 }
 .card.in-cos {
-  box-shadow: 0 0 0 3px var(--spuma-inchis);
+  border-color: var(--reusita);
+  box-shadow: 0 0 0 2px var(--reusita);
 }
 .cumpara.in-cos {
-  outline: 3px solid var(--spuma-inchis);
+  outline: 2px solid var(--reusita);
 }
 /* the normal version's "Add to cart", alone on an instrument's page: as tall as the site's main buttons */
 .cos-widget[data-doar-buton] .cos-adauga-buton {
@@ -3601,7 +4283,7 @@ div.cont-proprii {
 /* what its last click did */
 .cos-adaugat {
   margin: 0.5rem 0 0;
-  color: var(--spuma-inchis);
+  color: var(--reusita);
   font-weight: 700;
 }
 .cos-adaugat:empty {
@@ -3645,7 +4327,7 @@ div.cont-proprii {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 2px solid var(--palisandru);
+  border-top: 2px solid var(--abanos);
 }
 .cos-rand {
   display: grid;
@@ -3664,7 +4346,7 @@ div.cont-proprii {
   aspect-ratio: 4 / 3;
   border-radius: var(--raza-mica);
   background: var(--culoare-categorie);
-  color: var(--sidef);
+  color: var(--os);
   overflow: hidden;
 }
 .cos-imagine img {
@@ -3778,7 +4460,7 @@ div.cont-proprii {
 }
 .cos-sumar .cos-total {
   padding-top: 0.75rem;
-  border-top: 2px solid var(--palisandru);
+  border-top: 2px solid var(--abanos);
   font-family: var(--font-titlu);
   font-size: var(--pas-1);
   font-weight: 800;
@@ -3831,7 +4513,7 @@ div.cont-proprii {
 }
 .revizuire .sumar-randuri {
   margin: 0;
-  border-top: 2px solid var(--palisandru);
+  border-top: 2px solid var(--abanos);
 }
 .revizuire .sumar-randuri li {
   padding: 0.4rem 0;
@@ -3852,13 +4534,13 @@ div.cont-proprii {
 }
 .revizuire-total .cos-total {
   padding-top: 0.55rem;
-  border-top: 2px solid var(--palisandru);
+  border-top: 2px solid var(--abanos);
   font-family: var(--font-titlu);
   font-size: var(--pas-1);
   font-weight: 800;
 }
 .revizuire-detalii {
-  border-top: 2px solid var(--palisandru);
+  border-top: 2px solid var(--abanos);
 }
 .revizuire-detalii dt,
 .revizuire-detalii dd {
@@ -3903,7 +4585,7 @@ div.cont-proprii {
   line-height: 1;
 }
 /* a choice is a field like the others: the same edge and corners, the same shade under the
-   pointer and the same green line inside while the keyboard is on it; the chosen one is framed */
+   pointer and the same brass line inside while the keyboard is on it; the chosen one is framed */
 .alegere {
   display: flex;
   align-items: flex-start;
@@ -3911,7 +4593,7 @@ div.cont-proprii {
   padding: 0.95rem 1.1rem;
   border: 1px solid var(--linie-camp);
   border-radius: var(--raza);
-  background: var(--sidef);
+  background: var(--os);
   box-shadow: var(--umbra-camp);
   cursor: pointer;
   transition: background-color 0.12s, box-shadow 0.12s;
@@ -3920,14 +4602,14 @@ div.cont-proprii {
   background: var(--nuanta-hover);
 }
 .alegere:has(input:checked) {
-  border-color: var(--palisandru);
-  box-shadow: inset 0 0 0 1px var(--palisandru), var(--umbra-camp);
+  border-color: var(--abanos);
+  box-shadow: inset 0 0 0 1px var(--abanos), var(--umbra-camp);
 }
 .alegere:has(input:focus-visible) {
   box-shadow: var(--linie-focus), var(--umbra-camp);
 }
 .alegere:has(input:checked:focus-visible) {
-  box-shadow: inset 0 0 0 1px var(--palisandru), var(--linie-focus), var(--umbra-camp);
+  box-shadow: inset 0 0 0 1px var(--abanos), var(--linie-focus), var(--umbra-camp);
 }
 .alegere input:focus-visible {
   outline: none; /* the card shows it */
@@ -3937,7 +4619,7 @@ div.cont-proprii {
   width: 1.1rem;
   height: 1.1rem;
   margin: 0.2rem 0 0;
-  accent-color: var(--palisandru);
+  accent-color: var(--abanos);
 }
 .alegere-text {
   display: grid;
@@ -3996,14 +4678,14 @@ div.cont-proprii {
   border: 0;
   border-radius: var(--raza-mica);
   background: none;
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
   font: inherit;
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
 }
 .alegere-schimba:hover {
-  background: var(--nichel);
+  background: var(--fildes);
 }
 .alegere-salvata:has(.alegere-schimba) [data-titlu] {
   padding-right: 4.75rem;
@@ -4033,11 +4715,11 @@ div.cont-proprii {
 .dialog-alege .alegere .fa-check {
   flex: none;
   visibility: hidden;
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
 }
 .dialog-alege .alegere[aria-pressed="true"] {
-  border-color: var(--palisandru);
-  box-shadow: inset 0 0 0 1px var(--palisandru), var(--umbra-camp);
+  border-color: var(--abanos);
+  box-shadow: inset 0 0 0 1px var(--abanos), var(--umbra-camp);
 }
 .dialog-alege .alegere[aria-pressed="true"] .fa-check {
   visibility: visible;
@@ -4049,15 +4731,15 @@ div.cont-proprii {
   padding: 0.15rem 0.65rem;
   border-radius: 999px;
   background: var(--nisip);
-  color: var(--palisandru);
+  color: var(--abanos);
   font-size: 0.85rem;
   font-weight: 700;
   vertical-align: 0.1em;
 }
 .stare-shipped,
 .stare-delivered {
-  background: #d3ebe3;
-  color: var(--spuma-inchis);
+  background: color-mix(in srgb, var(--reusita) 16%, var(--os));
+  color: var(--reusita);
 }
 .stare-cancelled {
   background: #f2dcdc;
@@ -4065,7 +4747,7 @@ div.cont-proprii {
 }
 .tabel tfoot th,
 .tabel tfoot td {
-  border-top: 2px solid var(--palisandru);
+  border-top: 2px solid var(--abanos);
   border-bottom: 0;
   font-weight: 700;
 }
@@ -4088,10 +4770,10 @@ div.cont-proprii {
 .asteapta-plata {
   margin: 0 0 1.75rem;
   padding: 1.25rem 1.5rem;
-  border: 1px solid var(--palisandru);
+  border: 1px solid var(--abanos);
   border-left: 6px solid var(--atentie);
   border-radius: 0 var(--raza) var(--raza) 0;
-  background: var(--sidef);
+  background: var(--os);
 }
 .asteapta-plata h2 {
   font-size: var(--pas-2);
@@ -4159,7 +4841,7 @@ div.cont-proprii {
   border-radius: var(--raza);
 }
 .nota-cont {
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie);
 }
 .profil + .nota-cont {
@@ -4201,7 +4883,7 @@ div.cont-proprii {
 .urmarire-comanda {
   margin: 0 0 1.5rem;
   padding: 1.4rem 1.6rem 1.2rem;
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie);
   border-radius: var(--raza);
 }
@@ -4228,7 +4910,7 @@ div.cont-proprii {
   line-height: 1.25;
 }
 .repere li.reper-gata {
-  border-top-color: var(--spuma-inchis);
+  border-top-color: var(--reusita);
   color: var(--cerneala);
   font-weight: 700;
 }
@@ -4255,8 +4937,8 @@ div.cont-proprii {
   width: 0.8rem;
   height: 0.8rem;
   border-radius: 50%;
-  background: var(--spuma-inchis);
-  box-shadow: 0 0 0 3px var(--sidef);
+  background: var(--alama-inchisa);
+  box-shadow: 0 0 0 3px var(--os);
 }
 .traseu li:last-child {
   border-left-color: transparent;
@@ -4275,7 +4957,7 @@ div.cont-proprii {
   font-size: 0.92rem;
 }
 .traseu li.pas-urmeaza::before {
-  background: var(--sidef);
+  background: var(--os);
   border: 2px dashed var(--linie-camp);
 }
 .traseu li.pas-urmeaza .pas-titlu {
@@ -4313,8 +4995,8 @@ div.cont-proprii {
   color: var(--atentie);
 }
 .stare-ready {
-  background: #d3ebe3;
-  color: var(--spuma-inchis);
+  background: color-mix(in srgb, var(--reusita) 16%, var(--os));
+  color: var(--reusita);
 }
 .stare-returning {
   background: #e7e0f0;
@@ -4399,7 +5081,7 @@ h1:has(.numar-comanda) {
 .parte-cont > h2::after {
   content: "";
   flex: 1;
-  border-top: 2px solid var(--palisandru);
+  border-top: 2px solid var(--abanos);
 }
 .parte-cont > :is(p, ul) {
   margin: 0;
@@ -4477,7 +5159,7 @@ h1:has(.numar-comanda) {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -4515,7 +5197,7 @@ h1:has(.numar-comanda) {
   justify-content: space-between;
   gap: 1rem 2rem;
   padding-bottom: 1.2rem;
-  border-bottom: 2px solid var(--palisandru);
+  border-bottom: 2px solid var(--abanos);
 }
 .chitanta-antet p {
   margin: 0;
@@ -4579,7 +5261,7 @@ h1:has(.numar-comanda) {
 .salut-403 {
   margin: 0 0 0.6rem;
   font-weight: 800;
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
 }
 .mesaj-403 {
   font-size: 1.05rem;
@@ -4594,7 +5276,7 @@ h1:has(.numar-comanda) {
   padding: 0.7rem 1rem;
   border-left: 4px solid var(--eroare);
   border-radius: var(--raza-mica);
-  background: color-mix(in srgb, var(--eroare) 8%, var(--sidef));
+  background: color-mix(in srgb, var(--eroare) 8%, var(--os));
   color: var(--eroare);
   font-weight: 700;
 }
@@ -4616,9 +5298,9 @@ h1:has(.numar-comanda) {
   padding: 0.75rem 3.75rem 0.75rem 0.9rem;
   border: 0;
   border-radius: var(--raza);
-  /* sand on rosewood, with a light that crosses it (the animation below) */
-  background: linear-gradient(105deg, transparent 40%, rgb(251 252 251 / 0.22) 50%, transparent 60%) no-repeat,
-    var(--palisandru);
+  /* sand on ebony, with a light that crosses it (the animation below) */
+  background: linear-gradient(105deg, transparent 40%, rgb(255 253 249 / 0.22) 50%, transparent 60%) no-repeat,
+    var(--abanos);
   background-size: 250% 100%, auto;
   background-position: 150% 0, 0 0;
   color: var(--nisip);
@@ -4631,8 +5313,8 @@ h1:has(.numar-comanda) {
   cursor: pointer;
 }
 .banner-oferta-buton:hover {
-  background-color: var(--spuma-inchis);
-  color: var(--sidef);
+  background-color: var(--alama-inchisa);
+  color: var(--os);
 }
 .banner-oferta-procent {
   display: grid;
@@ -4642,7 +5324,7 @@ h1:has(.numar-comanda) {
   height: 3rem;
   border-radius: 50%;
   background: var(--nisip);
-  color: var(--palisandru);
+  color: var(--abanos);
   font-size: 1.05rem;
 }
 .banner-oferta-text {
@@ -4665,7 +5347,7 @@ h1:has(.numar-comanda) {
   cursor: pointer;
 }
 .banner-oferta-inchide:hover {
-  background: rgb(251 252 251 / 0.14);
+  background: rgb(255 253 249 / 0.14);
 }
 /* a phone: the arrow goes, so the words fit on one line */
 @media (max-width: 34rem) {
@@ -4731,14 +5413,14 @@ h1:has(.numar-comanda) {
 .oferta-eticheta {
   margin: 0 0 0.5rem;
   font-weight: 800;
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
 }
 .oferta-cod {
   display: inline-block;
   padding: 0.6rem 1rem;
-  border: 2px dashed var(--palisandru);
+  border: 2px dashed var(--abanos);
   border-radius: var(--raza);
-  background: var(--sidef);
+  background: var(--os);
   font-size: 1.05rem;
 }
 .oferta-cod strong {
@@ -4778,7 +5460,7 @@ h1:has(.numar-comanda) {
 
 /* Task 4: the customer service line is a column of the footer, like the others. Closed: in grey. */
 .relatii-clienti:not(.deschis) .subsol-rand {
-  color: rgb(233 237 236 / 0.75);
+  color: var(--pe-inchis-slab);
 }
 .relatii-clienti:not(.deschis) .fa-solid {
   color: inherit;
@@ -4798,7 +5480,7 @@ h1:has(.numar-comanda) {
   font-size: 1.15rem;
 }
 .ora-locala .fa-clock {
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
 }
 .categorii h3 a {
   display: inline-flex;
@@ -4814,7 +5496,7 @@ h1:has(.numar-comanda) {
   font-size: 0.95rem;
 }
 .categorii li {
-  border-top-color: var(--culoare-categorie, var(--palisandru));
+  border-top-color: var(--culoare-categorie, var(--abanos));
 }
 .categorii .categorii-numar {
   margin-top: 0.4rem;
@@ -4835,9 +5517,9 @@ h1:has(.numar-comanda) {
   border-radius: var(--raza);
   background:
     radial-gradient(circle at 100% 0, rgb(232 213 169 / 0.28), transparent 45%),
-    var(--palisandru);
-  color: var(--nichel);
-  box-shadow: 0 0.5rem 1.5rem rgb(43 27 33 / 0.18);
+    var(--abanos);
+  color: var(--fildes);
+  box-shadow: 0 0.5rem 1.5rem rgb(26 22 19 / 0.18);
 }
 .produsul-zilei-imagine img {
   display: block;
@@ -4846,8 +5528,8 @@ h1:has(.numar-comanda) {
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: var(--raza-mica);
-  border-bottom: 4px solid var(--culoare-categorie, var(--spuma));
-  background: var(--sidef);
+  border-bottom: 4px solid var(--culoare-categorie, var(--alama));
+  background: var(--os);
 }
 .produsul-zilei-text p {
   margin: 0;
@@ -4859,7 +5541,7 @@ h1:has(.numar-comanda) {
   padding: 0.2rem 0.65rem;
   border-radius: 999px;
   background: var(--nisip);
-  color: var(--palisandru);
+  color: var(--abanos);
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -4876,14 +5558,14 @@ h1:has(.numar-comanda) {
   line-height: 1.05;
 }
 .produsul-zilei-nume a {
-  color: var(--sidef);
+  color: var(--os);
   text-decoration: none;
 }
 .produsul-zilei-nume a:hover {
   text-decoration: underline;
 }
 .produsul-zilei-detalii {
-  color: rgb(233 237 236 / 0.8);
+  color: var(--pe-inchis-slab);
   font-size: 0.95rem;
 }
 .produsul-zilei .produsul-zilei-pret {
@@ -4894,12 +5576,12 @@ h1:has(.numar-comanda) {
 .produsul-zilei .buton.produsul-zilei-buton {
   background: var(--nisip);
   border-color: var(--nisip);
-  color: var(--palisandru);
+  color: var(--abanos);
   white-space: nowrap;
 }
 .produsul-zilei .buton.produsul-zilei-buton:hover {
-  background: var(--sidef);
-  border-color: var(--sidef);
+  background: var(--os);
+  border-color: var(--os);
 }
 .produsul-zilei :focus-visible {
   outline-color: var(--nisip);
@@ -4922,7 +5604,7 @@ h1:has(.numar-comanda) {
   cursor: help;
 }
 .doua-monede:focus-visible {
-  outline: 2px solid var(--spuma-inchis);
+  outline: 2px solid var(--alama-inchisa);
   outline-offset: 2px;
 }
 .alta-moneda {
@@ -4950,8 +5632,8 @@ a:focus-visible .alta-moneda {
   z-index: 2;
   padding: 0.1rem 0.6rem;
   border-radius: var(--raza-mica);
-  background: var(--palisandru);
-  color: var(--sidef);
+  background: var(--abanos);
+  color: var(--os);
   font-family: var(--font-text);
   font-size: 0.9rem;
   font-weight: 700;
@@ -4969,7 +5651,7 @@ a:focus-visible .alta-moneda {
   margin: 2.5rem 0 0;
   padding: 1.25rem 1.5rem 1.5rem;
   border-radius: var(--raza);
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie);
 }
 .vazute-azi h2 {
@@ -4980,7 +5662,7 @@ a:focus-visible .alta-moneda {
   font-size: var(--pas-1);
 }
 .vazute-azi h2 .fa-solid {
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
 }
 .vazute-azi-lista {
   list-style: none;
@@ -5005,7 +5687,7 @@ a:focus-visible .alta-moneda {
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: var(--raza-mica);
-  background: var(--nichel);
+  background: var(--fildes);
 }
 .vazute-azi-nume {
   font-weight: 700;
@@ -5039,8 +5721,8 @@ a:focus-visible .alta-moneda {
   width: 100%;
   height: auto;
   border-radius: var(--raza);
-  border-bottom: 5px solid var(--culoare-categorie, var(--spuma-inchis));
-  background: var(--sidef);
+  border-bottom: 5px solid var(--culoare-categorie, var(--alama-inchisa));
+  background: var(--os);
 }
 .nota-corp h1 {
   margin: 0.5rem 0 0.75rem;
@@ -5084,7 +5766,7 @@ a:focus-visible .alta-moneda {
   transform: scale(1.08);
 }
 .stele-nota:has(input:focus-visible) .stele-nota-randuri {
-  outline: 2px solid var(--spuma-inchis);
+  outline: 2px solid var(--alama-inchisa);
   outline-offset: 4px;
   border-radius: var(--raza-mica);
 }
@@ -5097,7 +5779,7 @@ a:focus-visible .alta-moneda {
   background: #e0a526;
 }
 .stele-nota-randuri input:checked + label {
-  color: var(--palisandru);
+  color: var(--abanos);
   transform: scale(1.12);
 }
 .stele-capete {
@@ -5138,7 +5820,7 @@ a:focus-visible .alta-moneda {
 }
 .jurnal-sql summary {
   cursor: pointer;
-  color: var(--spuma-inchis);
+  color: var(--alama-inchisa);
 }
 .jurnal-sql ol {
   margin: 0.5rem 0 0;
@@ -5162,7 +5844,7 @@ a:focus-visible .alta-moneda {
   margin: 1rem 0 0;
   padding: 0.65rem 0.9rem;
   border-radius: var(--raza-mica);
-  background: var(--sidef);
+  background: var(--os);
   border: 1px solid var(--linie);
 }
 .tabel-jurnal .jurnal-sql {
@@ -5217,9 +5899,6 @@ h2 {
 }
 .paginare {
   flex-wrap: wrap;
-}
-.erou + .produsul-zilei {
-  margin-top: 2.5rem;
 }
 /* a card's price stays on one line, the stock note beside it wraps instead */
 .card-pret-stoc .pret {

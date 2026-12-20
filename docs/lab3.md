@@ -72,7 +72,7 @@ python manage.py runserver
 python manage.py incarca_date
 ```
 
-It reads `date_exemplu/date.json` and adds 6 categories, 6 brands, 5 distributors, 5 services, 10 instruments and 5 recordings. The audio files in `date_exemplu/inregistrari/` are copied into `media/`, as if uploaded. Every row is checked with the same rules as the admin before it's saved, and if one is wrong, nothing is saved and the message says which row and why. Running it again updates the rows instead of adding copies, so after editing `date.json`, just run it again.
+It reads `date_exemplu/date.json` and adds 6 categories, 9 brands, 5 distributors, 5 services, 33 instruments and 9 recordings (the lab's own rows, in docs/lab3-date.md, and more of the same kind, so the shop's pages are full). The audio files in `date_exemplu/inregistrari/` are copied into `media/`, as if uploaded. Every row is checked with the same rules as the admin before it's saved, and if one is wrong, nothing is saved and the message says which row and why. Running it again updates the rows instead of adding copies, so after editing `date.json`, just run it again.
 
 The lab says the rows are entered "folosind interfața admin". They show up in the admin exactly as if typed there, but be ready to add one row live at the presentation (see section 9).
 

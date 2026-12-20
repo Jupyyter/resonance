@@ -17,22 +17,22 @@
   <tr>
     {% for numar, link in stele %}
       <td align="center" style="padding:0 5px;">
-        <a href="{{ link }}" title="{% blocktranslate %}{{ numar }} out of 5{% endblocktranslate %}" style="display:block;width:58px;text-decoration:none;color:#2b1b21;">
+        <a href="{{ link }}" title="{% blocktranslate %}{{ numar }} out of 5{% endblocktranslate %}" style="display:block;width:58px;text-decoration:none;color:#15120f;">
           <span style="display:block;height:60px;font-family:Arial,Helvetica,sans-serif;font-size:62px;line-height:60px;color:#e0a526;">&#9733;</span>
-          <span style="display:block;height:24px;margin-top:-40px;margin-bottom:16px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;font-weight:700;color:#2b1b21;">{{ numar }}</span>
+          <span style="display:block;height:24px;margin-top:-40px;margin-bottom:16px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;font-weight:700;color:#15120f;">{{ numar }}</span>
         </a>
       </td>
     {% endfor %}
   </tr>
   <tr>
-    <td colspan="2" style="padding:2px 5px 0;font-size:13px;color:#5e4f55;">{% translate "Not good" %}</td>
+    <td colspan="2" style="padding:2px 5px 0;font-size:13px;color:#655c52;">{% translate "Not good" %}</td>
     <td></td>
-    <td colspan="2" align="right" style="padding:2px 5px 0;font-size:13px;color:#5e4f55;">{% translate "Excellent" %}</td>
+    <td colspan="2" align="right" style="padding:2px 5px 0;font-size:13px;color:#655c52;">{% translate "Excellent" %}</td>
   </tr>
 </table>
 
-<p style="margin:22px 0 0;font-size:14px;line-height:1.5;color:#5e4f55;">{% translate "The star you click opens a page on our site with your rating, ready to send. One rating per instrument: once it's in, these emails stop." %}</p>
-<p style="margin:8px 0 0;font-size:14px;line-height:1.5;"><a href="{{ instrument.link }}" style="color:#2d6b5d;font-weight:700;">{% blocktranslate with nume=instrument.nume %}The {{ nume }} in the shop{% endblocktranslate %}</a></p>
+<p style="margin:22px 0 0;font-size:14px;line-height:1.5;color:#655c52;">{% translate "The star you click opens a page on our site with your rating, ready to send. One rating per instrument: once it's in, these emails stop." %}</p>
+<p style="margin:8px 0 0;font-size:14px;line-height:1.5;"><a href="{{ instrument.link }}" style="color:#7a5613;font-weight:700;">{% blocktranslate with nume=instrument.nume %}The {{ nume }} in the shop{% endblocktranslate %}</a></p>
 {% endblock %}
 
 {% block de_ce %}{% blocktranslate with nume=instrument.nume firma=companie.name %}You get this email because you bought the {{ nume }} at {{ firma }}. It comes once a month until you rate it.{% endblocktranslate %}{% endblock %}

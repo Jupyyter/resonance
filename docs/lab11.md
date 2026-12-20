@@ -161,7 +161,7 @@ How the language is chosen: the footer's buttons send it to Django's `set_langua
 - **The cache table**: `python manage.py createcachetable` (it says the table exists, once made). In the admin there's no page for it; in a database tool, the table `cache_resonance`.
 - **The menu**: log in as `site`, open `/despre`, then `/log?ultimele=1&sql=true` and open the `/despre` visit's commands: two reads of `cache_resonance` and none of `instruments_category`. Add a category with an instrument in the admin: it's in the menu at once.
 - **The profile**: open "Your profile" twice; in `/log?ultimele=3&sql=true`, the second visit has fewer commands. In the browser's developer tools (Network), the response has `Vary: Cookie`. Change your name in "Your details": the profile shows it right away.
-- **Per page**: on `/produse`, choose 12 per page; open a category from the menu: 12 there too, with 12 in the list.
+- **Per page**: on `/produse`, choose 18 per page; open a category from the menu: 18 there too, with 18 in the list.
 - **Ratings**: for the demonstration, set `CERERE_NOTA_DEMO_MINUTE = 1` in settings and restart: an account's confirmed order gets its email a minute later, then every minute. Or right away: `python manage.py programare --acum note`. `python manage.py programare --lista` shows the tasks: "Every month on day 2 at 14:13:27 do cere_nota(4, 2)". Click a star in the email (in the terminal, copy the link): try `?nota=7` and `?nota=abc` too. Send it: the product page shows the rating, and the link now says it's rated.
 - **SQL**: `/log?ultimele=3&sql=true`, and `/log?tabel=tot&ultimele=3&sql=true` for the table.
 - **Customer service**: the footer. Edit `instruments/date/relatii_clienti.json` (close today, or change the hour) and reload.
@@ -170,4 +170,4 @@ How the language is chosen: the footer's buttons send it to Django's `set_langua
 - **Euro**: with the site in Romanian, on a product page, the pointer over the price. In English, the price is in euro and the pointer shows the lei.
 - **Looked at today**: log in, open two or three instruments, then `/produse` and the cart.
 - **Romanian**: the footer's Română button, on any page: it opens again in Romanian, and so does every other one. On the home page, the time is Bucharest's. Place an order in Romanian: its emails and its invoice are too.
-- The tests should end with `OK` (479 tests).
+- The tests should end with `OK` (500 tests).

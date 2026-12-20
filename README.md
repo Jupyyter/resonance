@@ -6,9 +6,10 @@ Built step by step as a university web development project.
 
 ## What's there so far
 
+- A shop's look, from the home page down: a dark header and footer around a warm paper page, serif headlines, brass accents and one amber button; the newest instrument opens the home page, above the categories as picture tiles, what's new, the makers and the showroom ([docs/aspect.md](docs/aspect.md))
 - A product catalogue with a filter form for every column (price range, brand, condition, dates, tags), a choice of 1 to 3 columns, and filtering that updates the list without reloading the page
-- Product pages built around the instrument: a 3D model to turn and zoom (Google's `<model-viewer>`, served by the site itself, with augmented reality on phones) or its picture, as large as the window allows, with the specifications and recordings under it, and "Add to cart" always on the screen, next to the day it would arrive ([docs/aspect.md](docs/aspect.md)). Random suggestions from the same category
-- A stand-in 3D model and a matching picture for every sample instrument, in the finish its name gives (Ocean Blue, Sunburst...): 16 models made in code, each holding all its finishes as glTF material variants, and 113 pictures rendered from them ([docs/model3d.md](docs/model3d.md))
+- Product pages built around the instrument: a 3D model to turn and zoom (Google's `<model-viewer>`, served by the site itself, in a studio's light, with augmented reality on phones) or one of its pictures, picked from the thumbnails under it, as large as the window allows; the key facts, the specifications, the recordings and the maker under it, and "Add to cart" always on the screen, next to the day it would arrive ([docs/aspect.md](docs/aspect.md)). Random suggestions from the same category
+- A sample catalogue of 33 real instruments, each with a stand-in 3D model in the finish its name gives (Ocean Blue, Sunburst...) and pictures of it from several sides: 20 model files made in code, down to the frets, tuners and lugs, each holding all its finishes as glTF material variants, and 270 pictures taken of them in the same studio light ([docs/model3d.md](docs/model3d.md))
 - Category pages with their own colour and icon, and a Products menu built from the database
 - Two versions of the site, switched by a button at the bottom of every page: the normal one, and the lab version, with what the university labs ask for and a real shop would leave out: the "50% off" banner, the cart's controls on every card, the instrument of the day, what you looked at today, the other currency on hover, an order placed by one click ([docs/versiuni.md](docs/versiuni.md))
 - A cart kept in the browser (`localStorage`): the stock on every card, never more in the cart than in stock, sold-out instruments greyed and listed last, and a cart page sorted by name or price. It empties only once the order is placed ([docs/lab10.md](docs/lab10.md))
@@ -31,13 +32,13 @@ Built step by step as a university web development project.
 - Logging: one file per level, and the warnings and errors in the terminal
 - Sign in with Google or GitHub, written directly on OAuth 2.0 with PKCE, without an authentication library
 - A contact form checked on the server, which saves each message as a JSON file by department, with a staff page to read them
-- Twenty-three related models: the catalogue (instruments, categories, brands, distributors, services, recordings), users with their profiles and saved addresses, employees, departments and contact message types, orders with their instruments and the steps of their journey, the lab's reviews, favourites and questions, from lab 7, product views, promotions and failed logins, from lab 9, the page visits, and, from lab 11, the buyers' ratings
+- Twenty-four related models: the catalogue (instruments and their pictures, categories, brands, distributors, services, recordings), users with their profiles and saved addresses, employees, departments and contact message types, orders with their instruments and the steps of their journey, the lab's reviews, favourites and questions, from lab 7, product views, promotions and failed logins, from lab 9, the page visits, and, from lab 11, the buyers' ratings
 - Data rules enforced twice: by Django with readable messages, and by PostgreSQL `CHECK` constraints
 - One look for every page: the same fields, lists, buttons, corners and widths everywhere, the filters' bar included ([docs/aspect.md](docs/aspect.md))
 - A customised admin in the shop's colours, with search, filters and CSV and JSON export
 - A visit log kept by middleware in the database, with a filterable `/log` page for the site's administrators, each visit with its SQL commands and their time; old visits go into numbered zip archives, as JSON
 - Batch scripts that back up the database as `INSERT` commands and load a backup back
-- 479 tests: the pages, the two versions of the site, forms, accounts, email confirmation, login security, promotions, permissions, logging, password reset, Google and GitHub sign-in, 3D models and sample pictures, the sitemap, the scheduled tasks, the cache, the ratings, both languages and their translation files, both currencies, the cart and checkout, the orders' numbers, the invoices, payments (with Stripe replaced by a stand-in), deliveries, returns and refunds, and model rules
+- 500 tests: the pages, the home page and the header, the two versions of the site, forms, accounts, email confirmation, login security, promotions, permissions, logging, password reset, Google and GitHub sign-in, 3D models, sample pictures and their galleries, the sitemap, the scheduled tasks, the cache, the ratings, both languages and their translation files, both currencies, the cart and checkout, the orders' numbers, the invoices, payments (with Stripe replaced by a stand-in), deliveries, returns and refunds, and model rules
 
 ## Run it locally
 
@@ -70,5 +71,7 @@ Two optional steps make it work like a real shop: a Gmail app password in `.env`
 What labs 7 to 12 added to it (the views, the ratings, the promotions, the failed logins, and the new columns):
 
 ![Database diagram, page 2](docs/diagrama-bd-laboratoare-7-12.png)
+
+Newer than the diagram: `InstrumentPicture`, an instrument's other pictures (one instrument, many pictures, each with a caption in both languages and its place in the row).
 
 The diagram uses Chen notation; [`docs/diagrama-bd-utilizatori.drawio`](docs/diagrama-bd-utilizatori.drawio) has both pages and opens in draw.io. The first version, with the catalogue only, is [`docs/diagrama-bd.png`](docs/diagrama-bd.png).
